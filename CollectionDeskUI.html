@@ -1,0 +1,116 @@
+<style>
+.desk{--desk-bg:#0c2942;--desk-ink:#edf5ff;--desk-muted:#aac0d7;--desk-line:#31526e;color:var(--desk-ink)}[data-theme=light] .desk{--desk-bg:#fff;--desk-ink:#163451;--desk-muted:#536f8b;--desk-line:#d1dfeb}.desk-bar,.desk-stats{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}.desk h2,.desk h3{color:var(--desk-ink)}.desk-card{padding:20px;background:var(--desk-bg);border:1px solid var(--desk-line);border-radius:14px;margin:12px 0}.desk-stats .desk-card{flex:1;min-width:150px}.desk-stats strong{display:block;font-size:25px;margin-top:8px}.desk small,.desk p{color:var(--desk-muted)}.desk button,.desk input,.desk select,.desk textarea{font:inherit;border:1px solid var(--desk-line);border-radius:8px;padding:10px;background:var(--desk-bg);color:var(--desk-ink)}.desk button{cursor:pointer}.desk button.active,.desk button.primary{background:#d7a93b;color:#102b44}.desk button:disabled{opacity:.5;cursor:wait}.desk table{width:100%;border-collapse:collapse}.desk th,.desk td{text-align:start;padding:12px;border-bottom:1px solid var(--desk-line)}.desk th{color:var(--desk-muted)}.desk-scroll{overflow:auto}.desk-badge{display:inline-block;border-radius:20px;padding:4px 10px;background:#b6ead0;color:#145334}.desk-danger{background:#f8cdcd;color:#9a2323}.desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.desk label{display:grid;gap:8px}.desk textarea{min-height:80px}.desk-alert{padding:12px;border:1px solid #cb9d30;border-radius:8px;margin:10px 0}.desk-dialog{color:var(--desk-ink);background:var(--desk-bg);border:1px solid var(--desk-line);border-radius:15px;width:min(780px,92vw);max-height:90vh;overflow:auto}.desk-dialog::backdrop{background:#06172aba}.desk-error{color:#fa7777;white-space:pre-wrap}.desk [hidden]{display:none!important}
+</style>
+<script>
+var DESK={data:null,tab:'worklist',search:'',month:'',edit:null,statement:null,busy:false};
+var DESK_LABELS={worklist:'Daily Worklist',priority:'Priority Score',promise:'Promises to Pay',behavior:'Payment Behavior',forecast:'Forecast vs Actual',quiet:'Going Quiet',deduction:'Deductions',certificate:'Tax Certificates',statement:'Statement of Account',escalation:'Escalation'};
+function deskEsc(v){return escapeHtml(String(v==null?'':v));}
+function deskMoney(v){return v===null?'Unavailable':(Number(v||0)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+' EGP';}
+function deskCall(method,args){return new Promise(function(resolve,reject){arRun().withSuccessHandler(resolve).withFailureHandler(reject)[method].apply(null,args||[]);});}
+async function deskLoad(){
+  var host=document.getElementById('deskPage');if(!host)return;
+  host.classList.add('desk');host.innerHTML='<div class="desk-card">جاري تحميل أدوات التحصيل…</div>';
+  try{DESK.data=await deskCall('deskGetData');if(!DESK.month)DESK.month=DESK.data.today.slice(0,7);deskRender();}
+  catch(e){host.innerHTML='<div class="desk-card desk-error">'+deskEsc(e.message||e)+'</div><button onclick="deskLoad()">Retry</button>';}
+}
+function deskSetTab(tab){DESK.tab=tab;DESK.statement=null;deskRender();}
+function deskTable(headers,rows){return '<div class="desk-scroll"><table><thead><tr>'+headers.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+ (rows.length?rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join(''):'<tr><td colspan="'+headers.length+'">No records</td></tr>')+'</tbody></table></div>';}
+function deskClientOptions(selected){return '<option value="">Choose a customer</option>'+DESK.data.clients.map(function(c){return '<option value="'+deskEsc(c.key)+'" '+(selected===c.key?'selected':'')+'>'+deskEsc(c.name)+' — '+deskEsc(c.code)+'</option>';}).join('');}
+function deskRender(){
+  if(!DESK.data)return;var d=DESK.data,tab=DESK.tab,host=document.getElementById('deskPage');
+  var clients=d.clients.filter(function(c){return deskEsc(c.name).toLowerCase().includes(DESK.search.toLowerCase());});
+  var html='<div class="desk-bar"><h2>Collection Desk</h2><button onclick="deskLoad()">Refresh</button><small>Updated '+deskEsc(new Date(d.generatedAt).toLocaleString())+'</small></div>';
+  html+='<div class="desk-bar">'+Object.keys(DESK_LABELS).map(function(k){return '<button class="'+(k===tab?'active':'')+'" onclick="deskSetTab(\''+k+'\')">'+DESK_LABELS[k]+'</button>';}).join('')+'</div>';
+  html+='<div class="desk-bar"><input aria-label="Search customer" placeholder="Search customer…" value="'+deskEsc(DESK.search)+'" onchange="DESK.search=this.value;deskRender()"><button onclick="deskPrintCurrent()">Print / Save PDF</button></div><div id="deskReport"><h3>'+DESK_LABELS[tab]+'</h3>';
+  if(['worklist','priority','quiet','behavior'].includes(tab)){
+    if(tab==='quiet')clients=clients.filter(function(c){return c.quiet;});
+    if(tab==='worklist')clients=clients.filter(function(c){return (c.next&&c.next<=d.today)||c.overduePromises||c.quiet||d.records.some(function(r){return r.customer===c.key&&r.type==='promise'&&r.status==='Open'&&r.date===d.today;});});
+    if(tab==='behavior')html+='<p>Receipt history and explicitly linked promises. Average gap is the interval between receipts, not invoice payment time.</p>'+deskTable(['Client','Receipts','Last Receipt','Average Gap','Promises Kept on Time'],clients.map(function(c){return [deskEsc(c.name),c.receiptCount,deskEsc(c.lastReceipt||'—'),c.averageGap===null?'—':c.averageGap+' days',c.promisesDue?c.promisesKept+' / '+c.promisesDue:'No due promises'];}));
+    else{
+      html+='<p>Score = oldest aging bucket × 10 + 25 for overdue promises + 15 for no contact in 14 days + 10 for a follow-up due today or earlier; maximum 100.</p>';
+      html+=deskTable(['Client','Balance','Priority','Last Follow-up','Next Follow-up','Action'],clients.map(function(c){var index=d.clients.indexOf(c);return [deskEsc(c.name),deskMoney(c.balance),'<b>'+c.score+'</b>',deskEsc(c.last||'No follow-up'),deskEsc(c.next||'—'),'<button onclick="openFollowUpModal(DESK.data.clients['+index+'].id)">Follow-up</button> <button onclick="deskNewFor('+index+',\'promise\')">Promise</button> <button onclick="deskNewFor('+index+',\'escalation\')">Escalate</button>'];}));
+    }
+  }else if(tab==='forecast'){
+    html+='<label>Month <input type="month" value="'+deskEsc(DESK.month)+'" onchange="DESK.month=this.value;deskRender()"></label><p>Forecast is the full value of non-cancelled promises due in the selected month. Actual includes incoming Paid, Split and Deposit receipts through today, once each.</p>';
+    var forecast=0,actual=0,unmatched=0;
+    var rows=clients.map(function(c){var f=d.records.filter(function(r){return r.customer===c.key&&r.type==='promise'&&r.status!=='Cancelled'&&r.date.slice(0,7)===DESK.month;}).reduce(function(n,r){return n+r.amount;},0);var a=d.payments.filter(function(p){return p.key===c.key&&p.date.slice(0,7)===DESK.month&&p.date<=d.today;}).reduce(function(n,p){return n+p.amount;},0);forecast+=f;actual+=a;return f||a?[deskEsc(c.name),deskMoney(f),deskMoney(a),deskMoney(a-f),f?(a/f*100).toFixed(1)+'%':'—']:null;}).filter(Boolean);
+    unmatched=d.payments.filter(function(p){return !p.key&&p.date.slice(0,7)===DESK.month&&p.date<=d.today;}).reduce(function(n,p){return n+p.amount;},0);
+    rows.push(['Total',deskMoney(forecast),deskMoney(actual),deskMoney(actual-forecast),'']);html+=deskTable(['Client','Forecast','Actual','Variance','Achievement'],rows);
+    if(unmatched)html+='<p>Unassigned receipts excluded: '+deskMoney(unmatched)+'. Assign their customer in Statements.</p>';
+  }else if(tab==='statement'){
+    html+=pvBar('statement');var period=pvRange('statement');html+='<div class="desk-card"><p>Choose the period. The latest confirmed opening balance on or before its start is carried forward. Deposits are shown separately.</p><div class="desk-grid"><label>Customer<select id="deskSoaCustomer">'+deskClientOptions('')+'</select></label><label>From<input id="deskSoaFrom" type="date" value="'+period.from+'"></label><label>To<input id="deskSoaTo" type="date" value="'+period.to+'"></label></div><label style="display:block;margin:15px 0"><input id="deskCoverage" type="checkbox"> I checked that invoices and receipts are complete from the confirmed opening date through the end of this period.</label><div class="desk-bar"><button onclick="deskOpenForm(\'opening\')">Set Opening Balance</button><button onclick="deskGenerateStatement(this)">Generate Statement</button><button onclick="deskExportStatement()">Export CSV</button></div><p id="deskSoaError" class="desk-error"></p></div><div id="deskSoaPreview"></div>';
+  }else{
+    html+='<button class="primary" onclick="deskOpenForm(\''+tab+'\')">+ New '+DESK_LABELS[tab]+'</button>';
+    var records=d.records.filter(function(r){return r.type===tab&&clients.some(function(c){return c.key===r.customer;});}).sort(function(a,b){return a.date.localeCompare(b.date);});
+    html+=deskTable(['Client','Date','Amount','Status','Details','Document',''],records.map(function(r){var status=r.status;if(r.type==='promise'&&r.status==='Open'&&r.date<d.today)status='Overdue';var detail=r.notes;if(r.type==='escalation')detail+=' • '+(r.history||[]).map(function(h){return h.status+' ('+h.date.slice(0,10)+')';}).join(' → ');if(r.type==='promise')detail+=' • Linked: '+deskMoney((r.allocations||[]).reduce(function(n,a){return n+a.amount;},0));if(r.type==='certificate')detail+=' • '+r.rate+'% • '+r.reference;return [deskEsc(r.name),deskEsc(r.date),deskMoney(r.amount),'<span class="desk-badge '+(status==='Overdue'||status==='Disputed'||status==='Missing'?'desk-danger':'')+'">'+deskEsc(status)+'</span>',deskEsc(detail),r.attachment?'<a target="_blank" rel="noopener" href="'+deskEsc(r.attachment)+'">Open</a>':'—','<button onclick="deskEditRecord('+d.records.indexOf(r)+')">Edit</button>'];}));
+  }
+  host.innerHTML=html+'</div><dialog id="deskDialog" class="desk desk-dialog"></dialog>';
+}
+function deskNewFor(index,type){deskOpenForm(type,null,DESK.data.clients[index].key);}
+function deskEditRecord(index){var r=DESK.data.records[index];deskOpenForm(r.type,r,r.customer);}
+function deskOpenForm(type,record,customer){
+  var statuses={promise:['Open','Fulfilled','Cancelled'],deduction:['Pending','Approved','Disputed','Recovered'],certificate:['Missing','Requested','Received'],escalation:['Follow-up','Second follow-up','Phone call','Manager review','Credit review','Closed'],opening:['Confirmed']};
+  var r=record||{id:crypto.randomUUID(),version:0,type:type,customer:customer||'',date:DESK.data.today,status:statuses[type][0],amount:0,rate:0,allocations:[]};DESK.edit=r;
+  var html='<form id="deskForm"><h3>'+deskEsc(type==='opening'?'Opening Balance':DESK_LABELS[type])+'</h3><div class="desk-grid"><label>Customer<select name="customer" required '+(record?'disabled':'')+' onchange="deskAllocationOptions()">'+deskClientOptions(r.customer)+'</select></label><label>'+(type==='promise'?'Promised Payment Date':type==='opening'?'Opening Date (start of day)':'Date')+'<input name="date" type="date" required value="'+deskEsc(r.date)+'"></label>';
+  if(type!=='escalation')html+='<label>Amount (EGP)<input name="amount" type="number" step="0.01" '+(type==='opening'?'':'min="0.01"')+' required value="'+(r.amount/100||'')+'"></label>';
+  html+='<label>Status<select name="status">'+statuses[type].map(function(s){return '<option '+(s===r.status?'selected':'')+'>'+s+'</option>';}).join('')+'</select></label>';
+  if(type==='certificate')html+='<label>Tax Rate %<input name="rate" type="number" min="0" max="100" step="0.01" value="'+r.rate+'"></label><label>Certificate Number<input name="reference" value="'+deskEsc(r.reference||'')+'"></label>';
+  if(type==='deduction'||type==='certificate')html+='<label>Document link (Google Drive)<input name="attachment" type="url" value="'+deskEsc(r.attachment||'')+'"></label>';
+  html+='</div><label>Notes / Reason<textarea name="notes" '+(type==='deduction'?'required':'')+'>'+deskEsc(r.notes||'')+'</textarea></label>';
+  if(type==='deduction')html+='<label style="display:block"><input name="postCredit" type="checkbox" '+(r.postCredit?'checked':'')+'> Apply Approved deduction as a separate statement credit. Confirm it is not already included in invoices, receipts or the opening balance.</label>';
+  if(type==='promise')html+='<h4>Link receipts to this promise</h4><p>Link only the part that fulfils this promise. A receipt cannot be allocated twice.</p><div id="deskAllocations"></div><button type="button" onclick="deskAddAllocation()">+ Receipt</button>';
+  html+='<p id="deskFormError" class="desk-error" role="alert"></p><div class="desk-bar"><button class="primary" type="submit">Save</button><button type="button" onclick="document.getElementById(\'deskDialog\').close()">Cancel</button></div></form>';
+  var dialog=document.getElementById('deskDialog');dialog.innerHTML=html;document.getElementById('deskForm').onsubmit=deskSubmit;
+  if(type==='promise')(r.allocations||[]).forEach(function(a){deskAddAllocation(a);});dialog.showModal();
+}
+function deskAllocationOptions(){var box=document.getElementById('deskAllocations');if(box)box.innerHTML='';}
+function deskAddAllocation(a){
+  var form=document.getElementById('deskForm'),key=form.elements.customer.value;
+  var row=document.createElement('div');row.className='desk-bar allocation';
+  row.innerHTML='<select aria-label="Receipt" required>'+DESK.data.payments.filter(function(p){return p.key===key&&p.amount>0;}).map(function(p){return '<option value="'+deskEsc(p.id)+'" '+(a&&a.payment===p.id?'selected':'')+'>'+deskEsc(p.date)+' — '+deskMoney(p.amount)+' — '+deskEsc(p.reference)+'</option>';}).join('')+'</select><input aria-label="Receipt portion" type="number" min="0.01" step="0.01" required value="'+(a?a.amount/100:'')+'"><button type="button">Remove</button>';
+  row.querySelector('button').onclick=function(){row.remove();};document.getElementById('deskAllocations').appendChild(row);
+}
+async function deskSubmit(event){
+  event.preventDefault();if(DESK.busy)return;DESK.busy=true;
+  var form=event.target,button=form.querySelector('[type=submit]');button.disabled=true;button.textContent='Saving…';
+  try{
+    var p=Object.fromEntries(new FormData(form));p.id=DESK.edit.id;p.version=DESK.edit.version;p.type=DESK.edit.type;p.customer=form.elements.customer.value;p.postCredit=!!(form.elements.postCredit&&form.elements.postCredit.checked);
+    p.allocations=Array.from(form.querySelectorAll('.allocation')).map(function(row){return {payment:row.querySelector('select').value,amount:row.querySelector('input').value};});
+    var fingerprint=JSON.stringify(p);if(DESK.edit.pendingPayload!==fingerprint){DESK.edit.pendingPayload=fingerprint;DESK.edit.pendingRequest=crypto.randomUUID();}p.requestId=DESK.edit.pendingRequest;
+    var saved=await deskCall('deskSaveRecord',[p]);document.getElementById('deskDialog').close();await deskLoad();
+  }catch(e){document.getElementById('deskFormError').textContent=e.message||String(e);}
+  finally{DESK.busy=false;button.disabled=false;button.textContent='Save';}
+}
+async function deskGenerateStatement(button){
+  button.disabled=true;DESK.statement=null;document.getElementById('deskSoaPreview').innerHTML='';document.getElementById('deskSoaError').textContent='';
+  try{
+    var s=await deskCall('deskStatement',[{customer:document.getElementById('deskSoaCustomer').value,from:document.getElementById('deskSoaFrom').value,to:document.getElementById('deskSoaTo').value,coverageConfirmed:document.getElementById('deskCoverage').checked}]);DESK.statement=s;
+    var rows=[['Opening Balance',s.from,'', '',deskMoney(s.opening)]];
+    s.rows.forEach(function(r){rows.push([deskEsc(r.type+' '+r.reference),deskEsc(r.date),deskMoney(r.debit),deskMoney(r.credit),deskMoney(r.balance)]);});rows.push(['Closing Balance',s.to,'','',deskMoney(s.closing)]);
+    var h='<p>Based on recorded invoices and receipts. Tracked deposit applications post on their application date. Allocations before tracking began cannot be reconstructed.</p><p>Confirmed opening: '+deskEsc(s.openingSourceDate)+' — '+deskMoney(s.openingSourceAmount)+'</p><h2>Statement of Account — '+deskEsc(s.name)+'</h2><p>'+s.from+' to '+s.to+'</p>'+deskTable(['Entry','Date','Debit','Credit','Balance'],rows)+'<p>Deposit portions received in period: '+deskMoney(s.deposit)+'</p>';
+    h+='<h3>Collections</h3><p>Total receipts: '+deskMoney(s.collected)+' · Applied to AR: '+deskMoney(s.paid)+' · Deposit portions: '+deskMoney(s.deposit)+'</p>'+deskTable(['Date','Reference','Total','Applied to AR','Deposit'],s.receipts.map(function(p){return [deskEsc(p.date),deskEsc(p.reference),deskMoney(p.amount),deskMoney(p.paid),deskMoney(p.amount-p.paid)];}));
+    if(s.deductions.length)h+='<h3>Deductions</h3>'+deskTable(['Date','Amount','Status','Statement Credit'],s.deductions.map(function(r){return [deskEsc(r.date),deskMoney(r.amount),deskEsc(r.status),r.postCredit&&r.status==='Approved'?'Included':'Not posted'];}));
+    if(s.aging){h+='<h3>Latest Imported Aging — '+deskEsc(String(s.aging.As_Of_Date||'').slice(0,10))+'</h3>'+deskTable(['On Hold','1 Month','2 Months','3 Months','4 Months','5+ Months'],[[s.aging.On_Hold_Balance,s.aging.Month_1,s.aging.Month_2,s.aging.Month_3,s.aging.Month_4,s.aging.Month_5_Plus].map(function(n){return deskMoney(Math.round(Number(n||0)*100));})]);}
+    document.getElementById('deskSoaPreview').innerHTML=h;
+  }catch(e){document.getElementById('deskSoaError').textContent=e.message||e;}
+  finally{button.disabled=false;}
+}
+function deskPrintCurrent(){
+  var source=document.getElementById(DESK.tab==='statement'?'deskSoaPreview':'deskReport');
+  if(!source||!source.textContent.trim())return;
+  var copy=source.cloneNode(true);copy.querySelectorAll('button,input,select,label').forEach(function(e){e.remove();});
+  copy.querySelectorAll('th').forEach(function(cell){if(cell.textContent.trim()==='On Hold')cell.textContent='';});
+  copy.querySelectorAll('td').forEach(function(cell){if(/^-?[\d,]+(?:\.\d+)? EGP$/.test(cell.textContent.trim()))cell.classList.add('print-amount');});
+  var w=window.open('about:blank','_blank');if(!w)return;
+  w.document.write('<!doctype html><html lang="en" dir="ltr"><head><title>Bedair AR — Report</title><style>body{font:13px Arial;color:#163451;padding:20px;line-height:1.5}.desk-scroll{overflow:visible!important;max-height:none!important}table{width:100%;border-collapse:collapse;table-layout:auto}td,th{padding:11px 9px;border-bottom:1px solid #ccd8e2;text-align:left;overflow:visible;overflow-wrap:anywhere;font-variant-numeric:tabular-nums lining-nums}th{background:#edf3f7}td.print-amount{white-space:nowrap;overflow-wrap:normal;direction:ltr;font-weight:600}td b,strong{font-weight:700;font-variant-numeric:tabular-nums lining-nums}h2{color:#163451}tr{break-inside:avoid}thead{display:table-header-group}@page{size:A4 landscape;margin:12mm}</style></head><body><h2>RETAC El-Arish — Accounts Receivable</h2>'+copy.innerHTML+'</body></html>');w.document.close();w.focus();w.print();
+}
+</script>
+
+<script>
+function deskExportStatement(){
+ if(!suiteCan_(SUITE_USER,'ar','collection','export')){alert('Permission denied');return;}var s=DESK.statement;if(!s){alert('Generate the statement first');return;}
+ var rows=[['Client',s.name],['From',s.from,'To',s.to],['Confirmed opening date',s.openingSourceDate],['Date','Type','Reference','Debit','Credit','Balance'],[s.from,'Opening','','','',s.opening/100]];
+ s.rows.forEach(function(r){rows.push([r.date,r.type,r.reference,r.debit/100,r.credit/100,r.balance/100]);});rows.push([s.to,'Closing','','','',s.closing/100],[],['Collections'],['Date','Reference','Total','Applied to AR','Deposit']);s.receipts.forEach(function(p){rows.push([p.date,p.reference,p.amount/100,p.paid/100,(p.amount-p.paid)/100]);});
+ var csv=rows.map(function(row){return row.map(function(v){if(typeof v==='number')return String(v);var t=String(v==null?'':v);if(/^[=+@\-\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');finDownloadBlob(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'Client_Statement_'+s.from+'_'+s.to+'.csv');
+}
+</script>

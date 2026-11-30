@@ -1,0 +1,1415 @@
+<script>
+/* =====================================================================
+   I18N — English / Arabic dictionaries + helpers
+   ===================================================================== */
+const I18N = {
+  en: {
+    loaderText: 'Contract Management System',
+    brandSubtitle: 'Contract Management',
+    loginTitle: 'Sign In',
+    loginSub: 'Please Sign in to continue',
+    loginBrandSubtitle: 'CONTRACT MANAGEMENT SYSTEM',
+    loginTagline: 'Manage. Monitor. Succeed.',
+    rememberMe: 'Remember me',
+    forgotPassword: 'Forgot password?',
+    orWord: 'OR',
+    secureAccessNote: 'Secure access to RETAC internal system',
+    allRightsReserved: 'All rights reserved.',
+    labelUsername: 'Username',
+    labelPassword: 'Password',
+    usernamePlaceholder: 'e.g. sara.sales',
+    signIn: 'Sign In',
+    signingIn: 'Signing in...',
+    navDashboard: 'Dashboard',
+    navContracts: 'Contracts',
+    navNotifications: 'Notifications',
+    navHistory: 'History',
+    navUsers: 'Users',
+    logout: 'Log Out',
+    systemOnline: 'System Online',
+    internalSystem: 'RETAC Internal System',
+    simpleEdition: 'Simple Edition',
+    pageDashboardTitle: 'Dashboard', pageDashboardDesc: 'Contract Management & Monitoring',
+    pageContractsTitle: 'Contracts', pageContractsDesc: 'Browse and manage all contracts',
+    pageNotificationsTitle: 'Notifications', pageNotificationsDesc: 'Recent contract changes',
+    pageHistoryTitle: 'Contract History', pageHistoryDesc: 'Full audit trail',
+    pageUsersTitle: 'Users & Permissions', pageUsersDesc: 'Manage accounts and roles',
+    welcomeLabelDashboard: 'RETAC EL ARISH',
+    dashboardH1: 'Contract Management System',
+    dashboardP: 'Manage, review and monitor company contracts and contracted rates from one place.',
+    kpiTotal: 'Total Contracts', kpiActive: 'Active', kpiUpcoming: 'Upcoming', kpiExpired: 'Expired',
+    searchContractsTitle: 'Search Contracts', searchContractsSub: 'Search by company name',
+    searchPlaceholder: 'Search company name...',
+    noContractsFound: 'No contracts found', tryOtherSearch: 'Try searching with another company name.',
+    recentUpdatesTitle: 'Recent Contract Updates', recentUpdatesSub: 'Latest activity on contracts',
+    viewAll: 'View All',
+    systemStatusTitle: 'System Status', systemStatusSub: 'Current contract overview',
+    welcomeLabelContracts: 'ALL CONTRACTS', contractsH1: 'Contracts',
+    contractsP: 'Browse, filter and open any contract in the system.',
+    newContractBtn: '+ New Contract',
+    allContractsTitle: 'All Contracts',
+    filterAll: 'All', filterActive: 'Active', filterUpcoming: 'Upcoming', filterExpired: 'Expired',
+    noContracts: 'No contracts', tryDifferentFilter: 'Try a different filter, or add a new contract.',
+    welcomeLabelNotifications: 'UPDATES', notificationsH1: 'Notifications',
+    notificationsP: 'Every contract change, newest first. Click one to mark it as read.',
+    noNotificationsYet: 'No notifications yet.',
+    welcomeLabelHistory: 'AUDIT TRAIL', historyH1: 'Contract History',
+    historyP: 'Full log of every contract created, modified or deleted.',
+    noHistoryYet: 'No history yet.',
+    welcomeLabelUsers: 'ACCESS CONTROL', usersH1: 'Users & Permissions',
+    usersP: 'Create accounts, assign roles, and fine-tune what each person is allowed to do.',
+    newUserBtn: '+ New User',
+    tabAccounts: 'Accounts', tabRoles: 'Roles & Permissions',
+    allUsersTitle: 'All Users', rolesPermissionsTitle: 'Roles & Permissions',
+    rolesDefaultsNote: 'Defaults applied to every user of that role',
+    noUsersYet: 'No users yet', noRolesFound: 'No roles found', noActivityYet: 'No activity yet.',
+    modalNewContract: 'New Contract',
+    modalNote: 'All room rates include breakfast. Prices as entered per rate column.',
+    labelCompanyName: 'Company Name', companyPlaceholder: 'e.g. Ministry of Health',
+    labelContractNo: 'Contract No.', labelStartDate: 'Start Date', labelEndDate: 'End Date',
+    labelValidityNote: 'Validity Note (optional)',
+    validityNotePlaceholder: 'e.g. Valid from the date of acceptance till Dec 31, 2026',
+    roomTypesHeading: 'Room Types & Rates',
+    addRoomTypeBtn: '+ Add Room Type',
+    removeRoomTypeBtn: 'Remove',
+    roomTypeNamePlaceholder: 'e.g. Standard Room',
+    noRoomTypesYet: 'No room types added yet.',
+    colRoomType: 'Room Type', colOccupancy: 'Occupancy', colRack: 'Rack Rate',
+    colForeigners: 'Foreigners', colEgyptians: 'Egyptians/Resident',
+    colCorporateRate: 'Local Corporate Rate (Bed & Breakfast)',
+    labelLunchEgyptian: 'Lunch \u2014 Egyptian/Resident (EGP)',
+    labelLunchForeigner: 'Lunch \u2014 Foreigner (US$)',
+    labelDinnerEgyptian: 'Dinner \u2014 Egyptian/Resident (EGP)',
+    labelDinnerForeigner: 'Dinner \u2014 Foreigner (US$)',
+    labelNotesList: 'Notes (one per line)', notesListPlaceholder: 'One note per line...',
+    labelBenefitsList: 'Company Benefits (one per line)', benefitsListPlaceholder: 'One benefit per line...',
+    labelAvailabilityList: 'Room Availability / Terms (one per line)', availabilityListPlaceholder: 'One line per term...',
+    docAgreementTitle: 'Special corporate rates and services agreement between Retac El-Arish Hotel and {company}',
+    docContractDurationHeading: 'Contract Duration:',
+    docSpecialRateHeading: 'Special Corporate Rate:',
+    docNotesHeading: 'Notes:',
+    docBenefitsHeadingSuffix: 'benefits:',
+    docAvailabilityHeading: 'Room availability:',
+    docLunchSupplementLine: 'Lunch Supplement {eg} EGP per person per night for Egyptian & Resident, {for} $ per person per night for Foreigner.',
+    docDinnerSupplementLine: 'Dinner Supplement {eg} EGP per person per night for Egyptian & Resident, {for} $ per person per night for Foreigner.',
+    btnEditContract: 'Edit', btnPrint: 'Print',
+    btnDelete: 'Delete', btnClose: 'Close', btnSaveChanges: 'Save Changes', btnCreateContract: 'Create Contract',
+    saving: 'Saving...',
+    toastContractUpdated: 'Contract updated', toastContractCreated: 'Contract created', toastContractDeleted: 'Contract deleted',
+    toastCompanyRequired: 'Company name is required',
+    errorPrefix: 'Error: ',
+    modalEditUser: 'Edit User', modalNewUser: 'New User',
+    modalEditUserSub: 'Update display name, role or personal access.',
+    modalNewUserSub: 'Create a login for a new team member.',
+    labelUsernameField: 'Username', labelTempPassword: 'Temporary Password',
+    tempPasswordPlaceholder: 'At least 4 characters',
+    labelDisplayName: 'Display Name', displayNamePlaceholder: 'e.g. Sara Ahmed',
+    labelRole: 'Role', labelStatus: 'Status',
+    statusActiveOpt: 'Active', statusDisabledOpt: 'Disabled',
+    overridesHeading: "Personal permissions (override this user's role)",
+    btnCreateUser: 'Create User',
+    toastUserUpdated: 'User updated', toastUserCreated: 'User created',
+    toastFillAllFields: 'Please fill in all fields', toastPasswordReset: 'Password reset',
+    promptNewPassword: 'Enter a new temporary password for this user (at least 4 characters):',
+    useRoleDefault: 'Use role default', alwaysAllow: 'Always allow', alwaysDeny: 'Always deny',
+    allowWord: 'Allow', denyWord: 'Deny',
+    roleAdmin: 'Admin', roleSales: 'Sales', roleReservations: 'Reservations', roleAccounts: 'Accounts',
+    permCanAdd: 'Add contracts', permCanEdit: 'Edit contracts', permCanDelete: 'Delete contracts',
+    permCanManageUsers: 'Manage users & permissions',
+    roleDefaultForRole: 'default for this role',
+    btnSaveRole: 'Save',
+    toastRolePermissionsUpdated: 'Role permissions updated',
+    statusActive: 'Active', statusUpcoming: 'Upcoming', statusExpired: 'Expired', statusUnknown: 'Unknown',
+    fieldCompany: 'Company', fieldContractNo: 'Contract No', fieldStartDate: 'Start Date', fieldEndDate: 'End Date',
+    fieldSingle: 'Single', fieldDouble: 'Double', fieldTriple: 'Triple',
+    fieldValidityNote: 'Validity Note', fieldRoomRates: 'Room Rates',
+    fieldLunchEgyptian: 'Lunch (Egyptian)', fieldLunchForeigner: 'Lunch (Foreigner)',
+    fieldDinnerEgyptian: 'Dinner (Egyptian)', fieldDinnerForeigner: 'Dinner (Foreigner)',
+    fieldNotesList: 'Notes', fieldBenefits: 'Benefits', fieldAvailability: 'Availability',
+    fieldAttachment: 'Contract File',
+    historyContractCreated: 'Contract created', historyContractDeleted: 'Contract deleted', historyUpdatedPrefix: 'Updated: ',
+    loginFailed: 'Login failed.', loginErrorGeneric: 'Something went wrong. Please try again.',
+    pleaseLoginAgain: 'Please log in again.', pleaseEnterCreds: 'Please enter username and password',
+    noContractNumber: 'No contract number', dashSep: ' \u00b7 ',
+    languageSelf: 'English',
+    loginWelcome: 'Welcome to',
+    loginBrandDescription: 'CONTRACT MANAGEMENT SYSTEM<br>Manage. Monitor. Succeed.',
+    featureSecure: 'Secure', featureSecureSub: 'Your data is<br>always protected',
+    featureReliable: 'Reliable', featureReliableSub: 'Accurate data,<br>real-time reports',
+    featureEasy: 'Easy to Use', featureEasySub: 'Simple interface,<br>better experience',
+    orContinue: 'or continue with', googleSignIn: 'Sign in with Google', passwordPlaceholder: 'Enter your password',
+    attachmentHeading: 'Contract File (PDF)',
+    attachmentHint: 'Only PDF files are supported (max 15MB).',
+    btnRemoveFile: 'Remove file',
+    viewAttachedFile: 'View Contract File',
+    toastPdfOnly: 'Only PDF files can be uploaded',
+    toastFileTooBig: 'File is too large (max 15MB)',
+    toastAttachmentRemoved: 'File removed',
+    toastUploadingFile: 'Uploading file...',
+    fieldAttachmentChange: 'Attachment'
+  },
+  ar: {
+    loaderText: 'نظام إدارة العقود',
+    brandSubtitle: 'إدارة العقود',
+    loginTitle: 'مرحبًا بعودتك',
+    loginSub: 'سجّل دخولك لمتابعة استخدام حسابك',
+    loginBrandSubtitle: 'نظام إدارة العقود',
+    loginTagline: 'إدارة. متابعة. نجاح.',
+    rememberMe: 'تذكرني',
+    forgotPassword: 'نسيت كلمة المرور؟',
+    orWord: 'أو',
+    secureAccessNote: 'دخول آمن لنظام ريتاك الداخلي',
+    allRightsReserved: 'جميع الحقوق محفوظة.',
+    labelUsername: 'اسم المستخدم',
+    labelPassword: 'كلمة المرور',
+    usernamePlaceholder: 'مثال: sara.sales',
+    signIn: 'تسجيل الدخول',
+    signingIn: 'جارٍ تسجيل الدخول...',
+    navDashboard: 'الرئيسية',
+    navContracts: 'العقود',
+    navNotifications: 'الإشعارات',
+    navHistory: 'السجل',
+    navUsers: 'المستخدمون',
+    logout: 'تسجيل الخروج',
+    systemOnline: 'النظام متصل',
+    internalSystem: 'نظام ريتاك الداخلي',
+    simpleEdition: 'النسخة المبسطة',
+    pageDashboardTitle: 'الرئيسية', pageDashboardDesc: 'إدارة العقود ومتابعتها',
+    pageContractsTitle: 'العقود', pageContractsDesc: 'تصفح جميع العقود وإدارتها',
+    pageNotificationsTitle: 'الإشعارات', pageNotificationsDesc: 'آخر تغييرات العقود',
+    pageHistoryTitle: 'سجل العقود', pageHistoryDesc: 'سجل التدقيق الكامل',
+    pageUsersTitle: 'المستخدمون والصلاحيات', pageUsersDesc: 'إدارة الحسابات والأدوار',
+    welcomeLabelDashboard: 'فندق ريتاك العريش',
+    dashboardH1: 'نظام إدارة العقود',
+    dashboardP: 'إدارة ومراجعة ومتابعة عقود الشركات والأسعار التعاقدية من مكان واحد.',
+    kpiTotal: 'إجمالي العقود', kpiActive: 'سارية', kpiUpcoming: 'قادمة', kpiExpired: 'منتهية',
+    searchContractsTitle: 'البحث عن العقود', searchContractsSub: 'البحث باسم الشركة',
+    searchPlaceholder: 'ابحث باسم الشركة...',
+    noContractsFound: 'لا توجد عقود', tryOtherSearch: 'جرّب البحث باسم شركة آخر.',
+    recentUpdatesTitle: 'آخر تحديثات العقود', recentUpdatesSub: 'آخر الأنشطة على العقود',
+    viewAll: 'عرض الكل',
+    systemStatusTitle: 'حالة النظام', systemStatusSub: 'نظرة عامة على العقود الحالية',
+    welcomeLabelContracts: 'جميع العقود', contractsH1: 'العقود',
+    contractsP: 'تصفح وفلتر وافتح أي عقد في النظام.',
+    newContractBtn: '+ عقد جديد',
+    allContractsTitle: 'جميع العقود',
+    filterAll: 'الكل', filterActive: 'سارية', filterUpcoming: 'قادمة', filterExpired: 'منتهية',
+    noContracts: 'لا توجد عقود', tryDifferentFilter: 'جرّب فلترًا مختلفًا أو أضف عقدًا جديدًا.',
+    welcomeLabelNotifications: 'التحديثات', notificationsH1: 'الإشعارات',
+    notificationsP: 'كل تغيير في العقود، الأحدث أولاً. اضغط على أي إشعار لتحديده كمقروء.',
+    noNotificationsYet: 'لا توجد إشعارات بعد.',
+    welcomeLabelHistory: 'سجل التدقيق', historyH1: 'سجل العقود',
+    historyP: 'سجل كامل لكل عملية إنشاء أو تعديل أو حذف لعقد.',
+    noHistoryYet: 'لا يوجد سجل بعد.',
+    welcomeLabelUsers: 'التحكم بالصلاحيات', usersH1: 'المستخدمون والصلاحيات',
+    usersP: 'إنشاء الحسابات وتحديد الأدوار وضبط صلاحيات كل مستخدم.',
+    newUserBtn: '+ مستخدم جديد',
+    tabAccounts: 'الحسابات', tabRoles: 'الأدوار والصلاحيات',
+    allUsersTitle: 'جميع المستخدمين', rolesPermissionsTitle: 'الأدوار والصلاحيات',
+    rolesDefaultsNote: 'الإعدادات الافتراضية تُطبَّق على كل مستخدمي هذا الدور',
+    noUsersYet: 'لا يوجد مستخدمون بعد', noRolesFound: 'لم يتم العثور على أدوار', noActivityYet: 'لا يوجد نشاط بعد.',
+    modalNewContract: 'عقد جديد',
+    modalNote: 'كل أسعار الغرف شاملة الإفطار. الأسعار كما هي في كل عمود سعر.',
+    labelCompanyName: 'اسم الشركة', companyPlaceholder: 'مثال: وزارة الصحة',
+    labelContractNo: 'رقم العقد', labelStartDate: 'تاريخ البداية', labelEndDate: 'تاريخ النهاية',
+    labelValidityNote: 'ملاحظة مدة العقد (اختياري)',
+    validityNotePlaceholder: 'مثال: سارٍ من تاريخ القبول حتى 31 ديسمبر 2026',
+    roomTypesHeading: 'أنواع الغرف والأسعار',
+    addRoomTypeBtn: '+ إضافة نوع غرفة',
+    removeRoomTypeBtn: 'حذف',
+    roomTypeNamePlaceholder: 'مثال: غرفة عادية',
+    noRoomTypesYet: 'لسه معملتش أنواع غرف.',
+    colRoomType: 'نوع الغرفة', colOccupancy: 'الإشغال', colRack: 'السعر الأساسي',
+    colForeigners: 'الأجانب', colEgyptians: 'المصريين/المقيمين',
+    colCorporateRate: 'السعر التعاقدي المحلي (شامل الإفطار)',
+    labelLunchEgyptian: 'غداء \u2014 مصريين/مقيمين (جنيه)',
+    labelLunchForeigner: 'غداء \u2014 أجانب (دولار)',
+    labelDinnerEgyptian: 'عشاء \u2014 مصريين/مقيمين (جنيه)',
+    labelDinnerForeigner: 'عشاء \u2014 أجانب (دولار)',
+    labelNotesList: 'ملاحظات (سطر لكل ملاحظة)', notesListPlaceholder: 'اكتب كل ملاحظة في سطر...',
+    labelBenefitsList: 'مميزات الشركة (سطر لكل ميزة)', benefitsListPlaceholder: 'اكتب كل ميزة في سطر...',
+    labelAvailabilityList: 'شروط توفر الغرف (سطر لكل شرط)', availabilityListPlaceholder: 'اكتب كل شرط في سطر...',
+    docAgreementTitle: 'اتفاقية أسعار ذات خدمات خاصة بين فندق ريتاك العريش و{company}',
+    docContractDurationHeading: 'مدة العقد:',
+    docSpecialRateHeading: 'السعر التعاقدي الخاص:',
+    docNotesHeading: 'ملاحظات:',
+    docBenefitsHeadingSuffix: 'مميزات:',
+    docAvailabilityHeading: 'توفر الغرف:',
+    docLunchSupplementLine: 'إضافة الغداء {eg} جنيه للفرد لليلة للمصريين والمقيمين، {for} دولار للفرد لليلة للأجانب.',
+    docDinnerSupplementLine: 'إضافة العشاء {eg} جنيه للفرد لليلة للمصريين والمقيمين، {for} دولار للفرد لليلة للأجانب.',
+    btnEditContract: 'تعديل', btnPrint: 'طباعة',
+    btnDelete: 'حذف', btnClose: 'إغلاق', btnSaveChanges: 'حفظ التغييرات', btnCreateContract: 'إنشاء العقد',
+    saving: 'جارٍ الحفظ...',
+    toastContractUpdated: 'تم تحديث العقد', toastContractCreated: 'تم إنشاء العقد', toastContractDeleted: 'تم حذف العقد',
+    toastCompanyRequired: 'اسم الشركة مطلوب',
+    errorPrefix: 'خطأ: ',
+    modalEditUser: 'تعديل المستخدم', modalNewUser: 'مستخدم جديد',
+    modalEditUserSub: 'تحديث الاسم أو الدور أو الصلاحيات الشخصية.',
+    modalNewUserSub: 'إنشاء حساب دخول لعضو جديد في الفريق.',
+    labelUsernameField: 'اسم المستخدم', labelTempPassword: 'كلمة مرور مؤقتة',
+    tempPasswordPlaceholder: '4 أحرف على الأقل',
+    labelDisplayName: 'الاسم الظاهر', displayNamePlaceholder: 'مثال: سارة أحمد',
+    labelRole: 'الدور', labelStatus: 'الحالة',
+    statusActiveOpt: 'نشط', statusDisabledOpt: 'معطّل',
+    overridesHeading: 'الصلاحيات الشخصية (تتجاوز صلاحيات دور هذا المستخدم)',
+    btnCreateUser: 'إنشاء المستخدم',
+    toastUserUpdated: 'تم تحديث المستخدم', toastUserCreated: 'تم إنشاء المستخدم',
+    toastFillAllFields: 'يرجى ملء جميع الحقول', toastPasswordReset: 'تم إعادة تعيين كلمة المرور',
+    promptNewPassword: 'أدخل كلمة مرور مؤقتة جديدة لهذا المستخدم (4 أحرف على الأقل):',
+    useRoleDefault: 'استخدام إعداد الدور الافتراضي', alwaysAllow: 'سماح دائم', alwaysDeny: 'منع دائم',
+    allowWord: 'سماح', denyWord: 'منع',
+    roleAdmin: 'مدير النظام', roleSales: 'المبيعات', roleReservations: 'الحجوزات', roleAccounts: 'الحسابات',
+    permCanAdd: 'إضافة العقود', permCanEdit: 'تعديل العقود', permCanDelete: 'حذف العقود',
+    permCanManageUsers: 'إدارة المستخدمين والصلاحيات',
+    roleDefaultForRole: 'الافتراضي لهذا الدور',
+    btnSaveRole: 'حفظ',
+    toastRolePermissionsUpdated: 'تم تحديث صلاحيات الدور',
+    statusActive: 'سارية', statusUpcoming: 'قادمة', statusExpired: 'منتهية', statusUnknown: 'غير معروف',
+    fieldCompany: 'الشركة', fieldContractNo: 'رقم العقد', fieldStartDate: 'تاريخ البداية', fieldEndDate: 'تاريخ النهاية',
+    fieldSingle: 'مفردة', fieldDouble: 'مزدوجة', fieldTriple: 'ثلاثية',
+    fieldValidityNote: 'ملاحظة المدة', fieldRoomRates: 'أسعار الغرف',
+    fieldLunchEgyptian: 'غداء (مصريين)', fieldLunchForeigner: 'غداء (أجانب)',
+    fieldDinnerEgyptian: 'عشاء (مصريين)', fieldDinnerForeigner: 'عشاء (أجانب)',
+    fieldNotesList: 'ملاحظات', fieldBenefits: 'مميزات', fieldAvailability: 'شروط التوفر',
+    fieldAttachment: 'ملف العقد',
+    historyContractCreated: 'تم إنشاء العقد', historyContractDeleted: 'تم حذف العقد', historyUpdatedPrefix: 'تم التحديث: ',
+    loginFailed: 'فشل تسجيل الدخول.', loginErrorGeneric: 'حدث خطأ ما. حاول مرة أخرى.',
+    pleaseLoginAgain: 'يرجى تسجيل الدخول مرة أخرى.', pleaseEnterCreds: 'يرجى إدخال اسم المستخدم وكلمة المرور',
+    noContractNumber: 'بدون رقم عقد', dashSep: ' · ',
+    languageSelf: 'العربية',
+    loginWelcome: 'مرحبًا بك في',
+    loginBrandDescription: 'حلول ذكية لإدارة القروض<br>والأصول',
+    featureSecure: 'آمن', featureSecureSub: 'بياناتك محمية<br>بشكل دائم',
+    featureReliable: 'موثوق', featureReliableSub: 'بيانات دقيقة،<br>تقارير لحظية',
+    featureEasy: 'سهل الاستخدام', featureEasySub: 'واجهة بسيطة،<br>تجربة أفضل',
+    orContinue: 'أو تابع باستخدام', googleSignIn: 'تسجيل الدخول باستخدام Google', passwordPlaceholder: 'أدخل كلمة المرور',
+    attachmentHeading: 'ملف العقد (PDF)',
+    attachmentHint: 'الملفات المدعومة PDF فقط (حد أقصى 15 ميجا).',
+    btnRemoveFile: 'حذف الملف',
+    viewAttachedFile: 'عرض ملف العقد',
+    toastPdfOnly: 'مسموح برفع ملفات PDF فقط',
+    toastFileTooBig: 'حجم الملف كبير جدًا (الحد الأقصى 15 ميجا)',
+    toastAttachmentRemoved: 'تم حذف الملف',
+    toastUploadingFile: 'جارٍ رفع الملف...',
+    fieldAttachmentChange: 'المرفق'
+  }
+};
+
+let currentLang = 'en';
+function t(key){ const d = I18N[currentLang] || I18N.ar; return d[key] !== undefined ? d[key] : key; }
+
+function loadLang(){ try{ return sessionStorage.getItem('retac_lang'); }catch(e){ return null; } }
+function saveLangPref(l){ try{ sessionStorage.setItem('retac_lang', l); }catch(e){} }
+
+function roleLabel(role){
+  const map = { admin:'roleAdmin', sales:'roleSales', reservations:'roleReservations', accounts:'roleAccounts' };
+  return t(map[role] || 'roleAccounts');
+}
+function statusLabel(s){ return t('status' + s) || s; }
+const FIELD_KEY_MAP = {
+  companyName:'fieldCompany', contractNo:'fieldContractNo', startDate:'fieldStartDate', endDate:'fieldEndDate',
+  validityNote:'fieldValidityNote', roomRates:'fieldRoomRates',
+  lunchEgyptian:'fieldLunchEgyptian', lunchForeigner:'fieldLunchForeigner',
+  dinnerEgyptian:'fieldDinnerEgyptian', dinnerForeigner:'fieldDinnerForeigner',
+  notes:'fieldNotesList', benefits:'fieldBenefits', availability:'fieldAvailability',
+  attachment:'fieldAttachmentChange'
+};
+function fieldLabel(key){ return t(FIELD_KEY_MAP[key] || key); }
+
+function occLabel(type){
+  const map = { Single:'fieldSingle', Double:'fieldDouble', Triple:'fieldTriple' };
+  return t(map[type] || type);
+}
+
+function minsAgoText(m){ return currentLang === 'ar' ? `منذ ${m} د` : m + 'm ago'; }
+function hoursAgoText(h){ return currentLang === 'ar' ? `منذ ${h} س` : h + 'h ago'; }
+function daysAgoText(d){ return currentLang === 'ar' ? `منذ ${d} يوم` : d + 'd ago'; }
+function justNowText(){ return currentLang === 'ar' ? 'الآن' : 'just now'; }
+function contractCountText(n){ return currentLang === 'ar' ? `${n} ${n===1?'عقد':'عقود'}` : `${n} contract${n===1?'':'s'}`; }
+function userCountText(n){ return currentLang === 'ar' ? `${n} ${n===1?'مستخدم':'مستخدمين'}` : `${n} user${n===1?'':'s'}`; }
+function arraySummary(arr){
+  if(!arr || arr.length===0) return currentLang === 'ar' ? '(فارغ)' : '(empty)';
+  return currentLang === 'ar' ? `${arr.length} عنصر` : `${arr.length} item${arr.length===1?'':'s'}`;
+}
+function confirmDeleteText(name){ return currentLang === 'ar' ? `هل تريد حذف العقد الخاص بـ "${name}"؟` : `Delete the contract with "${name}"?`; }
+
+/* =====================================================================
+   Loader "still alive" messages — shown under the spinner while the app
+   waits on Google Apps Script / Sheets (which can take a couple of
+   seconds). Purely cosmetic; rotates every ~1.6s so the loading screen
+   never looks frozen.
+   ===================================================================== */
+const LOADER_MESSAGES_EN = [
+  'Waking up the hamsters...',
+  'Counting the contracts...',
+  'Dusting off the spreadsheets...',
+  'Convincing Google Sheets to hurry up...',
+  'Almost there, promise...'
+];
+const LOADER_MESSAGES_AR = [
+  'بنصحّي الحماميص اللي بتشغّل السيستم...',
+  'بنعدّ العقود واحد واحد...',
+  'بننفض التراب عن الشيتات...',
+  'بنرشي جوجل شيتس عشان يستعجل...',
+  'خلصنا خلصنا، ثانية واحدة...'
+];
+let loaderMsgInterval = null;
+function startLoaderMessages(){
+  const msgs = currentLang === 'ar' ? LOADER_MESSAGES_AR : LOADER_MESSAGES_EN;
+  let i = 0;
+  const msgEl = el('loaderMsg');
+  if(!msgEl) return;
+  msgEl.textContent = msgs[0];
+  if(loaderMsgInterval) clearInterval(loaderMsgInterval);
+  loaderMsgInterval = setInterval(()=>{
+    i = (i + 1) % msgs.length;
+    msgEl.textContent = msgs[i];
+  }, 1600);
+}
+function stopLoaderMessages(){
+  if(loaderMsgInterval){ clearInterval(loaderMsgInterval); loaderMsgInterval = null; }
+}
+
+/* =====================================================================
+   App state
+   ===================================================================== */
+let state = { user:null, contracts:[], history:[], seenIds:[], stats:{}, users:[], canManageUsers:false, rolePermissions:[] };
+let currentFilter = 'All';
+let currentUserTab = 'accounts';
+let sessionToken = null;
+let modalRoomRates = []; // working copy of room-rate blocks while the contract modal is in edit mode
+const el = id => document.getElementById(id);
+
+/* ---------- helpers ---------- */
+function fmt(n){ if(n === '' || n === null || n === undefined) return '—'; return Number(n).toLocaleString('en-US'); }
+function fmtDate(iso){
+  if(!iso) return '—';
+  const d = new Date(iso);
+  if(isNaN(d)) return '—';
+  const locale = currentLang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+  return d.toLocaleDateString(locale, {day:'2-digit', month:'short', year:'numeric'});
+}
+function timeAgo(iso){
+  if(!iso) return '';
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff/60000);
+  if(mins < 1) return justNowText();
+  if(mins < 60) return minsAgoText(mins);
+  const hrs = Math.floor(mins/60);
+  if(hrs < 24) return hoursAgoText(hrs);
+  return daysAgoText(Math.floor(hrs/24));
+}
+function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showToast(msg, isError){
+  const tEl = el('toast');
+  el('toastMessage').textContent = msg;
+  tEl.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(()=> tEl.className = 'toast hidden', 2400);
+}
+function callServer(fnName, ...args){
+  return new Promise((resolve, reject)=>{
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fnName](...args);
+  });
+}
+
+function roleOptions(){
+  return [
+    { value:'admin', label:t('roleAdmin') },
+    { value:'sales', label:t('roleSales') },
+    { value:'reservations', label:t('roleReservations') },
+    { value:'accounts', label:t('roleAccounts') }
+  ];
+}
+function permFields(){
+  return [
+    { key:'canAdd', label:t('permCanAdd') },
+    { key:'canEdit', label:t('permCanEdit') },
+    { key:'canDelete', label:t('permCanDelete') },
+    { key:'canManageUsers', label:t('permCanManageUsers') }
+  ];
+}
+
+/* ---------- session storage ---------- */
+function saveToken(tok){ sessionToken = tok; try{ sessionStorage.setItem('retac_token', tok); }catch(e){} }
+function loadToken(){ try{ return sessionStorage.getItem('retac_token'); }catch(e){ return null; } }
+function clearToken(){ sessionToken = null; try{ sessionStorage.removeItem('retac_token'); }catch(e){} }
+
+/* =====================================================================
+   Language switching
+   ===================================================================== */
+function applyStaticTranslations(){
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  el('langToggleLabel').textContent = currentLang === 'ar' ? 'English' : 'العربية';
+  document.querySelectorAll('[data-i18n]').forEach(node=>{
+    const value = t(node.getAttribute('data-i18n'));
+    if(typeof value === 'string' && value.includes('<br>')) node.innerHTML = value;
+    else node.textContent = value;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(node=>{
+    node.setAttribute('placeholder', t(node.getAttribute('data-i18n-placeholder')));
+  });
+}
+
+function applyLanguage(){
+  applyStaticTranslations();
+  if(state.user){
+    renderAll();
+    const activePage = document.querySelector('.nav-item[data-page].active');
+    goToPage(activePage ? activePage.dataset.page : 'dashboard');
+    setUserTab(currentUserTab);
+  }
+}
+
+function toggleLanguage(){
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  saveLangPref(currentLang);
+  applyLanguage();
+}
+
+/* ---------- login flow ---------- */
+function showLogin(message){
+  stopLoaderMessages();
+  el('appLoader').classList.add('hidden');
+  el('app').classList.add('hidden');
+  el('loginScreen').classList.remove('hidden');
+  if(message){
+    el('loginError').textContent = message;
+    el('loginError').classList.remove('hidden');
+  } else {
+    el('loginError').classList.add('hidden');
+  }
+  el('loginUsername').focus();
+}
+
+async function attemptLogin(){
+  const username = el('loginUsername').value.trim();
+  const password = el('loginPassword').value;
+  try{
+    if(el('rememberMeChk') && el('rememberMeChk').checked) localStorage.setItem('retac_remembered_username', username);
+    else localStorage.removeItem('retac_remembered_username');
+  }catch(e){}
+  if(!username || !password){ showToast(t('pleaseEnterCreds'), true); return; }
+  const btn = el('loginBtn');
+  btn.disabled = true;
+  const btnLabel = btn.querySelector('span');
+  if(btnLabel) btnLabel.textContent = t('signingIn'); else btn.textContent = t('signingIn');
+  try{
+    const res = await callServer('login', username, password);
+    if(!res.ok){
+      showLogin(res.error || t('loginFailed'));
+      return;
+    }
+    saveToken(res.token);
+    el('loginScreen').classList.add('hidden');
+    el('appLoader').classList.remove('hidden');
+    startLoaderMessages();
+    await bootApp();
+  }catch(err){
+    showLogin(t('loginErrorGeneric'));
+  }finally{
+    btn.disabled = false;
+    if(btnLabel) btnLabel.textContent = t('signIn'); else btn.textContent = t('signIn');
+  }
+}
+
+async function doLogout(){
+  try{ await callServer('logout', sessionToken); }catch(e){}
+  clearToken();
+  el('app').classList.add('hidden');
+  el('loginPassword').value = '';
+  showLogin();
+}
+
+/* ---------- navigation ---------- */
+function goToPage(page){
+  document.querySelectorAll('.nav-item[data-page]').forEach(b=> b.classList.toggle('active', b.dataset.page === page));
+  document.querySelectorAll('.page').forEach(p=> p.classList.remove('active-page'));
+  el(page + 'Page').classList.add('active-page');
+  const titles = {
+    dashboard:[t('pageDashboardTitle'), t('pageDashboardDesc')],
+    contracts:[t('pageContractsTitle'), t('pageContractsDesc')],
+    notifications:[t('pageNotificationsTitle'), t('pageNotificationsDesc')],
+    history:[t('pageHistoryTitle'), t('pageHistoryDesc')],
+    users:[t('pageUsersTitle'), t('pageUsersDesc')]
+  };
+  el('pageTitle').textContent = titles[page][0];
+  el('pageDescription').textContent = titles[page][1];
+}
+
+/* ---------- rendering: shell ---------- */
+function renderUser(){
+  if(!state || !state.user){ console.warn('state was null in renderUser'); return; }
+  el('userName').textContent = state.user.displayName || state.user.username;
+  el('userRole').textContent = roleLabel(state.user.role);
+  el('userAvatar').textContent = (state.user.displayName || state.user.username || 'U').charAt(0).toUpperCase();
+  el('addContractBtn').style.display = state.user.permissions.canAdd ? 'inline-block' : 'none';
+  el('usersNavItem').classList.toggle('hidden', !state.canManageUsers);
+}
+
+function renderKpis(){
+  el('totalContracts').textContent = state.stats.total || 0;
+  el('activeContracts').textContent = state.stats.active || 0;
+  el('upcomingContracts').textContent = state.stats.upcoming || 0;
+  el('expiredContracts').textContent = state.stats.expired || 0;
+  el('statusActive').textContent = state.stats.active || 0;
+  el('statusUpcoming').textContent = state.stats.upcoming || 0;
+  el('statusExpired').textContent = state.stats.expired || 0;
+}
+
+function unreadCount(){ return state.history.filter(h => !state.seenIds.includes(h.id)).length; }
+function renderNotifBadges(){
+  const n = unreadCount();
+  [el('notificationBadge'), el('topNotificationBadge')].forEach(b=>{
+    b.textContent = n;
+    b.classList.toggle('hidden', n === 0);
+  });
+}
+
+/* ---------- contract row (dashboard search + contracts list) ---------- */
+function roomTypeChips(c){
+  const types = (c.roomRates || []).map(r => r.roomType).filter(Boolean);
+  if(types.length === 0) return '';
+  return `<div class="rate-strip">${types.map(rt => `<span class="rate-chip">${escapeHtml(rt)}</span>`).join('')}</div>`;
+}
+
+function contractRow(c){
+  return `<div class="contract-row" data-open="${c.id}">
+    <div class="contract-row-top">
+      <div>
+        <div class="contract-company">${escapeHtml(c.companyName)}${c.attachmentUrl ? ' 📎' : ''}</div>
+        <div class="contract-sub">${escapeHtml(c.contractNo || t('noContractNumber'))}${t('dashSep')}${fmtDate(c.startDate)} → ${fmtDate(c.endDate)}</div>
+      </div>
+      <span class="status-pill ${c.status}">${statusLabel(c.status)}</span>
+    </div>
+    ${roomTypeChips(c)}
+  </div>`;
+}
+
+/* ---------- dashboard: search ---------- */
+function renderSearch(){
+  const q = el('contractSearch').value.trim().toLowerCase();
+  const results = el('searchResults');
+  const empty = el('searchEmpty');
+  const clearBtn = el('clearSearch');
+  clearBtn.classList.toggle('hidden', q === '');
+  if(q === ''){ results.classList.add('hidden'); empty.classList.add('hidden'); return; }
+
+  const matches = state.contracts.filter(c => (c.companyName||'').toLowerCase().includes(q));
+  if(matches.length === 0){
+    results.classList.add('hidden'); empty.classList.remove('hidden'); return;
+  }
+  empty.classList.add('hidden'); results.classList.remove('hidden');
+  results.innerHTML = matches.map(contractRow).join('');
+  bindRowOpen(results);
+}
+
+/* ---------- dashboard: recent activity ---------- */
+function renderRecentActivity(){
+  const wrap = el('recentActivity');
+  const recent = state.history.slice(0, 6);
+  if(recent.length === 0){ wrap.innerHTML = `<div class="activity-loading">${t('noActivityYet')}</div>`; return; }
+  wrap.innerHTML = recent.map(h => `
+    <div class="activity-item ${!state.seenIds.includes(h.id) ? 'unread' : ''}">
+      <div>
+        <div class="who">${escapeHtml(h.user)} — ${escapeHtml(h.companyName)}</div>
+        <div class="what">${describeHistory(h)}</div>
+      </div>
+      <div class="when">${timeAgo(h.timestamp)}</div>
+    </div>`).join('');
+}
+
+function describeHistory(h){
+  if(h.type === 'created') return t('historyContractCreated');
+  if(h.type === 'deleted') return t('historyContractDeleted');
+  const fields = Object.keys(h.changes || {}).map(f => fieldLabel(f));
+  return t('historyUpdatedPrefix') + fields.join(', ');
+}
+
+/* ---------- contracts page ---------- */
+function renderContractsPage(){
+  let list = state.contracts.slice().sort((a,b)=> new Date(b.updatedAt||b.createdAt) - new Date(a.updatedAt||a.createdAt));
+  if(currentFilter !== 'All') list = list.filter(c => c.status === currentFilter);
+  el('contractsListCount').textContent = contractCountText(list.length);
+  const container = el('contractsListContainer');
+  if(list.length === 0){
+    container.innerHTML = `<div class="search-empty"><div class="empty-icon">—</div><div class="empty-title">${t('noContracts')}</div><div class="empty-text">${t('tryDifferentFilter')}</div></div>`;
+    return;
+  }
+  container.innerHTML = list.map(contractRow).join('');
+  bindRowOpen(container);
+}
+
+function bindRowOpen(container){
+  container.querySelectorAll('[data-open]').forEach(row=>{
+    row.onclick = ()=> openContractModal(row.dataset.open);
+  });
+}
+
+/* ---------- notifications / history pages ---------- */
+function fbNotifIcon(type){
+  if(type === 'created') return { cls:'type-created', icon:'➕' };
+  if(type === 'deleted') return { cls:'type-deleted', icon:'🗑' };
+  return { cls:'type-updated', icon:'✎' };
+}
+function fbNotifText(h){
+  if(h.type === 'created') return `<b>${escapeHtml(h.companyName)}</b> ${t('historyContractCreated')}`;
+  if(h.type === 'deleted') return `<b>${escapeHtml(h.companyName)}</b> ${t('historyContractDeleted')}`;
+  const fields = Object.keys(h.changes || {}).map(f => fieldLabel(f));
+  return `<b>${escapeHtml(h.companyName)}</b> ${t('historyUpdatedPrefix')}${fields.join(', ')}`;
+}
+function fbNotifItemHtml(h){
+  const unread = !state.seenIds.includes(h.id);
+  const icon = fbNotifIcon(h.type);
+  return `<div class="fb-notif-item ${unread ? 'unread' : ''}" data-mark="${h.id}" data-contract="${h.contractId||''}">
+    <div class="fb-notif-icon ${icon.cls}">${icon.icon}</div>
+    <div class="fb-notif-body">
+      <div class="fb-notif-text">${escapeHtml(h.user)} — ${fbNotifText(h)}</div>
+      <div class="fb-notif-time">${timeAgo(h.timestamp)}</div>
+    </div>
+    ${unread ? '<span class="fb-notif-dot"></span>' : ''}
+  </div>`;
+}
+function renderNotificationsPage(){
+  const wrap = el('notificationsList');
+  if(state.history.length === 0){ wrap.innerHTML = `<div class="activity-loading">${t('noNotificationsYet')}</div>`; return; }
+  wrap.innerHTML = state.history.slice(0, 40).map(fbNotifItemHtml).join('');
+  bindHistoryClicks(wrap);
+}
+function renderHistoryPage(){
+  const wrap = el('fullHistoryList');
+  if(state.history.length === 0){ wrap.innerHTML = `<div class="activity-loading">${t('noHistoryYet')}</div>`; return; }
+  wrap.innerHTML = state.history.map(historyItemHtml).join('');
+  bindHistoryClicks(wrap);
+}
+function historyValueDisplay(v){
+  return Array.isArray(v) ? arraySummary(v) : escapeHtml(String(v ?? '—'));
+}
+function historyItemHtml(h){
+  const unread = !state.seenIds.includes(h.id);
+  const changesHtml = h.type === 'created' ? `<span class="chg">${t('historyContractCreated')}</span>`
+    : h.type === 'deleted' ? `<span class="chg">${t('historyContractDeleted')}</span>`
+    : Object.entries(h.changes||{}).map(([f,v]) =>
+        `<span class="chg"><b>${fieldLabel(f)}:</b> <span class="old">${historyValueDisplay(v.old)}</span> → <span class="new">${historyValueDisplay(v.new)}</span></span>`
+      ).join('');
+  return `<div class="history-item" data-mark="${h.id}" data-contract="${h.contractId||''}" style="${unread ? 'border-color:var(--gold);' : ''}">
+    <div class="history-top"><span>${escapeHtml(h.user)}</span><span>${timeAgo(h.timestamp)}</span></div>
+    <div class="history-company">${escapeHtml(h.companyName)}</div>
+    ${changesHtml}
+  </div>`;
+}
+async function markAllNotificationsRead(){
+  const unread = state.history.filter(h => !state.seenIds.includes(h.id));
+  if(unread.length === 0) return;
+  for(const h of unread){
+    try{ state.seenIds = await callServer('markNotificationSeen', sessionToken, h.id); }catch(e){}
+  }
+  renderNotifBadges();
+  renderNotificationsPage();
+  renderHistoryPage();
+}
+// Marks the clicked notification/history entry as seen, then opens the
+// related contract (if it still exists — a deleted contract obviously
+// can't be reopened, so that click just marks it read and stops there).
+function bindHistoryClicks(wrap){
+  wrap.querySelectorAll('[data-mark]').forEach(item=>{
+    item.onclick = async ()=>{
+      const id = item.dataset.mark;
+      if(!state.seenIds.includes(id)){
+        try{ state.seenIds = await callServer('markNotificationSeen', sessionToken, id); renderNotifBadges(); item.style.borderColor = ''; }catch(e){}
+      }
+      const contractId = item.dataset.contract;
+      if(contractId && state.contracts.some(c => c.id === contractId)){
+        openContractModal(contractId);
+      }
+    };
+  });
+}
+
+/* ---------- contract document view (the formal agreement look) ---------- */
+function roomRatesTableHtml(roomRates){
+  if(!roomRates || roomRates.length === 0){
+    return `<div class="perm-hint">${t('noRoomTypesYet')}</div>`;
+  }
+  const rows = [];
+  roomRates.forEach(block=>{
+    const occ = block.occupancy || [];
+    occ.forEach((o, i)=>{
+      rows.push(`<tr>
+        ${i===0 ? `<td rowspan="${occ.length}"><b>${escapeHtml(block.roomType||'')}</b></td>` : ''}
+        <td>${occLabel(o.type)}</td>
+        <td>${fmt(o.rack)}</td>
+        <td>${fmt(o.foreigner)}</td>
+        <td>${fmt(o.egyptian)}</td>
+      </tr>`);
+    });
+  });
+  return `<table class="doc-rate-table">
+    <thead>
+      <tr>
+        <th rowspan="2">${t('colRoomType')}</th>
+        <th rowspan="2"></th>
+        <th rowspan="2">${t('colRack')}</th>
+        <th colspan="2">${t('colCorporateRate')}</th>
+      </tr>
+      <tr><th>${t('colForeigners')}</th><th>${t('colEgyptians')}</th></tr>
+    </thead>
+    <tbody>${rows.join('')}</tbody>
+  </table>`;
+}
+
+function contractDocHtml(c){
+  const validity = (c.validityNote && c.validityNote.trim()) ? c.validityNote : `${fmtDate(c.startDate)} → ${fmtDate(c.endDate)}`;
+  const supplementLines = [];
+  if(c.lunchEgyptian || c.lunchForeigner){
+    supplementLines.push(t('docLunchSupplementLine').replace('{eg}', fmt(c.lunchEgyptian)).replace('{for}', fmt(c.lunchForeigner)));
+  }
+  if(c.dinnerEgyptian || c.dinnerForeigner){
+    supplementLines.push(t('docDinnerSupplementLine').replace('{eg}', fmt(c.dinnerEgyptian)).replace('{for}', fmt(c.dinnerForeigner)));
+  }
+  const allNotes = supplementLines.concat(c.notes || []);
+  const benefits = c.benefits || [];
+  const availability = c.availability || [];
+
+  return `
+  <div class="contract-doc">
+    <div class="doc-header">
+      <div class="doc-brand">RETAC EL-ARISH</div>
+      <div class="doc-brand-sub">EL ARISH RESORT</div>
+    </div>
+    <div class="doc-title">${t('docAgreementTitle').replace('{company}', escapeHtml(c.companyName))}</div>
+
+    ${c.attachmentUrl ? `
+    <div class="doc-section" style="text-align:center;">
+      <a href="${c.attachmentUrl}" target="_blank" rel="noopener" class="btn btn-ghost" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none;">
+        📎 ${escapeHtml(c.attachmentFileName || t('viewAttachedFile'))}
+      </a>
+    </div>` : ''}
+
+    <div class="doc-section">
+      <div class="doc-section-title">➤ ${t('docContractDurationHeading')}</div>
+      <ul class="doc-list"><li>${escapeHtml(validity)}</li></ul>
+    </div>
+
+    <div class="doc-section">
+      <div class="doc-section-title">➤ ${t('docSpecialRateHeading')}</div>
+      ${roomRatesTableHtml(c.roomRates)}
+    </div>
+
+    ${allNotes.length ? `
+    <div class="doc-section">
+      <div class="doc-section-title doc-underline">${t('docNotesHeading')}</div>
+      <ul class="doc-list">${allNotes.map(n=>`<li>${escapeHtml(n)}</li>`).join('')}</ul>
+    </div>` : ''}
+
+    ${benefits.length ? `
+    <div class="doc-section">
+      <div class="doc-section-title">➤ ${escapeHtml(c.companyName)} ${t('docBenefitsHeadingSuffix')}</div>
+      <ul class="doc-list">${benefits.map(n=>`<li>${escapeHtml(n)}</li>`).join('')}</ul>
+    </div>` : ''}
+
+    ${availability.length ? `
+    <div class="doc-section">
+      <div class="doc-section-title doc-underline">${t('docAvailabilityHeading')}</div>
+      <ul class="doc-list">${availability.map(n=>`<li>${escapeHtml(n)}</li>`).join('')}</ul>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderContractDocumentView(c){
+  if(!state || !state.user){ console.warn('state was null — recovering'); bootApp(); return; }
+  const perms = state.user.permissions;
+  el('contractModalContent').innerHTML = `
+    ${contractDocHtml(c)}
+    <div class="modal-actions">
+      ${perms.canDelete ? `<button class="btn btn-danger" id="deleteBtn">${t('btnDelete')}</button>` : ''}
+      <button class="btn btn-ghost" id="printContractBtn">${t('btnPrint')}</button>
+      <button class="btn btn-ghost" id="cancelModalBtn">${t('btnClose')}</button>
+      ${perms.canEdit ? `<button class="btn btn-primary" id="editContractBtn">${t('btnEditContract')}</button>` : ''}
+    </div>
+  `;
+  el('cancelModalBtn').onclick = closeModal;
+  el('printContractBtn').onclick = ()=> window.print();
+  if(perms.canDelete) el('deleteBtn').onclick = ()=> deleteContractRow(c.id);
+  if(perms.canEdit) el('editContractBtn').onclick = ()=> renderContractEditForm(c);
+}
+
+/* ---------- room rate editor (used inside the edit form) ---------- */
+function emptyRoomTypeBlock(){
+  return {
+    roomType: 'Standard Room',
+    occupancy: [
+      { type:'Single', rack:0, foreigner:0, egyptian:0 },
+      { type:'Double', rack:0, foreigner:0, egyptian:0 },
+      { type:'Triple', rack:0, foreigner:0, egyptian:0 }
+    ]
+  };
+}
+
+function roomTypeBlockHtml(block, idx){
+  const rows = block.occupancy.map((occ, occIdx) => `
+    <tr>
+      <td>${occLabel(occ.type)}</td>
+      <td><input type="number" value="${occ.rack}" oninput="updateRoomRateValue(${idx},${occIdx},'rack',this.value)"></td>
+      <td><input type="number" value="${occ.foreigner}" oninput="updateRoomRateValue(${idx},${occIdx},'foreigner',this.value)"></td>
+      <td><input type="number" value="${occ.egyptian}" oninput="updateRoomRateValue(${idx},${occIdx},'egyptian',this.value)"></td>
+    </tr>`).join('');
+  return `
+    <div class="room-type-block">
+      <div class="room-type-block-head">
+        <div class="room-type-name-fixed">${escapeHtml(block.roomType)}</div>
+      </div>
+      <table class="room-rate-table">
+        <thead><tr><th>${t('colOccupancy')}</th><th>${t('colRack')}</th><th>${t('colForeigners')}</th><th>${t('colEgyptians')}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderRoomRatesEditor(){
+  const wrap = el('roomRatesEditor');
+  if(!wrap) return;
+  wrap.innerHTML = modalRoomRates.map((block, idx) => roomTypeBlockHtml(block, idx)).join('');
+}
+
+function addRoomTypeBlock(){
+  modalRoomRates.push(emptyRoomTypeBlock());
+  renderRoomRatesEditor();
+}
+function removeRoomTypeBlock(idx){
+  modalRoomRates.splice(idx, 1);
+  renderRoomRatesEditor();
+}
+function updateRoomTypeName(idx, val){
+  if(modalRoomRates[idx]) modalRoomRates[idx].roomType = val;
+}
+function updateRoomRateValue(idx, occIdx, field, val){
+  if(modalRoomRates[idx] && modalRoomRates[idx].occupancy[occIdx]){
+    modalRoomRates[idx].occupancy[occIdx][field] = Number(val) || 0;
+  }
+}
+
+/* ---------- contract file attachment (PDF) ---------- */
+function fileToBase64(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// Uploads (or replaces) the PDF attached to a contract. Called right
+// after a contract is created/updated, using whichever file the user
+// picked in the "f_attachment" file input, if any.
+//
+// The server now returns just the single updated contract (not the full
+// bootstrap), so this only patches that one contract inside
+// state.contracts instead of replacing the whole app state — much less
+// data moved over the wire, and it's safe to run in the background
+// without blocking the UI.
+async function uploadAttachmentFile(contractId, file){
+  if(file.type !== 'application/pdf'){ showToast(t('toastPdfOnly'), true); return; }
+  if(file.size > 15 * 1024 * 1024){ showToast(t('toastFileTooBig'), true); return; }
+  const base64 = await fileToBase64(file);
+  const updatedContract = await callServer('uploadContractFile', sessionToken, contractId, base64, file.name, file.type);
+  if(updatedContract){
+    const idx = state.contracts.findIndex(c => c.id === updatedContract.id);
+    if(idx !== -1) state.contracts[idx] = updatedContract;
+    else state.contracts.push(updatedContract);
+    renderAll();
+  }
+}
+
+async function removeAttachment(contractId){
+  try{
+    state = await callServer('removeContractAttachment', sessionToken, contractId);
+    closeModal();
+    renderAll();
+    showToast(t('toastAttachmentRemoved'));
+  }catch(err){
+    showToast(t('errorPrefix') + (err && err.message ? err.message : err), true);
+  }
+}
+
+/* ---------- contract edit form (create / edit) ---------- */
+function renderContractEditForm(c){
+  if(!state || !state.user){ console.warn('state was null — recovering'); bootApp(); return; }
+  modalRoomRates = (c && Array.isArray(c.roomRates) && c.roomRates.length)
+    ? JSON.parse(JSON.stringify(c.roomRates))
+    : [emptyRoomTypeBlock()];
+  const perms = state.user.permissions;
+
+  el('contractModalContent').innerHTML = `
+    <div class="modal-title">${c ? escapeHtml(c.companyName) : t('modalNewContract')}</div>
+    <div class="modal-sub">${t('modalNote')}</div>
+
+    <div class="field"><label>${t('labelCompanyName')}</label><input id="f_company" value="${c?escapeHtml(c.companyName):''}" placeholder="${t('companyPlaceholder')}"></div>
+    <div class="field-grid">
+      <div class="field"><label>${t('labelStartDate')}</label><input id="f_start" type="date" value="${c && c.startDate ? c.startDate.slice(0,10) : ''}"></div>
+      <div class="field"><label>${t('labelEndDate')}</label><input id="f_end" type="date" value="${c && c.endDate ? c.endDate.slice(0,10) : ''}"></div>
+    </div>
+    <div class="field"><label>${t('labelValidityNote')}</label><input id="f_validity" value="${c?escapeHtml(c.validityNote||''):''}" placeholder="${t('validityNotePlaceholder')}"></div>
+
+    <div class="overrides-heading">${t('roomTypesHeading')}</div>
+    <div id="roomRatesEditor"></div>
+
+    <div class="field-grid">
+      <div class="field"><label>${t('labelLunchEgyptian')}</label><input id="f_lunchEg" type="number" value="${c?c.lunchEgyptian:0}"></div>
+      <div class="field"><label>${t('labelLunchForeigner')}</label><input id="f_lunchFor" type="number" value="${c?c.lunchForeigner:0}"></div>
+      <div class="field"><label>${t('labelDinnerEgyptian')}</label><input id="f_dinnerEg" type="number" value="${c?c.dinnerEgyptian:0}"></div>
+      <div class="field"><label>${t('labelDinnerForeigner')}</label><input id="f_dinnerFor" type="number" value="${c?c.dinnerForeigner:0}"></div>
+    </div>
+
+    <div class="field"><label>${t('labelNotesList')}</label><textarea id="f_notes" placeholder="${t('notesListPlaceholder')}">${c && c.notes ? escapeHtml(c.notes.join('\n')) : ''}</textarea></div>
+
+    <div class="overrides-heading">${t('attachmentHeading')}</div>
+    <div class="field">
+      ${c && c.attachmentUrl ? `
+        <div class="perm-hint" style="margin-bottom:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          📎 <a href="${c.attachmentUrl}" target="_blank" rel="noopener" style="color:var(--gold);">${escapeHtml(c.attachmentFileName || '')}</a>
+          <button type="button" class="icon-btn" id="removeAttachmentBtn">${t('btnRemoveFile')}</button>
+        </div>` : ''}
+      <input type="file" id="f_attachment" accept="application/pdf">
+      <div class="perm-hint">${t('attachmentHint')}</div>
+    </div>
+
+    <div class="modal-actions">
+      ${c && perms.canDelete ? `<button class="btn btn-danger" id="deleteBtn">${t('btnDelete')}</button>` : ''}
+      <button class="btn btn-ghost" id="cancelModalBtn">${t('btnClose')}</button>
+      <button class="btn btn-primary" id="saveModalBtn">${c ? t('btnSaveChanges') : t('btnCreateContract')}</button>
+    </div>
+  `;
+  renderRoomRatesEditor();
+  el('cancelModalBtn').onclick = closeModal;
+  el('saveModalBtn').onclick = ()=> saveContract(c ? c.id : null);
+  if(c && perms.canDelete) el('deleteBtn').onclick = ()=> deleteContractRow(c.id);
+  if(c && c.attachmentUrl){
+    const removeBtn = el('removeAttachmentBtn');
+    if(removeBtn) removeBtn.onclick = ()=> removeAttachment(c.id);
+  }
+}
+
+function openContractModal(id){
+  const c = id ? state.contracts.find(x=>x.id===id) : null;
+  if(c) renderContractDocumentView(c);
+  else renderContractEditForm(null);
+  el('contractModal').classList.remove('hidden');
+}
+function closeModal(){ el('contractModal').classList.add('hidden'); }
+el('closeModal').onclick = closeModal;
+el('contractModal').querySelector('.modal-overlay').onclick = closeModal;
+
+function splitLines_(s){ return String(s||'').split('\n').map(x=>x.trim()).filter(Boolean); }
+
+// Saves the contract's own fields (everything except the PDF) and, as
+// soon as that succeeds, closes the modal and refreshes the UI right
+// away — the user doesn't have to wait on the file upload at all. If a
+// PDF was picked, it's uploaded afterwards in the background (not
+// awaited here); any upload error surfaces later as a toast instead of
+// blocking the save.
+async function saveContract(id){
+  const g = i => document.getElementById(i).value;
+  const company = g('f_company').trim();
+  if(!company){ showToast(t('toastCompanyRequired'), true); return; }
+  const existing = id ? state.contracts.find(x => x.id === id) : null;
+  const payload = {
+    companyName: company,
+    contractNo: existing ? existing.contractNo : '',
+    startDate: g('f_start'),
+    endDate: g('f_end'),
+    validityNote: g('f_validity').trim(),
+    roomRates: modalRoomRates.filter(b => b.roomType && b.roomType.trim()),
+    lunchEgyptian: g('f_lunchEg'), lunchForeigner: g('f_lunchFor'),
+    dinnerEgyptian: g('f_dinnerEg'), dinnerForeigner: g('f_dinnerFor'),
+    notes: splitLines_(g('f_notes')),
+    benefits: existing ? existing.benefits : [],
+    availability: existing ? existing.availability : []
+  };
+  const btn = el('saveModalBtn');
+  btn.disabled = true; btn.textContent = t('saving');
+  try{
+    const result = id
+      ? await callServer('updateContract', sessionToken, id, payload)
+      : await callServer('addContract', sessionToken, payload);
+
+    const savedId = id || result.newId;
+    state = result;
+
+    // close + refresh immediately — don't make the user wait for the PDF
+    closeModal();
+    renderAll();
+    showToast(id ? t('toastContractUpdated') : t('toastContractCreated'));
+
+    const fileInput = el('f_attachment');
+    if(fileInput && fileInput.files && fileInput.files[0]){
+      const file = fileInput.files[0];
+      // fire-and-forget: uploads in the background, doesn't block the UI
+      uploadAttachmentFile(savedId, file).catch(err=>{
+        showToast(t('errorPrefix') + (err && err.message ? err.message : err), true);
+      });
+    }
+  }catch(err){
+    showToast(t('errorPrefix') + (err && err.message ? err.message : err), true);
+    btn.disabled = false; btn.textContent = id ? t('btnSaveChanges') : t('btnCreateContract');
+  }
+}
+
+async function deleteContractRow(id){
+  const c = state.contracts.find(x=>x.id===id);
+  if(!c || !confirm(confirmDeleteText(c.companyName))) return;
+  try{
+    state = await callServer('deleteContract', sessionToken, id);
+    closeModal();
+    renderAll();
+    showToast(t('toastContractDeleted'));
+  }catch(err){
+    showToast(t('errorPrefix') + (err && err.message ? err.message : err), true);
+  }
+}
+
+/* ---------- users page: tabs ---------- */
+function setUserTab(tab){
+  currentUserTab = tab;
+  document.querySelectorAll('[data-usertab]').forEach(tb=> tb.classList.toggle('active', tb.dataset.usertab === tab));
+  el('usersListContainer').classList.toggle('hidden', tab !== 'accounts');
+  el('rolesListContainer').classList.toggle('hidden', tab !== 'roles');
+  el('addUserBtn').classList.toggle('hidden', tab !== 'accounts');
+  el('usersSectionTitle').textContent = tab === 'accounts' ? t('allUsersTitle') : t('rolesPermissionsTitle');
+  if(tab === 'accounts') renderUsersPage(); else renderRolesPage();
+}
+
+/* ---------- users page: accounts ---------- */
+function userRow(u){
+  return `<div class="user-row">
+    <div class="user-row-left">
+      <div class="user-row-name">${escapeHtml(u.displayName)} <span style="color:var(--secondary); font-weight:400;">@${escapeHtml(u.username)}</span></div>
+      <div class="user-row-sub">${fmtDate(u.createdAt)}</div>
+    </div>
+    <div class="user-row-right">
+      <span class="role-pill">${roleLabel(u.role)}</span>
+      ${u.hasCustomPermissions ? `<span class="custom-pill">${currentLang==='ar' ? 'صلاحيات مخصّصة' : 'Custom permissions'}</span>` : ''}
+      <span class="status-pill ${u.active ? 'on' : 'off'}">${u.active ? t('statusActiveOpt') : t('statusDisabledOpt')}</span>
+      <button class="icon-btn" data-edit="${u.id}">${currentLang==='ar' ? 'تعديل' : 'Edit'}</button>
+      <button class="icon-btn" data-reset="${u.id}">${currentLang==='ar' ? 'إعادة تعيين كلمة المرور' : 'Reset Password'}</button>
+    </div>
+  </div>`;
+}
+
+function renderUsersPage(){
+  if(!state.canManageUsers || currentUserTab !== 'accounts') return;
+  el('usersListCount').textContent = userCountText(state.users.length);
+  const container = el('usersListContainer');
+  if(state.users.length === 0){
+    container.innerHTML = `<div class="search-empty"><div class="empty-title">${t('noUsersYet')}</div></div>`;
+    return;
+  }
+  container.innerHTML = state.users.map(userRow).join('');
+  container.querySelectorAll('[data-edit]').forEach(btn=>{
+    btn.onclick = ()=> openUserModal(state.users.find(u=>u.id===btn.dataset.edit));
+  });
+  container.querySelectorAll('[data-reset]').forEach(btn=>{
+    btn.onclick = ()=> resetUserPassword(btn.dataset.reset);
+  });
+}
+
+/* ---------- users page: roles & permissions matrix ---------- */
+function roleCard(r){
+  const toggles = permFields().map(f => `
+    <label class="perm-toggle">
+      <input type="checkbox" data-role="${r.role}" data-perm="${f.key}" ${r[f.key] ? 'checked' : ''}>
+      ${f.label}
+    </label>`).join('');
+  return `<div class="role-card">
+    <div class="role-card-title">${roleLabel(r.role)} <span style="color:var(--secondary); font-weight:400; font-size:11.5px;">(${t('roleDefaultForRole')})</span></div>
+    <div class="perm-toggle-row">${toggles}</div>
+    <div class="role-card-actions"><button class="btn btn-primary" data-save-role="${r.role}">${t('btnSaveRole')}</button></div>
+  </div>`;
+}
+
+function renderRolesPage(){
+  if(!state.canManageUsers || currentUserTab !== 'roles') return;
+  el('usersListCount').textContent = t('rolesDefaultsNote');
+  const container = el('rolesListContainer');
+  if(state.rolePermissions.length === 0){
+    container.innerHTML = `<div class="search-empty"><div class="empty-title">${t('noRolesFound')}</div></div>`;
+    return;
+  }
+  container.innerHTML = state.rolePermissions.map(roleCard).join('');
+  container.querySelectorAll('[data-save-role]').forEach(btn=>{
+    btn.onclick = ()=> saveRolePermissions(btn.dataset.saveRole, container);
+  });
+}
+
+async function saveRolePermissions(role, container){
+  const perms = {};
+  permFields().forEach(f => {
+    const box = container.querySelector(`input[data-role="${role}"][data-perm="${f.key}"]`);
+    perms[f.key] = box ? box.checked : false;
+  });
+  try{
+    state = await callServer('updateRolePermissions', sessionToken, role, perms);
+    renderAll();
+    showToast(t('toastRolePermissionsUpdated'));
+  }catch(err){
+    showToast(t('errorPrefix') + (err && err.message ? err.message : err), true);
+  }
+}
+
+/* ---------- user modal (create / edit + personal overrides) ---------- */
+function roleOptionsHtml(selected){
+  return roleOptions().map(r => `<option value="${r.value}" ${r.value===selected?'selected':''}>${r.label}</option>`).join('');
+}
+
+function overrideSelectHtml(key, label, overrideVal){
+  const val = overrideVal === true ? 'allow' : overrideVal === false ? 'deny' : 'inherit';
+  return `<div class="field">
+    <label>${label}</label>
+    <select id="ov_${key}" data-perm="${key}">
+      <option value="inherit" ${val==='inherit'?'selected':''}>${t('useRoleDefault')}</option>
+      <option value="allow" ${val==='allow'?'selected':''}>${t('alwaysAllow')}</option>
+      <option value="deny" ${val==='deny'?'selected':''}>${t('alwaysDeny')}</option>
+    </select>
+    <div class="perm-hint" id="hint_${key}"></div>
+  </div>`;
+}
+
+function openUserModal(u){
+  const overrides = u ? u.overrides : {};
+  const overridesHtml = permFields().map(f => overrideSelectHtml(f.key, f.label, overrides[f.key])).join('');
+  el('userModalContent').innerHTML = `
+    <div class="modal-title">${u ? t('modalEditUser') : t('modalNewUser')}</div>
+    <div class="modal-sub">${u ? t('modalEditUserSub') : t('modalNewUserSub')}</div>
+    ${!u ? `
+      <div class="field"><label>${t('labelUsernameField')}</label><input id="u_username" placeholder="${t('usernamePlaceholder')}"></div>
+      <div class="field"><label>${t('labelTempPassword')}</label><input id="u_password" type="text" placeholder="${t('tempPasswordPlaceholder')}"></div>
+    ` : ''}
+    <div class="field"><label>${t('labelDisplayName')}</label><input id="u_displayName" value="${u?escapeHtml(u.displayName):''}" placeholder="${t('displayNamePlaceholder')}"></div>
+    <div class="field"><label>${t('labelRole')}</label><select id="u_role">${roleOptionsHtml(u?u.role:'reservations')}</select></div>
+    ${u ? `<div class="field"><label>${t('labelStatus')}</label><select id="u_active">
+        <option value="true" ${u.active?'selected':''}>${t('statusActiveOpt')}</option>
+        <option value="false" ${!u.active?'selected':''}>${t('statusDisabledOpt')}</option>
+      </select></div>` : ''}
+    <div class="overrides-heading">${t('overridesHeading')}</div>
+    ${overridesHtml}
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelUserModalBtn">${t('btnClose')}</button>
+      <button class="btn btn-primary" id="saveUserModalBtn">${u ? t('btnSaveChanges') : t('btnCreateUser')}</button>
+    </div>
+  `;
+  el('userModal').classList.remove('hidden');
+  el('cancelUserModalBtn').onclick = closeUserModal;
+  el('saveUserModalBtn').onclick = ()=> saveUser(u ? u.id : null);
+  el('u_role').addEventListener('change', updateOverrideHints);
+  updateOverrideHints();
+}
+function closeUserModal(){ el('userModal').classList.add('hidden'); }
+el('closeUserModal').onclick = closeUserModal;
+el('userModal').querySelector('.modal-overlay').onclick = closeUserModal;
+
+function updateOverrideHints(){
+  const role = el('u_role').value;
+  const rp = state.rolePermissions.find(r=>r.role===role) || {};
+  permFields().forEach(f=>{
+    const hintEl = el('hint_'+f.key);
+    if(hintEl) hintEl.textContent = roleDefaultHintText(rp[f.key] ? t('allowWord') : t('denyWord'));
+  });
+}
+function roleDefaultHintText(word){ return currentLang === 'ar' ? `الافتراضي للدور: ${word}` : `Role default: ${word}`; }
+
+function collectOverrides(){
+  const overrides = {};
+  permFields().forEach(f=>{
+    const sel = el('ov_'+f.key);
+    if(!sel) return;
+    if(sel.value === 'allow') overrides[f.key] = true;
+    else if(sel.value === 'deny') overrides[f.key] = false;
+  });
+  return overrides;
+}
+
+async function saveUser(id){
+  const g = i => document.getElementById(i) ? document.getElementById(i).value : undefined;
+  const btn = el('saveUserModalBtn');
+  btn.disabled = true; btn.textContent = t('saving');
+  try{
+    const overrides = collectOverrides();
+    if(id){
+      const payload = { displayName: g('u_displayName').trim(), role: g('u_role'), active: g('u_active') === 'true', overrides: overrides };
+      state = await callServer('updateUser', sessionToken, id, payload);
+      showToast(t('toastUserUpdated'));
+    } else {
+      const payload = {
+        username: g('u_username').trim(), password: g('u_password'),
+        displayName: g('u_displayName').trim(), role: g('u_role'), overrides: overrides
+      };
+      if(!payload.username || !payload.password || !payload.displayName){
+        showToast(t('toastFillAllFields'), true);
+        btn.disabled = false; btn.textContent = t('btnCreateUser');
+        return;
+      }
+      state = await callServer('addUser', sessionToken, payload);
+      showToast(t('toastUserCreated'));
+    }
+    closeUserModal();
+    renderAll();
+  }catch(err){
+    showToast(t('errorPrefix') + (err && err.message ? err.message : err), true);
+    btn.disabled = false; btn.textContent = id ? t('btnSaveChanges') : t('btnCreateUser');
+  }
+}
+
+async function resetUserPassword(id){
+  const pw = prompt(t('promptNewPassword'));
+  if(!pw) return;
+  try{
+    await callServer('resetPassword', sessionToken, id, pw);
+    showToast(t('toastPasswordReset'));
+  }catch(err){
+    showToast(t('errorPrefix') + (err && err.message ? err.message : err), true);
+  }
+}
+
+/* ---------- master render ---------- */
+function renderAll(){
+  renderUser();
+  renderKpis();
+  renderNotifBadges();
+  renderSearch();
+  renderRecentActivity();
+  renderContractsPage();
+  renderNotificationsPage();
+  renderHistoryPage();
+  
+}
+
+/* ---------- boot ---------- */
+let contractBootInProgress = false;
+async function bootApp(){
+  if(contractBootInProgress) return;
+  contractBootInProgress = true;
+  const loader = el('appLoader'), message = el('loaderMsg');
+  const spinner = loader.querySelector('.loader-spinner');
+  const retry = el('contractsBootRetry');
+  el('app').classList.add('hidden');
+  el('loginScreen').classList.add('hidden');
+  loader.classList.remove('hidden');
+  if(retry) retry.remove();
+  if(spinner) spinner.classList.remove('hidden');
+  message.setAttribute('data-i18n','loaderText');
+  message.classList.add('loader-dots');
+  message.textContent = t('loaderText');
+  try{
+    const next = await callServer('getBootstrap', sessionToken);
+    if(!next || !next.user || !next.user.permissions || typeof next.user.permissions !== 'object' || Array.isArray(next.user.permissions) || !Array.isArray(next.contracts) || !Array.isArray(next.history) || !Array.isArray(next.seenIds) || !next.stats || typeof next.stats !== 'object' || Array.isArray(next.stats)){
+      throw new Error(currentLang === 'ar' ? 'استجابة بيانات العقود غير مكتملة.' : 'The contract data response is incomplete.');
+    }
+    state = next;
+    applyStaticTranslations();
+    renderAll();
+    stopLoaderMessages();
+    loader.classList.add('hidden');
+    el('app').classList.remove('hidden');
+    window.dispatchEvent(new Event('retac-module-ready'));
+  }catch(err){
+    stopLoaderMessages();
+    el('app').classList.add('hidden');
+    if(spinner) spinner.classList.add('hidden');
+    message.removeAttribute('data-i18n');
+    message.classList.remove('loader-dots');
+    message.textContent = (currentLang === 'ar' ? 'تعذر تحميل العقود: ' : 'Could not load contracts: ') + (err && err.message ? err.message : String(err));
+    const button = document.createElement('button');
+    button.id = 'contractsBootRetry';
+    button.type = 'button';
+    button.className = 'btn btn-primary';
+    button.textContent = currentLang === 'ar' ? 'إعادة المحاولة' : 'Retry';
+    button.onclick = () => bootApp();
+    loader.appendChild(button);
+  }finally{
+    contractBootInProgress = false;
+  }
+}
+
+/* ---------- init ---------- */
+async function init(){
+  currentLang = loadLang() || 'en';
+  applyStaticTranslations();
+  el('currentDate').textContent = new Date().toLocaleDateString(currentLang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  el('langToggleBtn').addEventListener('click', toggleLanguage);
+  document.querySelectorAll('.nav-item[data-page]').forEach(b=> b.addEventListener('click', ()=>{
+  goToPage(b.dataset.page);
+  if(b.dataset.page === 'notifications') markAllNotificationsRead();
+}));
+  el('notificationButton').addEventListener('click', ()=>{ goToPage('notifications'); markAllNotificationsRead(); });
+  el('contractSearch').addEventListener('input', renderSearch);
+  el('clearSearch').addEventListener('click', ()=>{ el('contractSearch').value=''; renderSearch(); });
+  el('addContractBtn').addEventListener('click', ()=> openContractModal(null));
+  el('addUserBtn').addEventListener('click', ()=> openUserModal(null));
+  el('logoutBtn').addEventListener('click', doLogout);
+  el('loginBtn').addEventListener('click', attemptLogin);
+  el('loginPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') attemptLogin(); });
+  el('loginUsername').addEventListener('keydown', e=>{ if(e.key==='Enter') el('loginPassword').focus(); });
+  document.querySelectorAll('.filter-tab[data-status]').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.filter-tab[data-status]').forEach(tb=>tb.classList.remove('active'));
+      tab.classList.add('active');
+      currentFilter = tab.dataset.status;
+      renderContractsPage();
+    });
+  });
+  document.querySelectorAll('[data-usertab]').forEach(tab=>{
+    tab.addEventListener('click', ()=> setUserTab(tab.dataset.usertab));
+  });
+
+  // password show/hide toggle
+  const pwToggle = el('togglePasswordBtn');
+  if(pwToggle){
+    pwToggle.addEventListener('click', ()=>{
+      const pwInput = el('loginPassword');
+      const isText = pwInput.type === 'text';
+      pwInput.type = isText ? 'password' : 'text';
+      pwToggle.classList.toggle('active', !isText);
+    });
+  }
+
+  // remember me — only remembers the username locally, never the password
+  const REMEMBER_KEY = 'retac_remembered_username';
+  try{
+    const remembered = localStorage.getItem(REMEMBER_KEY);
+    if(remembered){
+      el('loginUsername').value = remembered;
+      el('rememberMeChk').checked = true;
+    }
+  }catch(e){}
+
+  const googleLoginBtn = el('googleLoginBtn');
+  if(googleLoginBtn){
+    googleLoginBtn.addEventListener('click', ()=> showToast(currentLang === 'ar' ? 'تسجيل الدخول باستخدام Google غير مفعّل حاليًا.' : 'Google Sign-In is not enabled yet.', true));
+  }
+
+  // forgot password — points staff to an administrator, no self-service reset
+  const forgotLink = el('forgotPasswordLink');
+  if(forgotLink){
+    forgotLink.addEventListener('click', (e)=>{
+      e.preventDefault();
+      showToast(currentLang === 'ar'
+        ? 'يرجى التواصل مع المسؤول لإعادة تعيين كلمة المرور.'
+        : 'Please contact an administrator to reset your password.');
+    });
+  }
+
+  sessionToken='workspace';
+  await bootApp();
+}
+init();
+
+window.suiteSetModuleLanguage=function(value){
+ var next=value==='en'?'en':'ar';
+ // Preserve unsaved field values when existing module renderers refresh labels.
+ var fields=Array.from(document.querySelectorAll('input:not([type=file]),textarea,select')).filter(function(e){return e.id;}).map(function(e){return {id:e.id,value:e.value,checked:e.checked};});
+ if(currentLang!==next){currentLang=next;saveLangPref(next);applyLanguage();}
+ fields.forEach(function(f){var e=document.getElementById(f.id);if(!e)return;if(e.tagName!=='SELECT'||Array.from(e.options).some(function(o){return o.value===f.value;}))e.value=f.value;if(e.type==='checkbox'||e.type==='radio')e.checked=f.checked;});
+ var languageSetting=document.getElementById('languageSetting');if(languageSetting)languageSetting.value=next;
+};
+</script>

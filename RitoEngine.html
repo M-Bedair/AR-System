@@ -1,0 +1,456 @@
+<script>
+/* Pure local planner: no DOM, RPC, storage or action execution. It can return
+   registered read/navigation requests, never code or AI-generated commands.
+   State contains only topic metadata, dates and server-provided customer IDs. */
+(function (global) {
+  'use strict';
+  if (global.RitoLocalEngine) return;
+  var K = global.RitoKnowledge;
+  if (!K) throw new Error('RITO_KNOWLEDGE_REQUIRED');
+  var allowedTargets = ['customerSearch', 'customerStatement', 'collectionDesk', 'customersPage', 'arModule', 'systems', 'password', 'login', 'currentPage'];
+  var arTargets = ['customerSearch', 'customerStatement', 'collectionDesk', 'customersPage', 'arModule'];
+  function normalize(value) {
+    return digits(String(value == null ? '' : value)).toLowerCase()
+      .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[^\u0600-\u06ff\u0750-\u077fa-z0-9\s]/g, ' ')
+      .replace(/[،؛؟]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function languageOf(language, context) {
+    return (language || (context && context.language)) === 'en' ? 'en' : 'ar';
+  }
+  function say(key, language, substitutions) {
+    var value = (K.text[key] || K.text.unknown)[language];
+    Object.keys(substitutions || {}).forEach(function (name) {
+      value = value.replace('{' + name + '}', String(substitutions[name]));
+    });
+    return value;
+  }
+  function matches(patterns, text) {
+    return patterns.some(function (source) {
+      try { return new RegExp(source, 'i').test(text); } catch (e) { return false; }
+    });
+  }
+  function safeContext(input) {
+    var c = input || {}, authenticated = c.authenticated === true;
+    var modules = authenticated && Array.isArray(c.availableModules) ? c.availableModules.filter(function (m, i, a) { return Object.prototype.hasOwnProperty.call(K.modules, m) && a.indexOf(m) === i; }) : [];
+    var module = modules.indexOf(c.module) >= 0 ? c.module : '';
+    var screen = ['login', 'hub', 'app'].indexOf(c.screen) >= 0 ? c.screen : 'login';
+    if (!authenticated) screen = 'login';
+    var targets = Array.isArray(c.availableTargets) ? c.availableTargets.filter(function (key, i, a) {
+      if (allowedTargets.indexOf(key) < 0 || a.indexOf(key) !== i) return false;
+      if (!authenticated) return key === 'login' || key === 'currentPage';
+      if (arTargets.indexOf(key) >= 0 && modules.indexOf('ar') < 0) return false;
+      if (['customerSearch', 'customerStatement', 'collectionDesk', 'customersPage'].indexOf(key) >= 0 && (module !== 'ar' || screen !== 'app')) return false;
+      return true;
+    }) : [];
+    var knownActions = global.RitoExpert && global.RitoExpert.helpActions || [];
+    var helpActions = authenticated && Array.isArray(c.helpActions) ? knownActions.filter(function(key) { return c.helpActions.indexOf(key) >= 0; }) : [];
+    return { authenticated: authenticated, screen: screen, module: module, page: typeof c.page === 'string' ? c.page : '', availableModules: modules, availableTargets: targets, helpActions: helpActions, helpAdmin: authenticated && c.helpAdmin === true };
+  }
+  function signature(c) {
+    return [c.authenticated ? '1' : '0', c.screen, c.module, c.page, c.availableModules.slice().sort().join(','), c.availableTargets.slice().sort().join(','), c.helpActions.join(','), c.helpAdmin ? '1' : '0'].join('|');
+  }
+  function targetAvailable(c, key) { return c.availableTargets.indexOf(key) >= 0; }
+  function response(text, intent, action, language, extras) {
+    var result = { text: text, intent: intent, action: action || 'respond', language: language, animation: action === 'guide' ? 'point' : 'idle' };
+    Object.keys(extras || {}).forEach(function (key) { result[key] = extras[key]; });
+    return result;
+  }
+  function inspectInput(text, language) {
+    language = language === 'en' ? 'en' : 'ar';
+    var raw = String(text == null ? '' : text), n = normalize(raw);
+    /* Detect credential values, not questions about changing a password. This
+       only examines a deliberately sent chat message, never host form fields. */
+    var sensitive = /(?:password|passcode|token|api[\s_-]*key|secret|authorization|bearer|session[\s_-]*(?:key|token))\s*(?::|=)\s*\S+/i.test(raw) ||
+      /(?:كلمة\s*(?:المرور|السر)|باس[و]?ورد|باسوورد|رمز\s*الجلسة|مفتاح\s*(?:api|الواجهة))\s*(?::|=|هي|هو)\s*\S+/i.test(raw) ||
+      /^(?:my password is|my token is|my api key is)\s+\S+/i.test(raw) ||
+      /^(?:كلمه (?:المرور|السر)|الباسورد|باسوردي) (?:بتاعتي |بتاعي )?(?:هي|هو) \S+/.test(n) ||
+      /\b(?:sk-[a-z0-9_-]{12,}|gh[pousr]_[a-z0-9]{16,}|github_pat_[a-z0-9_]{16,})\b/i.test(raw);
+    return { sensitive: sensitive, tooLong: raw.length > K.maxInputLength, text: sensitive ? say('redacted', language) : raw.slice(0, K.maxInputLength) };
+  }
+  function offer(text, intent, key, c, state, language) {
+    if (!targetAvailable(c, key)) return response(say('unavailable', language), intent, 'respond', language);
+    state.pending = { kind: 'guide', guideKey: key, intent: intent, signature: signature(c), expiresAt: Date.now() + K.pendingTTL };
+    return response(text + ' ' + say('offer', language), intent, 'offerGuide', language, { pendingGuide: key, animation: 'think' });
+  }
+  function needsAR(c, state, language, intent) {
+    if (!c.authenticated) return offer(say('auth', language), intent, 'login', c, state, language);
+    if (c.availableModules.indexOf('ar') < 0) return response(say('unauthorized', language), intent, 'refuse', language);
+    if (c.module !== 'ar' || c.screen !== 'app') return offer(say('selectAR', language), intent, 'arModule', c, state, language);
+    return null;
+  }
+  function access(module, c, state, language) {
+    if (!c.authenticated) return offer(say('auth', language), 'authentication', 'login', c, state, language);
+    if (module && c.availableModules.indexOf(module) < 0) return response(say('unauthorizedModule', language, { module: K.modules[module][language] }), 'unauthorized', 'refuse', language);
+    return null;
+  }
+  function remember(state, pending, c) {
+    pending.signature = signature(c); pending.expiresAt = Date.now() + K.pendingTTL;
+    state.pending = pending;
+  }
+  function validDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    var d = new Date(value + 'T00:00:00Z');
+    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+  }
+  function digits(value) { return String(value).replace(/[٠-٩۰-۹]/g, function(ch) { var code = ch.charCodeAt(0); return String(code >= 0x6f0 ? code - 0x6f0 : code - 0x660); }); }
+  function period(raw) {
+    var list = digits(raw).match(/\b\d{4}-\d{2}-\d{2}\b/g) || [];
+    if (!list.length) return null;
+    if (list.length !== 2 || !validDate(list[0]) || !validDate(list[1]) || list[0] > list[1]) return false;
+    return { from: list[0], to: list[1] };
+  }
+  function query(text) {
+    var match = text.match(/(?:كشف (?:ال)?حساب(?: (?:العميل|عميل|للعميل|لعميل))?|(?:customer|client) statement(?: for(?: (?:customer|client))?)?|statement of account for(?: (?:customer|client))?)\s+(.+)$/i) ||
+      text.match(/(?:العميل|عميل|زبون|customer|client)s?(?:\s+(?:باسم|اسمه|named|called|name|code|كود|برقم))?\s+(.+)$/i);
+    if (!match) return '';
+    var value = match[1].replace(/\s+(?:من|الي|الى|from|to)\s+\d.*$/i, '').replace(/\s+(?:كام|كم|قد ايه|how much|please|لو سمحت|من فضلك)$/i, '').replace(/\s+(?:رصيد|مديونيه|balance|debt|owing|owed|outstanding)$/i, '').trim();
+    return safeQuery(value) ? value : '';
+  }
+  function safeQuery(value) {
+    return typeof value === 'string' && value.length > 0 && value.length <= 80 && !/[<>\x00-\x1f]/.test(value) &&
+      !/^(?:كام|كم|ايه|قد ايه|الحالي|كل|جميع|هنا|باسمه|اسمه|عميل|العميل|the|a|name|code|please|where|here|how much)$/.test(value);
+  }
+  var extraNavigation = {
+    arAging:{module:'ar',label:{ar:'أعمار الديون',en:'AR aging'}},
+    arImport:{module:'ar',anyPermissions:['ar.aging.import','ar.payments.import'],label:{ar:'استيراد البيانات',en:'Import data'}},
+    arFollowups:{module:'ar',label:{ar:'المتابعات',en:'Follow-ups'}},
+    arCollections:{module:'ar',label:{ar:'التحصيلات',en:'Collections'}},
+    arDeposits:{module:'ar',label:{ar:'الدفعات المقدمة',en:'Deposits'}},
+    arDesk:{module:'ar',label:{ar:'مكتب التحصيل',en:'Collection desk'}},
+    contractsDashboard:{module:'contracts',label:{ar:'لوحة تحكم العقود',en:'Contracts dashboard'}},
+    contractsHistory:{module:'contracts',label:{ar:'سجل تعديلات العقود',en:'Contract history'}},
+    custodyNew:{module:'custody',permission:'custody.custody.add',label:{ar:'تسليم عهدة جديدة',en:'New custody'}},
+    loanNew:{module:'custody',permission:'custody.loans.add',label:{ar:'سلفة جديدة',en:'New advance'}},
+    custodyArchive:{module:'custody',label:{ar:'أرشيف السلف والعهد',en:'Advances and custody archive'}},
+    custodyAudit:{module:'custody',label:{ar:'سجل حركة السلف والعهد',en:'Advances and custody audit'}},
+    stockHome:{module:'stock',label:{ar:'لوحة تحكم المخازن',en:'Stock dashboard'}},
+    stockAdd:{module:'stock',permission:'stock.stock.add',label:{ar:'إضافة دفعة مخزون',en:'New stock batch'}},
+    stockImport:{module:'stock',permission:'stock.stock.import',label:{ar:'استيراد الاستلامات',en:'Import stock receipts'}},
+    stockArchive:{module:'stock',label:{ar:'أرشيف المخازن',en:'Stock archive'}},
+    stockReports:{module:'stock',label:{ar:'تقارير المخازن',en:'Stock reports'}},
+    stockSettings:{module:'stock',label:{ar:'إعدادات المخازن',en:'Stock settings'}}
+  };
+  function navigationRoute(key) { return K.navigation[key] || extraNavigation[key] || null; }
+  function navigationMatches(text, c) {
+    var result = [];
+    var stockWords=/(?:المخزن|مخزن|المخازن|مخازن|المخزون|مخزون|stock|inventory|warehouse)/.test(text);
+    var custodyWords=/(?:السلف|سلف|سلفه|العهد|عهد|عهده|custody|advances?|loans?)/.test(text);
+    var contractWords=/(?:العقود|عقود|contracts?)/.test(text);
+    if (/(?:ارشيف|archive)/.test(text)) {
+      if(stockWords) return ['stockArchive']; if(custodyWords) return ['custodyArchive'];
+      return c && c.module==='stock'?['stockArchive']:c && c.module==='custody'?['custodyArchive']:['stockArchive','custodyArchive'];
+    }
+    if (/(?:اعدادات|settings?)/.test(text) && (stockWords || c && c.module==='stock')) return ['stockSettings'];
+    if (/(?:تقارير|تقرير|reports?)/.test(text) && stockWords) return ['stockReports'];
+    if (/(?:استيراد|import)/.test(text)) {
+      if(stockWords || /(?:استلامات|receipts)/.test(text)) return ['stockImport'];
+      if(/(?:حسابات|مديونيه|تحصيلات|aging|bank|receivable|collections?)/.test(text)) return ['arImport'];
+      return c && c.module==='stock'?['stockImport']:c && c.module==='ar'?['arImport']:['arImport','stockImport'];
+    }
+    if (/(?:سجل|تاريخ|history|audit)/.test(text)) {
+      if(contractWords) return ['contractsHistory']; if(custodyWords) return ['custodyAudit'];
+    }
+    if (/(?:لوحه|داشبورد|dashboard|overview)/.test(text)) {
+      if(contractWords) return ['contractsDashboard'];if(stockWords) return ['stockHome'];
+    }
+    if (/(?:جديد|جديده|new|اضافه|add)/.test(text)) {
+      if(stockWords || /(?:دفعه|batch)/.test(text)) return ['stockAdd'];
+      if(/(?:سلفه|سلف|advance|loan)/.test(text)) return ['loanNew'];
+      if(/(?:عهده|عهد|custody)/.test(text)) return ['custodyNew'];
+    }
+    if (/(?:اعمار (?:ال)?ديون|aging)/.test(text)) return ['arAging'];
+    if (/(?:متابعات|المتابعه|follow ups?|followups?)/.test(text)) return ['arFollowups'];
+    if (/(?:ديبوزت|دفعات مقدمه|الدفعات المقدمه|deposits?)/.test(text)) return ['arDeposits'];
+    if (/(?:مكتب التحصيل|ادوات التحصيل|collection desk)/.test(text) && !/(?:كشف|statement)/.test(text)) return ['arDesk'];
+    if (/(?:تحصيلات|collections?|كشف (?:ال)?حساب (?:ال)?بنكي|bank statement)/.test(text) && !/(?:العميل|عميل|customer|client)/.test(text)) return ['arCollections'];
+    if (/(?:كشف (?:ال)?حساب|statement)/.test(text)) result.push('customerStatement');
+    if (/(?:الفواتير|فواتير|فاتوره|invoices?)/.test(text)) result.push('invoices');
+    if (/(?:العملاء|صفحه عميل|customers?|clients?)/.test(text) && result.indexOf('customerStatement') < 0) result.push('customers');
+    if (/(?:حسابات العملاء|حسابات العملا|الحسابات|accounts receivable|ar aging|receivables)/.test(text) && result.indexOf('customers') < 0) result.push('ar');
+    if (/(?:العقود|عقود|contracts?)/.test(text)) result.push('contracts');
+    if (/(?:المخزن|مخزن|المخازن|مخازن|المخزون|مخزون|stock|inventory|warehouse)/.test(text)) result.push('stock');
+    if (/(?:السلف|سلف|العهد|عهد|custody|advances?|loans?)/.test(text)) result.push('custody');
+    if (/(?:الرئيسيه|رئيسيه|الرييسيه|رييسيه|البدايه|اختيار الانظمه|شاشه الانظمه|home|main page|system chooser|home page)/.test(text)) result.push('home');
+    return result;
+  }
+  function navigate(routeKey, c, state, language) {
+    var route = navigationRoute(routeKey);
+    if (!route) return response(say('unknownDestination', language), 'navigation', 'respond', language);
+    var guard = access(route.module, c, state, language);
+    if (guard) return guard;
+    if (route.permission && c.helpActions.indexOf(route.permission)<0 || route.anyPermissions && !route.anyPermissions.some(function(a){return c.helpActions.indexOf(a)>=0;})) return response(say('unauthorized',language),'unauthorized','refuse',language);
+    return response(say('navigating', language, { route: route.label[language] }), 'navigation', 'navigate', language, { routeKey: routeKey, animation: 'point' });
+  }
+  function planNavigation(text, c, state, language, bare) {
+    var command = /^(?:(?:يا )?(?:ريتو|rito|reto) )?(?:(?:من فضلك|لو سمحت|please) )?(?:افتح(?:لي)?|وديني|ودني|روح(?:لي)?|ادخل(?:ني)?|دخلني|رجعني|ارجعني|ارجع|انقلني|خدني|open|go to|take me to|navigate to|return to|back to)(?:\s+|$)/i;
+    if (!bare && !command.test(text)) return null;
+    var destination = text.replace(command, ''), candidates = navigationMatches(destination, c);
+    if (candidates.length > 1 && candidates.indexOf('customers') >= 0 && /حسابات العملاء/.test(destination)) candidates.splice(candidates.indexOf('customers'), 1, 'ar');
+    if (candidates.length === 1 && candidates[0] === 'customers' && /حسابات العملاء/.test(destination)) candidates[0] = 'ar';
+    if (candidates.indexOf('customerStatement') >= 0 && !matches([K.customerWords], destination)) {
+      if (matches([K.bankWords], destination)) return response(say('bankDestination', language), 'navigation', 'respond', language);
+      remember(state, { kind: 'navigateStatement' }, c);
+      return response(say('clarifyStatement', language), 'navigation', 'respond', language, { animation: 'think' });
+    }
+    if (!candidates.length) return bare ? null : response(say('unknownDestination', language), 'navigation', 'respond', language);
+    if (candidates.length > 1) {
+      candidates=candidates.filter(function(key){var r=navigationRoute(key);return (!r.module || c.availableModules.indexOf(r.module)>=0) && (!r.permission || c.helpActions.indexOf(r.permission)>=0) && (!r.anyPermissions || r.anyPermissions.some(function(a){return c.helpActions.indexOf(a)>=0;}));});
+      if (!candidates.length) return response(say('unauthorized',language),'unauthorized','refuse',language);
+      if(candidates.length===1) return navigate(candidates[0],c,state,language);
+      remember(state, { kind: 'navigateChoice', routeKeys: candidates }, c);
+      return response(say('chooseRoute', language, { routes: candidates.map(function(key) { return navigationRoute(key).label[language]; }).join(language === 'ar' ? ' أو ' : ' or ') }), 'navigation', 'respond', language, { animation: 'think' });
+    }
+    return navigate(candidates[0], c, state, language);
+  }
+  function read(toolId, args, c, state, language) {
+    var guard = access(K.readTools[toolId], c, state, language);
+    if (guard) return guard;
+    state.lastRead = { toolId: toolId, signature: signature(c), expiresAt: Date.now() + K.pendingTTL };
+    state.lastIntent = 'data';
+    return response(say('reading', language), 'data', 'read', language, { toolId: toolId, args: args, animation: 'wait' });
+  }
+  function promptQuery(toolId, c, state, language, dates) {
+    var guard = access(K.readTools[toolId], c, state, language);
+    if (guard) return guard;
+    var p = { kind: 'readQuery', toolId: toolId };
+    if (dates) { p.from = dates.from; p.to = dates.to; }
+    remember(state, p, c);
+    return response(say('customerQuery', language), 'data', 'respond', language, { animation: 'think' });
+  }
+  function explicitCoverage(text) {
+    return !/(?:\bnot\b|\bincomplete\b|\bcannot\b|\bdon t\b|(?:لا|مش|غير)\s+(?:اوكد|مكتمل|اكتمال))/.test(text) &&
+      /(?:اوكد|اقر|\bconfirm\b|\bcertify\b)/.test(text) && /(?:اكتمال|مكتمله|\bcomplete\b)/.test(text) &&
+      /(?:الفواتير|\binvoices\b)/.test(text) && /(?:التحصيلات|المدفوعات|\bpayments\b|\breceipts\b|\bcollections\b)/.test(text) &&
+      /(?:منذ الرصيد الافتتاحي|من الرصيد الافتتاحي|\b(?:since|from) (?:the )?opening balance\b)/.test(text);
+  }
+  function parseLimit(text, fallback) {
+    var m = digits(text).match(/(?:\btop|اول|اكثر|اكتر|limit)\s+(\d{1,3})|\b(\d{1,3})\s+(?:عميل|عملاء|customers?|contracts?|عقود)/i);
+    var value = m ? Number(m[1] || m[2]) : fallback;
+    return Number.isInteger(value) && value >= 1 && value <= 10 ? value : null;
+  }
+  function planRead(raw, text, c, state, language) {
+    var dates, name, limit, toolId = '', args;
+    var explicit = /(?:^|\s)(?:هات(?:لي)?|اعرض(?:لي)?|وريني|اقرا|اقراي|لخص(?:لي)?|ملخص|طلعلي|show|give|fetch|read|summari[sz]e)(?:\s+|$)/i.test(text);
+    if (/(?:اكتر|اعلي|اكثر|\btop\b|\bhighest\b|\blargest\b).*(?:مديون|ديون|عليهم|\bdebt|\bowing|\boutstanding)/.test(text)) {
+      limit = parseLimit(text, 5); if (limit === null) return response(say('invalidReadInput', language), 'data', 'respond', language);
+      return read('top_debtors', { limit: limit }, c, state, language);
+    }
+    if (/(?:العقود|عقود|\bcontracts?\b)/.test(text) && /(?:لخص|ملخص|حاله|وضع|summary|summari[sz]e|\bstatus\b)/.test(text)) {
+      limit = parseLimit(text, 5); if (limit === null) return response(say('invalidReadInput', language), 'data', 'respond', language);
+      var status = /(?:منتهيه|منتهي|expired)/.test(text) ? 'expired' : /(?:قادمه|قادم|upcoming)/.test(text) ? 'upcoming' : /(?:ساريه|ساري|نشطه|نشط|active)/.test(text) ? 'active' : 'any';
+      return read('contracts_summary', { status: status, limit: limit }, c, state, language);
+    }
+    if (/(?:اصناف|الصنف|الصناف|المخزون|مخزون|المخزن|المخازن|\bitems?\b|\bstock\b|\binventory\b)/.test(text) && /(?:انتها|تنتهي|صلاح|\bexpir)/.test(text)) {
+      var dayMatch = digits(text).match(/(\d{1,3})\s*(?:يوم|ايام|days?)/i), days = dayMatch ? Number(dayMatch[1]) : 30;
+      limit = parseLimit(text, 5);
+      if (days > 90 || limit === null) return response(say('invalidReadInput', language), 'data', 'respond', language);
+      return read('stock_expiry', { withinDays: days, limit: limit }, c, state, language);
+    }
+    if (!/(?:كشف (?:ال)?حساب|\b(?:customer statement|client statement|statement of account)\b)/.test(text) && /(?:مدفوعات|المدفوعات|تحصيلات|التحصيلات|\bpayments?\b|\breceipts?\b)/.test(text) && (explicit || /(?:ملخص|summary)/.test(text))) {
+      var paymentGuard = access('ar', c, state, language); if (paymentGuard) return paymentGuard;
+      dates = period(raw); if (dates === false) return response(say('invalidReadInput', language), 'data', 'respond', language);
+      if (!dates) { remember(state, { kind: 'readPeriod', toolId: 'payments_summary' }, c); return response(say('periodQuery', language), 'data', 'respond', language); }
+      return read('payments_summary', dates, c, state, language);
+    }
+    name = query(text);
+    if (/(?:كشف (?:ال)?حساب|\b(?:customer statement|client statement|statement of account)\b)/.test(text) && (explicit || period(raw))) {
+      if (matches([K.bankWords], text)) return response(say('bankDestination', language), 'data', 'respond', language);
+      var statementGuard = access('ar', c, state, language); if (statementGuard) return statementGuard;
+      dates = period(raw); if (dates === false) return response(say('invalidReadInput', language), 'data', 'respond', language);
+      if (!dates) { remember(state, { kind: 'statementDetails', toolId: 'customer_statement' }, c); return response(say('statementQuery', language), 'data', 'respond', language); }
+      if (!name) return promptQuery('customer_statement', c, state, language, dates);
+      args = { query: name, from: dates.from, to: dates.to };
+      if (explicitCoverage(text)) args.coverageConfirmed = true;
+      return read('customer_statement', args, c, state, language);
+    }
+    if (/(?:مديونيه|مديونيات|رصيد|مستحقات|\bdebt\b|\bbalance\b|\bowing\b|\bowed\b|\boutstanding\b)/.test(text) && (name || explicit) && /(?:العميل|عميل|زبون|customer|client)/.test(text)) {
+      return name ? read('customer_debt', { query: name }, c, state, language) : promptQuery('customer_debt', c, state, language);
+    }
+    if (name && /(?:ابحث|ابحت|بحث|دور|ادور|الاقي|القي|هات|\bsearch\b|\bfind\b|\blocate\b)/.test(text)) {
+      limit = parseLimit(text, 5); if (limit === null) return response(say('invalidReadInput', language), 'data', 'respond', language);
+      return read('search_customers', { query: name, limit: limit }, c, state, language);
+    }
+    return null;
+  }
+  /* Only the trusted read adapter calls this after a server result. Names and
+     records are intentionally discarded; the next user choice is local. */
+  function setPending(state, input, context) {
+    if (!state || typeof state !== 'object' || !input || typeof input !== 'object' || !Object.prototype.hasOwnProperty.call(K.readTools, input.toolId || 'customer_statement')) return false;
+    var c = safeContext(context), p = null;
+    if (!c.authenticated) return false;
+    var toolId = input.toolId || 'customer_statement';
+    if (c.availableModules.indexOf(K.readTools[toolId]) < 0) return false;
+    if ((input.kind === 'statement' || input.kind === 'statementCoverage') && toolId === 'customer_statement' && typeof input.customerId === 'string' && input.customerId.length > 0 && input.customerId.length <= 100 && validDate(input.from) && validDate(input.to) && input.from <= input.to) {
+      p = { kind: 'statementCoverage', toolId: toolId, customerId: input.customerId, from: input.from, to: input.to };
+      if (input.openingSourceDate !== undefined) { if (!validDate(input.openingSourceDate)) return false; p.openingSourceDate = input.openingSourceDate; }
+    } else if (input.kind === 'customer' || input.kind === 'customerChoice') {
+      var ids = Array.isArray(input.candidateIds) ? input.candidateIds : Array.isArray(input.candidates) ? input.candidates.map(function(x) { return x && x.id; }) : [];
+      if (ids.length && ids.length <= 10 && ids.every(function(id) { return typeof id === 'string' && id.length > 0 && id.length <= 100; }) && (toolId === 'customer_debt' || toolId === 'customer_statement')) {
+        p = { kind: 'customerChoice', toolId: toolId, candidateIds: ids.slice() };
+        if (toolId === 'customer_statement') {
+          var from = input.from || input.args && input.args.from, to = input.to || input.args && input.args.to;
+          if (!validDate(from) || !validDate(to) || from > to) return false; p.from = from; p.to = to;
+        }
+      }
+    }
+    if (!p) return false;
+    remember(state, p, c); return true;
+  }
+  function handleIntent(intent, text, c, state, language) {
+    var guard, key;
+    if (intent === 'quiet') return response(say('quiet', language), intent, 'quiet', language, { quiet: true, animation: 'sleep' });
+    if (intent === 'statement' || intent === 'search') {
+      guard = needsAR(c, state, language, intent);
+      if (guard) return guard;
+      if (intent === 'statement') {
+        if (matches([K.bankWords], text)) return response(say('bankStatement', language), intent, 'respond', language);
+        if (!matches([K.customerWords], text)) {
+          state.pending = { kind: 'clarifyStatement', intent: intent, signature: signature(c), expiresAt: Date.now() + K.pendingTTL };
+          return response(say('clarifyStatement', language), intent, 'respond', language, { animation: 'think' });
+        }
+        if (targetAvailable(c, 'customerStatement')) return offer(say('statement', language), intent, 'customerStatement', c, state, language);
+        return offer(say('statementStart', language), intent, 'collectionDesk', c, state, language);
+      }
+      key = targetAvailable(c, 'customerSearch') ? 'customerSearch' : 'customersPage';
+      return offer(say('search', language), intent, key, c, state, language);
+    }
+    if (intent === 'password') {
+      if (!c.authenticated) return response(say('passwordLogin', language), intent, 'respond', language);
+      return offer(say('password', language), intent, 'password', c, state, language);
+    }
+    if (intent === 'modules') {
+      if (!c.authenticated) return offer(say('auth', language), intent, 'login', c, state, language);
+      if (!c.availableModules.length) return response(say('noModules', language), intent, 'respond', language);
+      var list = c.availableModules.map(function (m) { return K.modules[m][language]; }).join(language === 'ar' ? '، ' : ', ');
+      var moduleText = say('modules', language, { modules: list });
+      return c.screen === 'hub' ? response(moduleText, intent, 'respond', language) : offer(moduleText, intent, 'systems', c, state, language);
+    }
+    if (intent === 'page') {
+      if (c.screen === 'login') return offer(say('loginPage', language), intent, 'login', c, state, language);
+      if (c.screen === 'hub') return response(say('hubPage', language), intent, 'respond', language);
+      if (!c.module || !K.pages[c.module] || !Object.prototype.hasOwnProperty.call(K.pages[c.module], c.page)) return response(say('unknownPage', language), intent, 'respond', language);
+      var page = K.pages[c.module][c.page];
+      var pageText = say('page', language, { page: page.name[language], module: K.modules[c.module][language], help: page.help ? page.help[language] : say('genericPage', language) });
+      return targetAvailable(c, 'currentPage') ? offer(pageText, intent, 'currentPage', c, state, language) : response(pageText, intent, 'respond', language);
+    }
+    return response(say('unknown', language), 'unknown', 'respond', language, { animation: 'think' });
+  }
+  function reply(input, context, state, requestedLanguage) {
+    state = state && typeof state === 'object' ? state : {};
+    var language = languageOf(requestedLanguage, context), c = safeContext(context);
+    var inspected = inspectInput(input, language), text = normalize(inspected.text), pending = state.pending;
+    var validPending = pending && pending.signature === signature(c) && pending.expiresAt > Date.now();
+    if (state.lastRead && (state.lastRead.signature !== signature(c) || state.lastRead.expiresAt <= Date.now())) state.lastRead = null;
+    state.pending = null;
+    if (inspected.sensitive) { if(state.expert) state.expert=null; return response(say('sensitive', language), 'sensitive', 'refuse', language, { sensitive: true }); }
+    if (inspected.tooLong) { if(state.expert) state.expert=null; return response(say('tooLong', language), 'tooLong', 'respond', language); }
+    if (!text) return response(say('empty', language), 'empty', 'respond', language);
+    if (matches([K.sensitiveIssues.issue], text) && matches([K.sensitiveIssues.topic], text)) { if(state.expert) state.expert=null; return response(say('sensitiveIssue', language), 'sensitiveIssue', 'refuse', language); }
+    /* Usage explanations are local and purely descriptive, including how-to
+       questions about protected actions. The native system still executes and
+       authorizes every operation; direct mutation requests remain refused. */
+    var expert = global.RitoExpert && global.RitoExpert.plan(inspected.text, c, state, language);
+    if (expert) return expert;
+    /* In these two verified navigation labels, سجل is the noun "history",
+       not the imperative "record". Other mutation verbs are still checked. */
+    var financialText = text;
+    if (/^(?:(?:يا )?(?:ريتو|rito|reto) )?(?:(?:من فضلك|لو سمحت|please) )?(?:افتح(?:لي)?|وديني|ودني|روح(?:لي)?|ادخل(?:ني)?|دخلني|انقلني|خدني|open|go to|take me to|navigate to)(?:\s+|$)/.test(text)) financialText = text.replace(/سجل (?=(?:تعديلات العقود|حركه (?:السلف|العهد)))/g, 'تاريخ ');
+    if (matches(K.financialActions, financialText) || /(?:^|\s)(?:امسح|احذف|عدل|اضف|ضيف|سجل|سدد|حول|ادفع|اعتمد|اصرف|اودع|delete|remove|modify|update|create|insert|save|post|pay|transfer|approve)(?:\s+|$).*(?:عميل|عملا|رصيد|حساب|فاتوره|فواتير|تحصيل|مدفوع|دفعات|دفعه|عقد|عقود|مخزون|مخزن|صنف|اصناف|عهده|سلفه|customer|client|balance|account|invoice|payment|contract|stock|inventory|item|advance|custody)/.test(financialText)) return response(say('financialAction', language), 'financialAction', 'refuse', language);
+    var practical = global.RitoActions && global.RitoActions.plan(inspected.text, c, state, language);
+    if (practical) return practical;
+    if (matches([K.declines], text)) return response(say('declined', language), 'decline', 'respond', language);
+    var suffix = '(?:(?: يا)? (?:ريتو|باشا|نجم|صديقي|rito|reto))?';
+    if (matches(['^(?:صباح الخير|صباح الفل|صباح النور|good morning)' + suffix + '$'], text)) return response(say('morning', language), 'greeting', 'respond', language, { animation: 'help' });
+    if (matches(['^(?:مساء الخير|مساء الفل|مساء النور|good evening)' + suffix + '$'], text)) return response(say('evening', language), 'greeting', 'respond', language, { animation: 'help' });
+    if (matches(['^(?:اهلا|اهلا وسهلا|مرحبا|السلام عليكم|سلام عليكم|هاي|هالو|hello|hi|hey)' + suffix + '$'], text)) return response(say('greeting', language), 'greeting', 'respond', language, { animation: 'help' });
+    if (matches(['^(?:عامل ايه|ازيك|اخبارك|كيف حالك|how are you|how is it going)' + suffix + '$'], text)) return response(say('doing', language), 'smallTalk', 'respond', language);
+    if (matches(['^(?:شكرا|متشكر|تسلم|thanks|thank you)' + suffix + '$'], text)) return response(say('thanks', language), 'thanks', 'respond', language);
+    if (/^(?:يلا(?: بينا)? (?:نشتغل|نبدا)|خلينا نبدا|نبدا الشغل|let s work|let us work|let s get started|start work|let s start)$/.test(text)) {
+      var workGuard = access('', c, state, language); if (workGuard) return workGuard;
+      if (!c.availableModules.length) return response(say('noModules', language), 'workStart', 'respond', language);
+      remember(state, { kind: 'chooseModule' }, c);
+      return response(say('startWork', language, { modules: c.availableModules.map(function(m) { return K.modules[m][language]; }).join(language === 'ar' ? '، ' : ', ') }), 'workStart', 'respond', language, { animation: 'help' });
+    }
+    var navigation = planNavigation(text, c, state, language, false);
+    if (navigation) return navigation;
+    if (validPending && pending.kind === 'chooseModule') {
+      var chosenModule = planNavigation(text, c, state, language, true);
+      if (chosenModule) return chosenModule;
+      state.pending = pending;
+      return response(say('startWork', language, { modules: c.availableModules.map(function(m) { return K.modules[m][language]; }).join(language === 'ar' ? '، ' : ', ') }), 'workStart', 'respond', language);
+    }
+    if (validPending && pending.kind === 'navigateStatement') {
+      if (matches([K.bankWords], text)) return response(say('bankDestination', language), 'navigation', 'respond', language);
+      if (matches([K.customerWords], text)) return navigate('customerStatement', c, state, language);
+      state.pending = pending;
+      return response(say('clarifyStatement', language), 'navigation', 'respond', language);
+    }
+    if (validPending && pending.kind === 'navigateChoice') {
+      var choices = navigationMatches(text, c).filter(function(key) { return pending.routeKeys.indexOf(key) >= 0; });
+      if (choices.length === 1) return navigate(choices[0], c, state, language);
+      state.pending = pending;
+      return response(say('chooseRoute', language, { routes: pending.routeKeys.map(function(key) { return navigationRoute(key).label[language]; }).join(language === 'ar' ? ' أو ' : ' or ') }), 'navigation', 'respond', language);
+    }
+    var plannedRead = planRead(input, text, c, state, language);
+    if (plannedRead) return plannedRead;
+    if (validPending && pending.kind === 'statementCoverage') {
+      if (explicitCoverage(text) && validDate(pending.openingSourceDate)) return read('customer_statement', { customerId: pending.customerId, from: pending.from, to: pending.to, coverageConfirmed: true, expectedOpeningDate: pending.openingSourceDate }, c, state, language);
+      state.pending = pending;
+      return response(say('coverageQuery', language), 'data', 'respond', language);
+    }
+    if (validPending && pending.kind === 'customerChoice') {
+      var selection = digits(text).match(/^(?:(?:رقم|number|choice) )?(\d{1,2})$/), index = selection ? Number(selection[1]) - 1 : -1;
+      if (index >= 0 && index < pending.candidateIds.length) {
+        var selected = { customerId: pending.candidateIds[index] };
+        if (pending.toolId === 'customer_statement') { selected.from = pending.from; selected.to = pending.to; }
+        return read(pending.toolId, selected, c, state, language);
+      }
+      state.pending = pending;
+      return response(say('chooseCustomer', language), 'data', 'respond', language);
+    }
+    if (validPending && pending.kind === 'readQuery') {
+      var followQuery = query(text) || text;
+      if (safeQuery(followQuery) && !matches([K.affirmations], text)) {
+        var followArgs = { query: followQuery };
+        if (pending.toolId === 'search_customers') followArgs.limit = 5;
+        if (pending.toolId === 'customer_statement') { followArgs.from = pending.from; followArgs.to = pending.to; }
+        return read(pending.toolId, followArgs, c, state, language);
+      }
+      state.pending = pending;
+      return response(say('customerQuery', language), 'data', 'respond', language);
+    }
+    if (validPending && (pending.kind === 'readPeriod' || pending.kind === 'statementDetails')) {
+      var nextPeriod = period(input);
+      if (nextPeriod === false) { state.pending = pending; return response(say('invalidReadInput', language), 'data', 'respond', language); }
+      if (nextPeriod && pending.kind === 'readPeriod') return read(pending.toolId, nextPeriod, c, state, language);
+      if (nextPeriod) return promptQuery('customer_statement', c, state, language, nextPeriod);
+      state.pending = pending;
+      return response(say(pending.kind === 'readPeriod' ? 'periodQuery' : 'statementQuery', language), 'data', 'respond', language);
+    }
+    if (matches(K.financialFacts, text)) return response(say('financialFact', language), 'financialFact', 'refuse', language);
+    if (validPending && pending.kind === 'clarifyStatement' && (matches([K.customerWords], text) || matches([K.bankWords], text))) {
+      state.lastIntent = 'statement';
+      return handleIntent('statement', text, c, state, language);
+    }
+    if (matches([K.affirmations], text)) {
+      if (validPending && pending.kind === 'guide' && targetAvailable(c, pending.guideKey)) {
+        state.lastIntent = pending.intent;
+        return response(say('guided', language), pending.intent, 'guide', language, { guideKey: pending.guideKey, animation: 'point' });
+      }
+      return response(say(pending ? 'stale' : 'unknown', language), 'followup', 'respond', language, { animation: 'think' });
+    }
+    var rule = K.intents.find(function (candidate) { return matches(candidate.patterns, text); });
+    var intent = rule ? rule.id : 'unknown';
+    state.lastIntent = intent;
+    if (intent === 'unknown' && pending && ['statementCoverage','customerChoice','readQuery','readPeriod','statementDetails'].indexOf(pending.kind) >= 0) return response(say('stale', language), 'data', 'respond', language);
+    if (intent === 'unknown' && state.lastRead && /^(?:اشرح(?:لي)? (?:ده|دي|دول|دا)|وضح(?:لي)?(?: (?:ده|دي|دول|دا))?|حلل(?:لي)? (?:ده|دي|دول|دا)|ده (?:ايه|معناه ايه)|دي (?:ايه|معناها ايه)|معني (?:ده|دي|هذا)|ليه|لماذا|كمل|المزيد|explain (?:this|that|it)|what does (?:this|that|it) mean|what about (?:this|that|it)|tell me more|more|why)$/.test(text)) return response(say('unsupportedData', language), 'dataFollowup', 'respond', language);
+    if (intent === 'unknown' && /(?:العميل|العملاء|العقود|عقود|الفواتير|المخزون|المخزن|المخازن|الحسابات|مديوني|رصيد|تحصيل|مدفوع|صلاحيات|جلسه|توكن|بنك|مالي|امان|\bcustomer|\bclient|\bcontract|\binvoice|\binventory|\baccount|\bpayment|\bpermission|\bsession|\btoken|\bfinancial|\bfinance|\bbank|\bdebt|\bbalance|\bsecurity|\bcredentials?|\bsecret|\bstock\b)/.test(text)) return response(say('unsupportedData', language), 'workspaceQuestion', 'respond', language);
+    if (intent === 'unknown') state.lastRead = null;
+    return handleIntent(intent, text, c, state, language);
+  }
+  global.RitoLocalEngine = { reply: reply, normalize: normalize, inspectInput: inspectInput, setPending: setPending };
+})(window);
+</script>

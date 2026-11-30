@@ -1,0 +1,117 @@
+<style>
+/* Phase 1: presentation only. Remove this include to restore the previous entry UI. */
+#arWelcome,#suiteHub{--retac-entry-ease:cubic-bezier(.22,.68,.25,1);--retac-entry-gold:#e5c58d;isolation:isolate}
+/* The existing image URLs remain the single source of truth. Animate a separate
+   background layer so the responsive scale and interactive controls stay fixed. */
+#arWelcome .aw-shell{isolation:isolate}
+#arWelcome .aw-shell:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:var(--login-art);background-position:center;background-size:cover;animation:retacEntryAtmosphere 24s ease-in-out infinite alternate}
+#suiteHub:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:inherit;background-size:cover;background-position:center;animation:retacEntryAtmosphere 28s ease-in-out infinite alternate}
+#arWelcome .aw-shell:before{background:radial-gradient(ellipse at 56% 32%,#dcb97812,transparent 57%),linear-gradient(0deg,#031320d9 0%,#03132055 20%,transparent 52%),linear-gradient(90deg,#02122270,transparent 70%)}
+#arWelcome .aw-logo{animation:retacEntryLogo 3.2s var(--retac-entry-ease) backwards}
+#arWelcome .aw-top{animation:retacEntryFade .45s ease-out backwards}
+#arWelcome .aw-card{border-color:#dcc8a399;box-shadow:inset 0 1px 0 #fff2,0 18px 54px #0005,0 2px 14px #d4af6b16;animation:retacEntryFade .6s .08s ease-out backwards}
+#arWelcome .aw-card h1{animation:retacEntryReveal .6s .12s var(--retac-entry-ease) backwards}
+#arWelcome .aw-caption{animation:retacEntryReveal 2.4s .65s var(--retac-entry-ease) backwards}
+#arWelcome .aw-motto{animation:retacEntryMotto 3s 1s var(--retac-entry-ease) backwards}
+#arWelcome .aw-foot>div{animation:retacEntryReveal .6s .28s var(--retac-entry-ease) backwards}
+#arWelcome #suiteLoginForm .aw-field{transition:border-color .18s ease,box-shadow .18s ease;animation:retacEntryReveal .5s .18s var(--retac-entry-ease) backwards}
+#arWelcome #suiteLoginForm .aw-field:nth-child(2){animation-delay:.24s}
+#arWelcome #suiteLoginForm .aw-field:nth-child(3){animation-delay:.30s}
+#arWelcome #suiteLoginForm .aw-field:focus-within{border-color:var(--retac-entry-gold);box-shadow:0 0 0 3px #d9b77815,0 0 20px #d9b7780b}
+#arWelcome #suiteLoginForm .aw-field>svg{transition:color .18s ease,transform .18s ease}
+#arWelcome #suiteLoginForm .aw-field:focus-within>svg{color:#f2d6a3;transform:translateY(-1px)}
+#arWelcome .aw-enter{overflow:hidden;isolation:isolate;transition:transform .16s ease,filter .18s ease,box-shadow .18s ease;animation:retacEntryReveal .5s .34s var(--retac-entry-ease) backwards}
+#arWelcome .aw-enter:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 25%,#fff5 50%,transparent 75%);transform:translateX(-130%);animation:retacEntrySheen 1.1s .85s ease-out backwards}
+#arWelcome .aw-enter:active:not(:disabled){transform:translateY(1px) scale(.993)}
+#arWelcome .aw-enter:disabled{filter:saturate(.65);cursor:progress}
+#arWelcome .aw-enter:disabled:after{inset:auto 0 0;height:3px;background:linear-gradient(90deg,transparent,#fff9,transparent);animation:retacEntryBusy 1.2s ease-in-out infinite}
+#arWelcome .aw-enter:focus-visible,#suiteHub .suite-card:focus-visible,#suiteHub .suite-small:focus-visible{outline:2px solid #f3dbb1;outline-offset:4px}
+#arWelcome .aw-help{transition:color .18s ease}
+#arWelcome .aw-status{line-height:20px}
+#suiteHub .suite-brand{animation:retacEntryReveal .6s var(--retac-entry-ease) backwards}
+#suiteHub .suite-welcome{animation:retacEntryReveal .6s .08s var(--retac-entry-ease) backwards}
+#suiteHub .suite-subtitle{animation:retacEntryReveal .6s .14s var(--retac-entry-ease) backwards}
+#suiteHub .suite-card{border-color:#dcb66d99;background:linear-gradient(125deg,#1c425fba,#00182de8);box-shadow:inset 0 1px 0 #fff2,0 12px 30px #0003;transition:transform .2s var(--retac-entry-ease),border-color .2s ease,box-shadow .2s ease,background-color .2s ease;animation:retacEntryReveal .55s .18s var(--retac-entry-ease) backwards}
+#suiteHub .suite-card:nth-child(2){animation-delay:.24s}
+#suiteHub .suite-card:nth-child(3){animation-delay:.30s}
+#suiteHub .suite-card:nth-child(4){animation-delay:.36s}
+#suiteHub .suite-arrow{transition:transform .2s ease,background-color .2s ease,border-color .2s ease}
+#suiteHub .suite-icon{transition:transform .2s ease}
+#suiteHub .suite-card:active{transform:translateY(0) scale(.993)}
+#suiteHub .suite-actions{animation:retacEntryReveal .5s .4s var(--retac-entry-ease) backwards}
+#suiteHub button.suite-small{border-color:#cda65a80;transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+#suiteHub button.suite-small:active{transform:translateY(1px)}
+@media(hover:hover) and (pointer:fine){
+ #arWelcome .aw-enter:hover:not(:disabled){filter:brightness(1.05);box-shadow:0 8px 26px #d1ae492e;transform:translateY(-1px)}
+ #arWelcome .aw-help:hover{color:#f5ddae}
+ #suiteHub .suite-card:hover{transform:translateY(-3px);border-color:#efd49b;box-shadow:inset 0 1px 0 #fff3,0 12px 32px #0004,0 0 22px #d5a54b16}
+ #suiteHub .suite-card:hover .suite-arrow{transform:translateX(3px);background:#e9bd6914;border-color:#f2d7a5}
+ html[data-suite-lang=ar] #suiteHub .suite-card:hover .suite-arrow{transform:translateX(-3px)}
+ #suiteHub .suite-card:hover .suite-icon{transform:translateY(-2px)}
+ #suiteHub button.suite-small:hover{background:#18364ad9;border-color:#ebc985}
+}
+@keyframes retacEntryAtmosphere{from{transform:scale(1)}to{transform:scale(1.025)}}
+@keyframes retacEntryFade{from{opacity:0}to{opacity:1}}
+@keyframes retacEntryLogo{from{opacity:0;transform:scale(.96) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes retacEntryReveal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@keyframes retacEntryMotto{from{opacity:0;clip-path:inset(0 0 100% 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes retacEntrySheen{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
+@keyframes retacEntryBusy{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+/* Login refinement: one champagne-gold palette, lighter glass and compact card.
+   Keep the existing responsive scale and single-surface input implementation. */
+#arWelcome{--retac-entry-gold:#c9a665;--retac-entry-gold-light:#e2c58f;--retac-entry-gold-dark:#a48044}
+#arWelcome .aw-card{transform:translate(-50%,-50%) scale(calc(var(--content-scale,1) * .92));border-color:var(--retac-entry-gold);background:linear-gradient(140deg,rgba(39,59,77,.52),rgba(2,19,33,.64) 47%,rgba(14,32,43,.56));backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);box-shadow:inset 0 1px 0 #e2c58f24,0 18px 54px #0005,0 2px 14px #c9a66518}
+#arWelcome .aw-card h1,#arWelcome .aw-card h1 span,#arWelcome .aw-caption,#arWelcome .aw-monogram,#arWelcome .aw-help,#arWelcome .aw-help:hover,#arWelcome .aw-account svg,#arWelcome .aw-foot svg,#arWelcome #suiteLoginForm .aw-field,#arWelcome #suiteLoginForm .aw-field:focus-within>svg,#arWelcome #suiteRemember:checked:after{color:var(--retac-entry-gold)}
+#arWelcome .aw-motto:before{background:var(--retac-entry-gold)}
+#arWelcome .aw-enter{border-color:var(--retac-entry-gold);background:linear-gradient(110deg,var(--retac-entry-gold-dark),var(--retac-entry-gold-light) 47%,var(--retac-entry-gold-dark));box-shadow:0 8px 20px #c9a66520}
+#arWelcome .aw-enter:focus-visible,#arWelcome #suiteLoginForm .aw-field .aw-eye:focus-visible{outline-color:var(--retac-entry-gold)}
+#arWelcome .aw-credit{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;width:100px;pointer-events:none;direction:ltr}
+#arWelcome .aw-credit img{display:block;width:92px;height:46px;object-fit:contain;filter:none;background:transparent}
+#arWelcome .aw-credit small{font:9px/1.3 "Segoe UI",Arial,sans-serif;letter-spacing:1px;color:var(--retac-entry-gold);white-space:nowrap}
+@media(max-width:600px){#arWelcome .aw-credit{width:78px;left:12px;bottom:12px}#arWelcome .aw-credit img{width:72px;height:36px}#arWelcome .aw-credit small{font-size:8px}}
+/* Full opt-out, including legacy entry animations. No animation may delay use. */
+@media(prefers-reduced-motion:reduce){
+ #arWelcome *,#arWelcome *:before,#arWelcome *:after,#suiteHub *,#suiteHub:before{animation:none!important;transition:none!important}
+ #arWelcome .aw-enter:after{display:none}
+}
+@media print{#arWelcome,#suiteHub{display:none!important}}
+/* MOBILE-LOGIN: on phones the 1536px design canvas is not scaled down any more; the card is laid out at real size. */
+@media (max-width:900px),(max-height:520px){
+ #arWelcome{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+ #arWelcome .aw-shell{position:relative;left:auto;top:auto;transform:none;width:100%;height:auto;min-height:100%;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding-bottom:28px;background-size:cover}
+ #arWelcome .aw-top{position:relative;width:100%;height:58px;padding:0 14px;box-sizing:border-box;justify-content:space-between}
+ #arWelcome .aw-workspace,#arWelcome .aw-account{display:none}
+ #arWelcome .aw-brand{width:120px;height:44px}
+ #arWelcome .retac-hotel-logo{width:118px;height:42px}
+ #arWelcome .aw-date{margin:0;padding:0 0 0 12px;gap:8px;font-size:12px}
+ #arWelcome .aw-date svg{width:18px;height:18px}
+ #arWelcome .aw-date small{font-size:11px;margin-top:2px}
+ #arWelcome .aw-main{display:block;width:100%}
+ #arWelcome .aw-art{display:none}
+ #arWelcome .aw-card{position:relative;left:auto;top:auto;transform:none;width:calc(100% - 32px);max-width:440px;height:auto;margin:22px auto 0;padding:24px 18px 20px;box-sizing:border-box}
+ #arWelcome .aw-card h1{position:static;font-size:30px;margin:0 0 20px}
+ #arWelcome #suiteLoginForm{position:static;width:100%;gap:12px}
+ #arWelcome #suiteLoginForm .aw-field{height:54px;gap:12px;padding:0 14px!important}
+ #arWelcome #suiteLoginForm .aw-field>svg{width:22px;height:22px}
+ #arWelcome #suiteLoginForm .aw-field input,#arWelcome #suiteLoginForm .aw-field select{font-size:16px!important}
+ #arWelcome #suiteLoginForm .aw-field input{padding:0 14px 0 52px!important}
+ #arWelcome #suiteLoginForm .aw-field input#suitePassword{padding-right:56px!important}
+ #arWelcome .aw-eye,#arWelcome .aw-eye svg{width:24px;height:24px}
+ #arWelcome .aw-options{height:auto;min-height:36px;gap:10px;flex-wrap:wrap;font-size:14px}
+ #arWelcome .aw-status{position:static;width:100%;margin:12px 0 0;min-height:20px}
+ #arWelcome .aw-enter{position:static;width:100%;height:54px;margin-top:12px;font-size:17px}
+ #arWelcome .aw-foot{position:static;transform:none;left:auto;top:auto;width:calc(100% - 32px);max-width:440px;margin:22px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;white-space:normal}
+ #arWelcome .aw-foot>div,#arWelcome .aw-foot>div:first-child{padding:0;border:0;gap:10px;height:auto}
+ #arWelcome .aw-foot svg{width:28px;height:30px}
+ #arWelcome .aw-foot span{font-size:12px;line-height:17px;letter-spacing:1px}
+ #arWelcome .aw-credit{position:static;transform:none;margin:20px auto 0}
+}
+</style>
+<script>
+/* Pause decorative work in background tabs; no business handlers are replaced. */
+(function(){
+ var id='retacEntryPause';
+ function pause(){var old=document.getElementById(id);if(document.hidden&&!old){var s=document.createElement('style');s.id=id;s.textContent='#arWelcome *,#arWelcome *:after,#suiteHub *,#suiteHub:before{animation-play-state:paused!important}';document.head.appendChild(s);}else if(!document.hidden&&old)old.remove();}
+ document.addEventListener('visibilitychange',pause);pause();
+})();
+</script>

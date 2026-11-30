@@ -1,0 +1,62 @@
+<style>
+/* Page/table responsiveness is unchanged. Header and drawer are owned by WorkspaceShell. */
+@media (max-width:760px){
+ html{overflow-x:hidden}
+ body{max-width:100%;overflow-x:hidden}
+ .app{display:block;min-height:100dvh}
+ /* --- page heading (title + quick add) --- */
+ .page-heading-mobile{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 4px}
+ .page-heading-mobile h1{font-size:18px;margin:0;min-width:0;overflow-wrap:anywhere}
+ .page-heading-mobile .primary{flex:none;min-height:44px;padding:0 14px;font-size:14px}
+ .main:has(.suite-page:not(.hidden)) .page-heading-mobile{display:none}
+
+ /* --- pages --- */
+ .page{padding:0 12px 22px}
+ #dashboardPage{padding-top:0}
+ /* --- list tables become cards (opt-out: the 31-day invoice matrix) --- */
+ table.m-stack,table.m-stack tbody,table.m-stack tr,table.m-stack td{display:block;width:100%;min-width:0!important;box-sizing:border-box}
+ table.m-stack thead{display:none}
+ table.m-stack{border:0!important;background:transparent!important}
+ table.m-stack tr{border:1px solid var(--line,#1c466b);border-radius:12px;margin:0 0 10px;padding:4px 12px;background:#ffffff06}
+ table.m-stack td{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0!important;border:0!important;border-bottom:1px dashed #ffffff18!important;text-align:end!important;overflow-wrap:anywhere;white-space:normal!important;background:transparent!important}
+ table.m-stack td:last-child{border-bottom:0!important}
+ table.m-stack td::before{content:attr(data-label);flex:none;max-width:42%;color:var(--muted,#8096b4);font-size:12px;font-weight:600;text-align:start}
+ table.m-stack td[data-label=""]::before,table.m-stack td[colspan]::before{display:none}
+ table.m-stack td[data-label=""]{justify-content:flex-end;flex-wrap:wrap}
+ table.m-stack td select,table.m-stack td input:not([type=checkbox]):not([type=radio]):not([type=file]),table.m-stack td textarea{flex:1 1 auto;min-width:0;max-width:62%;width:auto!important}
+ html[data-theme="light"] table.m-stack tr{background:#fff;border-color:#d6e1ea}
+ html[data-theme="light"] table.m-stack td{border-bottom-color:#e4ecf2!important}
+ .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+}
+</style>
+<script>
+/* Adds data-label to cells of list tables so the CSS above can show each row as a card on phones. */
+(function () {
+  var SELECTOR = '.table-wrap table:not(.invoice-month-matrix), table.pv-table, table.deposits-table';
+  var queued = false;
+  function enhance() {
+    queued = false;
+    if (window.innerWidth > 760) return;
+    [].forEach.call(document.querySelectorAll(SELECTOR), function (t) {
+      var heads = [].map.call(t.querySelectorAll('thead th'), function (h) { return h.textContent.replace(/\s+/g, ' ').trim(); });
+      if (!heads.length) return;
+      t.classList.add('m-stack');
+      [].forEach.call(t.querySelectorAll('tbody tr'), function (tr) {
+        if (tr.querySelector('td[colspan]')) return;
+        [].forEach.call(tr.children, function (td, i) {
+          if (td.tagName === 'TD' && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] || '');
+        });
+      });
+    });
+  }
+  function schedule() { if (!queued) { queued = true; requestAnimationFrame(enhance); } }
+  function init() {
+    var main = document.querySelector('.main');
+    if (!main) return;
+    new MutationObserver(schedule).observe(main, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    schedule();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>

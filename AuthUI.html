@@ -1,0 +1,493 @@
+<style>
+#loader{display:none!important}
+
+#arWelcome{--login-art:url("https://drive.google.com/thumbnail?id=1cJ3WGQNSCs722lwiqRRRCPoi8eUwfmvg&sz=w2000");--aw-scale:1;position:fixed;inset:0;z-index:12000;overflow:hidden;background:#031320;color:#dedfe6;font-family:"Segoe UI",Arial,sans-serif;direction:ltr}
+
+#arWelcome *{box-sizing:border-box}
+
+#arWelcome .aw-shell{position:absolute;left:50%;top:50%;width:1536px;height:1024px;max-width:none;margin:0;padding:0;transform:translate(-50%,-50%) scale(var(--aw-scale));transform-origin:center;background-image:var(--login-art);background-size:1536px 1024px;background-position:center;background-repeat:no-repeat}
+
+#arWelcome .aw-shell:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#031320d9 0%,#03132055 20%,transparent 52%),linear-gradient(90deg,#02122270,transparent 70%);pointer-events:none}
+
+#arWelcome .aw-top{position:absolute;top:0;left:0;right:0;height:84px;background:#031321ef;border-bottom:1px solid #94a0aa55;display:flex;align-items:center;padding:0 38px;gap:0;color:#e9e8ec}
+
+#arWelcome svg{display:block;flex:none;width:28px;height:28px}
+
+#arWelcome .aw-brand{width:181px;height:65px;display:flex;align-items:center}
+
+#arWelcome .retac-hotel-logo{width:176px;height:64px;object-fit:contain;filter:url(#retacWhiteName);background:transparent}
+
+#arWelcome .aw-workspace{display:flex;align-items:center;gap:22px;margin-left:46px;font-size:19px;white-space:nowrap}
+
+#arWelcome .aw-workspace svg{width:24px;height:27px}
+
+#arWelcome .aw-account{display:flex;align-items:center;gap:22px;margin-left:auto;font-size:19px;white-space:nowrap}
+
+#arWelcome .aw-account svg{color:#d2ad74}
+
+#arWelcome .aw-date{display:flex;gap:20px;align-items:center;margin-left:35px;padding-left:35px;border-left:1px solid #8191a155;font-size:18px;text-align:right;white-space:nowrap}
+
+#arWelcome .aw-date small{display:block;font-size:13px;color:#9ea5b2;margin-top:4px}
+
+#arWelcome .aw-main{display:contents}
+
+#arWelcome .aw-art{position:absolute;left:58px;top:320px;width:422px;text-align:center;display:flex;align-items:center;flex-direction:column}
+
+#arWelcome .aw-orbit{position:relative;width:340px;height:191px;margin:0 0 18px;display:grid;place-items:center}
+
+#arWelcome .aw-logo{width:340px;height:191px;object-fit:contain;filter:url(#retacWhiteName);animation:awLogoEntrance 4.15s cubic-bezier(.22,.61,.36,1) both;transform-origin:center}
+
+#arWelcome .aw-monogram{font:50px Georgia;color:#dab77a}
+
+#arWelcome .aw-caption{font-size:18px;color:#e0bd81;letter-spacing:3px;line-height:26px;margin:0;white-space:nowrap}
+
+#arWelcome .aw-motto{font:34px/1.22 Georgia,serif;color:#d5d6df;position:relative;margin:24px 0 0;padding:23px 0 0;letter-spacing:0;font-weight:400}
+
+#arWelcome .aw-motto:before{content:"";position:absolute;left:20%;right:20%;top:0;height:1px;background:#dec08b}
+
+#arWelcome .aw-motto em{font-style:normal;color:inherit;font-weight:400}
+
+#arWelcome .aw-card{position:absolute;left:516px;top:180px;width:504px;height:609px;border:1.5px solid #eee0bd;border-radius:31px;padding:0;background:linear-gradient(140deg,#273b4dcd,#021321eb 47%,#0e202bdd);box-shadow:0 10px 28px #0004,0 3px 12px #d4af6b33;backdrop-filter:blur(12px);direction:ltr;text-align:left}
+
+#arWelcome .aw-eyebrow{display:none}
+
+#arWelcome .aw-card h1{position:absolute;top:36px;left:0;width:100%;margin:0;text-align:center;line-height:1.05;font:46px/1.05 Georgia,serif;color:#e4c28b;visibility:visible}
+
+#arWelcome .aw-card h1 small{display:block;font:21px/26px "Segoe UI",sans-serif;color:#d8d9e1;margin:0 0 7px}
+
+#arWelcome .aw-card h1 strong{font-weight:400;letter-spacing:3px}
+
+#arWelcome .aw-card h1 span{display:block;font-size:31px;line-height:38px;font-weight:400;margin:0;color:#e4c28b}
+
+#arWelcome #suiteLoginForm{position:absolute;left:36px;top:184px;width:429px;display:grid;grid-template-columns:1fr;gap:20px;margin:0;padding:0}
+
+#arWelcome .aw-eye{display:flex;align-items:center;justify-content:center;flex:none;width:28px;height:30px;padding:0;background:none;border:0;color:#bfc9d7;cursor:pointer}
+
+#arWelcome .aw-eye svg{width:28px;height:28px}
+
+#arWelcome .aw-options{display:flex;align-items:center;justify-content:space-between;height:29px;margin-top:6px;color:#dddce3}
+
+#arWelcome #suiteLoginForm .aw-remember{display:flex!important;flex-direction:row!important;align-items:center;gap:11px;margin:0!important;font:16px "Segoe UI",sans-serif;color:#dddce3;white-space:nowrap}
+
+#arWelcome #suiteLoginForm #suiteRemember{appearance:none;display:block;width:23px!important;height:23px!important;flex:none;border:1.5px solid #d4d7df!important;border-radius:4px;margin:0!important;padding:0!important;background:#03111d!important;cursor:pointer}
+
+#arWelcome #suiteRemember:checked:after{content:"✓";color:#e6c487;display:block;text-align:center;line-height:20px;font-size:18px}
+
+#arWelcome .aw-help{background:none;border:0;padding:0;color:#dfc28d;font:16px "Segoe UI",sans-serif;cursor:pointer}
+
+#arWelcome .aw-enter{position:absolute;left:36px;top:505px;width:429px;height:66px;display:flex;align-items:center;justify-content:center;gap:18px;border:1px solid #ecd09c;border-radius:10px;background:linear-gradient(110deg,#b38c4d,#efd497 47%,#b48a49);color:#111318;font:600 23px "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 8px 20px #d1ae4920;transition:filter .2s,transform .2s}
+
+#arWelcome .aw-enter:hover{filter:brightness(1.1);transform:translateY(-1px)}
+
+#arWelcome .aw-enter:disabled{opacity:.7;cursor:wait}
+
+#arWelcome .aw-arrow svg{width:25px;height:25px}
+
+#arWelcome .aw-rule,#arWelcome .aw-track,#arWelcome .aw-note,#arWelcome .aw-dot{display:none}
+
+#arWelcome .aw-status{position:absolute;top:476px;left:36px;width:429px;min-height:0;margin:0;color:#f2c288;font:13px/20px "Segoe UI",sans-serif;text-align:center;direction:rtl}
+
+#arWelcome[data-state="loading"] .aw-status{visibility:hidden}
+
+#arWelcome .aw-foot{position:absolute;left:361px;top:880px;display:flex;align-items:center;gap:0;margin:0;padding:0;border:0}
+
+#arWelcome .aw-foot>div{display:flex;align-items:center;gap:21px;height:48px;padding:0 44px;border-right:1px solid #aeb6c640}
+
+#arWelcome .aw-foot>div:first-child{padding-left:0}
+
+#arWelcome .aw-foot>div:last-child{border:0}
+
+#arWelcome .aw-foot svg{width:41px;height:45px;color:#daba83}
+
+#arWelcome .aw-foot span{font:14px/21px "Segoe UI",sans-serif;letter-spacing:1.5px;color:#dddde5;white-space:nowrap}
+
+#arCacheStatus{position:fixed;bottom:12px;left:12px;z-index:9000;padding:8px 14px;border-radius:9px;background:#183650;color:white;font-size:13px}#arCacheStatus:empty{display:none}
+
+@keyframes awLogoEntrance{0%{opacity:0;transform:scale(.38)}70%{opacity:1;transform:scale(1.045)}100%{opacity:1;transform:scale(1)}}
+
+@media(prefers-reduced-motion:reduce){#arWelcome .aw-logo{animation:none}#arWelcome .aw-enter{transition:none}}
+#arWelcome .aw-shell{width:var(--aw-width,1536px);height:var(--aw-height,1024px);background-size:cover}
+
+#arWelcome .aw-card{left:50%;top:calc(50% - 23px);transform:translate(-50%,-50%) scale(var(--content-scale,1));transform-origin:center}
+
+#arWelcome .aw-art{left:calc(17.5% - 211px);top:calc(50% - 192px);transform:scale(var(--content-scale,1));transform-origin:center}
+
+#arWelcome .aw-foot{left:50%;top:86%;transform:translateX(-50%);white-space:nowrap}
+
+/* One surface per login field, including browser autofill. */
+#arWelcome #suiteLoginForm .aw-field {
+  position:relative; display:flex!important; flex-direction:row!important;
+  align-items:center!important; gap:23px; height:67px;
+  margin:0!important; padding:0 22px!important;
+  border:1px solid #b6bdc4a0; border-radius:11px;
+  background:#031320!important; color:#d7b47c; font-size:18px;
+  overflow:hidden; isolation:isolate;
+}
+#arWelcome #suiteLoginForm .aw-field:focus-within {border-color:#d7b47c}
+#arWelcome #suiteLoginForm .aw-field>svg {
+  width:28px;height:28px;position:relative;z-index:1;pointer-events:none;
+}
+#arWelcome #suiteLoginForm .aw-field input,
+#arWelcome #suiteLoginForm .aw-field select {
+  display:block!important; min-width:0; margin:0!important;
+  font:18px "Segoe UI",Arial,sans-serif!important; color:#d8dce5!important;
+  background:#031320!important; border:0!important; outline:0!important;
+  border-radius:0; box-shadow:none!important; direction:ltr;
+  caret-color:#d8dce5; transition:none!important;
+}
+#arWelcome #suiteLoginForm .aw-field input {
+  position:absolute; inset:0; width:100%!important;height:100%!important;
+  padding:0 22px 0 73px!important; box-sizing:border-box!important;
+  appearance:none!important;-webkit-appearance:none!important;z-index:0;
+}
+#arWelcome #suiteLoginForm .aw-field input#suitePassword {padding-right:73px!important}
+#arWelcome #suiteLoginForm .aw-field input::placeholder {color:#a4a9b5;opacity:1}
+#arWelcome #suiteLoginForm .aw-field input:is(:-webkit-autofill,:autofill) {
+  -webkit-text-fill-color:#d8dce5!important;
+  -webkit-box-shadow:0 0 0 1000px #031320 inset!important;
+  box-shadow:0 0 0 1000px #031320 inset!important;
+}
+#arWelcome #suiteLoginForm .aw-field select {
+  flex:1; width:0!important; height:100%!important; padding:0!important;
+  appearance:auto;
+}
+#arWelcome #suiteLoginForm .aw-field select option {background:#031320;color:#d8dce5}
+#arWelcome #suiteLoginForm .aw-field .aw-eye {
+  position:relative;z-index:2;margin-left:auto;border:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+#arWelcome #suiteLoginForm .aw-field .aw-eye:focus-visible {
+  outline:1px solid #d7b47c;outline-offset:2px;
+}
+</style>
+<section id="arWelcome" data-state="loading" aria-labelledby="awHeading">
+
+  <div class="aw-shell">
+
+    <header class="aw-top"><div class="aw-brand"><img class="retac-hotel-logo" src="https://drive.google.com/thumbnail?id=1_N56wn06cahMh7vlnDBsxnrZj7hsTtzu&sz=w1000" alt="RETAC El Arish Resort"></div><div class="aw-workspace"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 10c0 4 16 4 16 0M4 15c0 4 16 4 16 0"/></svg><span>Finance Workspace</span></div><div class="aw-account"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22V15m6 7V10m6 12V7m6 15V2M2 10l7-5 6 2 7-6m-5 0h5v5"/></svg><span>Accounts Receivable</span></div><div class="aw-date"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M7 1v6m10-6v6M3 10h18M7 14h2m6 0h2m-10 4h2m6 0h2"/></svg><div><time id="awDate"></time><small id="awClock"></small></div></div></header>
+
+    <main class="aw-main">
+
+      <div class="aw-art" aria-hidden="true">
+
+        <div class="aw-orbit"><span id="awMonogram" class="aw-monogram">RETAC</span><img id="awLogo" class="aw-logo" alt="" hidden></div>
+
+        <p class="aw-caption">PRECISION. FOLLOW-UP. RESULTS.</p>
+
+        <h2 class="aw-motto">Every detail.<br><em>Under control.</em></h2>
+
+      </div>
+
+      <div class="aw-card">
+
+        <p class="aw-eyebrow">YOUR DAILY WORKSPACE</p>
+
+        <h1 id="awHeading"><small>Welcome to</small><strong>RETAC</strong><span>Finance Workspace</span></h1>
+
+        <form id="suiteLoginForm" onsubmit="event.preventDefault();suiteLoginUI()"><label class="aw-field"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 10c0 4 16 4 16 0M4 15c0 4 16 4 16 0"/></svg><select id="suitePreferredModule" aria-label="Select System"><option value="">Select System</option><option value="ar">AR Aging</option><option value="custody">Advances &amp; Custody</option><option value="contracts">Contracts</option><option value="stock">Stock &amp; Expiry</option></select></label><label class="aw-field"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M3 22v-3c0-7 18-7 18 0v3z"/></svg><input id="suiteUsername" aria-label="Username" placeholder="Username" autocomplete="username" required></label><label class="aw-field"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V6a5 5 0 0 1 10 0v4M12 15v3"/></svg><input id="suitePassword" aria-label="Password" placeholder="Password" type="password" autocomplete="current-password" required><button class="aw-eye" type="button" aria-label="Show password" aria-pressed="false" onclick="var p=document.getElementById('suitePassword');var show=p.type==='password';p.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password')"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></label><div class="aw-options"><label class="aw-remember"><input id="suiteRemember" type="checkbox">Keep me signed in</label><button class="aw-help" type="button" onclick="document.getElementById('arWelcome').dataset.state='login';document.getElementById('awStatus').textContent='لتغيير كلمة المرور، تواصل مع مسؤول النظام.'">Forgot password?</button></div></form>
+
+        <div class="aw-rule"></div>
+
+        <div class="aw-status" role="status" aria-live="polite"><span class="aw-dot" aria-hidden="true"></span><span id="awStatus">Preparing customer and collection data…</span></div>
+
+        <div class="aw-track" aria-hidden="true"><i></i></div>
+
+        <button id="awEnter" type="button" class="aw-enter" onclick="suiteLoginUI()"><span id="awEnterLabel">Enter System</span><span class="aw-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></span></button>
+
+        <p class="aw-note" id="awNote"></p>
+
+      </div>
+
+    </main>
+
+    <footer class="aw-foot"><div><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 5v8c0 5 9 10 9 10s9-5 9-10V5zM7 12l4 4 6-7"/></svg><span>SECURE<br>ACCESS</span></div><div><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22V15m6 7V10m6 12V7m6 15V2M2 10l7-5 6 2 7-6m-5 0h5v5"/></svg><span>REAL-TIME<br>INSIGHTS</span></div><div><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m10 2 4 0 1 3 3 1 3-1 2 4-2 2v3l2 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 2-2v-3L1 9l2-4 3 1 3-1z"/><circle cx="12" cy="12" r="4"/></svg><span>STREAMLINED<br>OPERATIONS</span></div><div><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5 22v-3c0-7 14-7 14 0v3zM4 4C0 4 0 11 4 11M20 4c4 0 4 7 0 7M2 14c-3 0-2 7-2 7h3m19-7c3 0 2 7 2 7h-3"/></svg><span>BETTER<br>RESULTS</span></div></footer>
+
+  </div>
+
+  <div class="aw-credit" aria-label="Developed by Mohamed Bedair">
+    <img src="https://drive.google.com/thumbnail?id=1Re5KVv2kL5UVET2u19-U4Akc1_4VPvUo&amp;sz=w400" alt="MB — Mohamed Bedair" width="92" height="46">
+    <small>MOHAMED BEDAIR</small>
+  </div>
+</section>
+
+<div id="arCacheStatus" role="status"></div>
+
+<script>
+
+function awTypeElement(el, parts, speed, done){
+
+  if(!el){ if(done)done(); return; }
+
+  el.classList.add('aw-typing');
+
+  el.innerHTML='';
+
+  var partIndex=0, charIndex=0, current=null;
+
+  function nextPart(){
+
+    if(partIndex>=parts.length){
+
+      var caret=el.querySelector('.aw-type-caret');
+
+      if(caret)caret.remove();
+
+      if(done)done();
+
+      return;
+
+    }
+
+    var p=parts[partIndex++];
+
+    current=p.tag==='span'?document.createElement('span'):el;
+
+    if(current!==el)el.appendChild(current);
+
+    charIndex=0;
+
+    typeChar(p.text, p);
+
+  }
+
+  function typeChar(str,p){
+
+    var old=el.querySelector('.aw-type-caret');
+
+    if(old)old.remove();
+
+    if(charIndex<str.length){
+
+      current.appendChild(document.createTextNode(str.charAt(charIndex++)));
+
+      var caret=document.createElement('i');
+
+      caret.className='aw-type-caret';
+
+      caret.setAttribute('aria-hidden','true');
+
+      el.appendChild(caret);
+
+      setTimeout(function(){typeChar(str,p)},speed);
+
+    }else{
+
+      var caret=el.querySelector('.aw-type-caret');
+
+      if(caret)caret.remove();
+
+      setTimeout(nextPart,p.pause||90);
+
+    }
+
+  }
+
+  nextPart();
+
+}
+
+function arRun(ok,fail,userObject){
+
+  return new Proxy({}, {get:function(_,name){
+
+    if(name==='withSuccessHandler')return function(fn){return arRun(fn,fail,userObject);};
+
+    if(name==='withFailureHandler')return function(fn){return arRun(ok,fn,userObject);};
+
+    if(name==='withUserObject')return function(o){return arRun(ok,fail,o);};
+
+    return function(){
+
+      var args=Array.from(arguments),requestToken=SUITE_TOKEN,settled=false;
+      var ritoRequest=null;try{if(window.RitoBridge)ritoRequest=window.RitoBridge.beginOperation('ar',name);}catch(ritoIgnore){}
+
+      // Client-side watchdog: google.script.run has no timeout, so a hung request would leave the UI waiting forever.
+      var watchdog=setTimeout(function(){
+        if(settled)return;settled=true;
+        try{if(requestToken===SUITE_TOKEN&&window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,'uncertain');}catch(ritoIgnore){}
+        var e=new Error('انتهت مهلة الاتصال. قد تكون العملية اكتملت؛ حدّث الصفحة وتأكد قبل إعادة المحاولة. / Request timed out - refresh and verify before retrying.');
+        if(fail)fail(e,userObject);else console.error(e);
+      },180000);
+
+      google.script.run.withSuccessHandler(function(result){
+
+        if(settled)return;settled=true;clearTimeout(watchdog);
+
+        if(requestToken!==SUITE_TOKEN)return;
+        try{if(window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,result&&(result.ok===false||result.success===false)?'failed':'succeeded');}catch(ritoIgnore){}
+
+        if(ok)ok(result,userObject);
+
+        if(STATE.user&&!document.getElementById('app').inert)arWriteCache(STATE);
+
+      }).withFailureHandler(function(error){if(settled)return;settled=true;clearTimeout(watchdog);try{if(requestToken===SUITE_TOKEN&&window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,'failed');}catch(ritoIgnore){}if(fail)fail(error,userObject);else console.error(error);}).arRpc(name,args,SUITE_TOKEN);
+
+    };
+
+  }});
+
+}
+
+function arStatus(text){document.getElementById('arCacheStatus').textContent=text||'';}
+
+function arWriteCache(data){}
+
+// True while the welcome screen is still covering the app.
+
+function arWelcomeActive(){
+
+  var w=document.getElementById('arWelcome');
+
+  return !!w && !w.hidden && w.style.display!=='none';
+
+}
+
+function arLockApp(){
+
+  var app=document.getElementById('app');
+
+  if(!app)return;
+
+  app.inert=true;
+
+  app.setAttribute('aria-hidden','true');
+
+}
+
+function arRenderData(data){
+
+  STATE=data;MASTER_CUSTOMERS_V44=data.masterCustomers||[];hideLoader();showApp();
+
+  [renderUser,renderDashboard,renderCustomers,renderAging,renderPayments,renderDeposits,renderFollowUps,renderInvoices,bindNav].forEach(function(f){safeRender(f.name,f);});
+
+  // showApp() may unlock the app; keep it locked until the user enters.
+
+  if(arWelcomeActive())arLockApp();
+
+}
+
+var AR_WELCOME = {ready:false, requested:false, busy:false, error:false};
+
+function arWelcomeLoading(){
+
+  AR_WELCOME.ready=false;AR_WELCOME.error=false;AR_WELCOME.busy=true;
+
+  arLockApp();
+
+  document.getElementById('arWelcome').dataset.state='loading';
+
+  document.getElementById('awStatus').textContent='Preparing the latest customer and collection data…';
+
+  document.getElementById('awEnter').disabled=AR_WELCOME.requested;
+
+  document.getElementById('awEnterLabel').textContent=AR_WELCOME.requested?'Preparing data…':'Enter System';
+
+}
+
+function arWelcomeReady(){
+
+  AR_WELCOME.busy=false;AR_WELCOME.ready=true;AR_WELCOME.error=false;
+
+  document.getElementById('arWelcome').dataset.state='ready';
+
+  document.getElementById('awStatus').textContent='Data has been updated. تم تحديث البيانات بنجاح.';
+
+  document.getElementById('awNote').textContent='Ready to start? اضغط "Enter System" للدخول.';
+
+  document.getElementById('awEnter').disabled=false;
+
+  document.getElementById('awEnterLabel').textContent='Enter System';
+
+  if(AR_WELCOME.requested)arWelcomeEnter();
+
+}
+
+function arWelcomeFailed(error){
+
+  AR_WELCOME.busy=false;AR_WELCOME.ready=false;AR_WELCOME.error=true;AR_WELCOME.requested=false;
+
+  arLockApp();
+
+  document.getElementById('arWelcome').dataset.state='error';
+
+  document.getElementById('awStatus').textContent='Failed to update the data. Click Retry.';
+
+  document.getElementById('awNote').textContent='Check your internet connection and try again.';
+
+  document.getElementById('awEnter').disabled=false;
+
+  document.getElementById('awEnterLabel').textContent='Try again';
+
+  console.error(error);
+
+}
+
+function arWelcomeEnter(){
+
+  if(AR_WELCOME.error){AR_WELCOME.requested=true;initApp();return;}
+
+  if(!AR_WELCOME.ready){
+
+    AR_WELCOME.requested=true;
+
+    document.getElementById('awEnter').disabled=true;
+
+    document.getElementById('awEnterLabel').textContent='Preparing data…';
+
+    document.getElementById('awNote').textContent='You’ll be entered automatically once the update is complete.';
+
+    return;
+
+  }
+
+  var app=document.getElementById('app');
+
+  document.getElementById('arWelcome').hidden=true;
+
+  document.getElementById('arWelcome').style.display='none';
+
+  app.inert=false;app.removeAttribute('aria-hidden');
+
+  var target=document.getElementById('globalCustomerSearch');if(target)target.focus();
+
+}
+
+function arBoot(){
+
+ document.getElementById('awHeading').classList.add('aw-typing');
+
+ var original=document.querySelector('.loader-personal-logo'),logo=document.getElementById('awLogo');
+
+ if(original&&original.getAttribute('src')){logo.src=original.getAttribute('src');logo.hidden=false;document.getElementById('awMonogram').hidden=true;}
+
+ document.getElementById('awDate').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',day:'2-digit',month:'long',year:'numeric'}).format(new Date());
+
+ arLockApp();hideLoader();
+
+ localStorage.removeItem('bedair-finance-suite-cache-v1');
+
+ document.getElementById('awStatus').textContent='سجّل الدخول لاختيار السيستم';
+
+ document.getElementById('awEnterLabel').textContent='Sign In';
+
+ document.getElementById('awNote').textContent='استخدم الحساب الذي أنشأه مسؤول النظام';
+
+ document.getElementById('suiteLoginForm').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();suiteLoginUI();}});
+
+ document.getElementById('suiteUsername').focus();
+
+ awLayout();awClock();setInterval(awClock,30000);suiteRestoreRemembered();
+
+}
+
+</script>
+
+<script>
+
+function awLayout(){var w=document.getElementById('arWelcome'),scale=Math.min(window.innerWidth/1536,window.innerHeight/760);w.style.setProperty('--aw-scale',scale);w.style.setProperty('--aw-width',(window.innerWidth/scale)+'px');w.style.setProperty('--aw-height',(window.innerHeight/scale)+'px');w.style.setProperty('--content-scale',Math.min(1,(window.innerHeight/scale-170)/660));}
+
+function awClock(){var d=new Date();document.getElementById('awDate').textContent=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(d);document.getElementById('awClock').textContent=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}).format(d)+' (Cairo)';}
+
+window.addEventListener('resize',awLayout);
+
+</script>

@@ -1,0 +1,197 @@
+<style>
+/* Operational presentation only. Keep tokens inside screen media so existing
+   reports/receipts retain their original print styles and variable values.
+   #app scoping is deliberate: the launcher can retain data-suite-module. */
+@media screen {
+  /* RETAC identity (navy + gold) - AR workspace. Embedded modules keep the legacy block below until Phase 2. */
+  body[data-suite-module] #app,
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop) {
+    --uvi-bg:#041326; --uvi-surface:#0a1c32; --uvi-soft:#0f2540;
+    --uvi-text:#f1f5fb; --uvi-muted:#9fb1ca; --uvi-line:#29435f;
+    --uvi-accent:#f5bd45; --uvi-primary:#f5bd45; --uvi-primary-hover:#ffcd62; --uvi-on-primary:#0b1c33;
+    --uvi-accent-soft:#f5bd4520; --uvi-focus:#f5bd4530;
+    --uvi-gold-focus:#f5bd45; --uvi-gold-glow:#f5bd4552; --uvi-row-hover:#f5bd4514;
+    --uvi-success:#2ecf9a; --uvi-success-bg:#0f3b3a;
+    --uvi-warning:#f5b324; --uvi-warning-bg:#41361c;
+    --uvi-danger:#ff8d93; --uvi-danger-bg:#4a2530;
+    --uvi-shadow:0 8px 24px #00000038;
+    --navy:var(--uvi-bg); --panel:var(--uvi-surface); --panel2:var(--uvi-soft);
+    --text:var(--uvi-text); --muted:var(--uvi-muted); --line:var(--uvi-line);
+    --gold:var(--uvi-accent); --gold-soft:var(--uvi-primary-hover); --gold-light:var(--uvi-accent);
+    --bg:var(--uvi-bg); --ink:var(--uvi-text); --white:var(--uvi-text); --secondary:var(--uvi-muted);
+    --navy-dark:var(--uvi-bg); --navy-light:var(--uvi-soft);
+    --danger:var(--uvi-danger); --success:var(--uvi-success); --warning:var(--uvi-warning); --warn:var(--uvi-warning);
+    --suite-bg:var(--uvi-bg); --suite-panel:var(--uvi-surface); --suite-input:var(--uvi-soft);
+    --suite-text:var(--uvi-text); --suite-muted:var(--uvi-muted); --suite-line:var(--uvi-line); --suite-gold:var(--uvi-accent);
+    --rp-edge:var(--uvi-line); --rp-card:var(--uvi-surface); --rp-shadow:var(--uvi-shadow);
+    --rp-gold:var(--uvi-accent); --rp-focus:var(--uvi-focus); --rp-nav:var(--uvi-accent-soft); --rp-hover:var(--uvi-focus);
+    --rd-row:var(--uvi-row-hover); --rd-focus:var(--uvi-gold-glow); --rd-surface:var(--uvi-surface);
+    --rd-ink:var(--uvi-text); --rd-muted:var(--uvi-muted); --rd-line:var(--uvi-line); --rd-error:var(--uvi-danger);
+  }
+  /* Embedded modules (custody, contracts, stock) share the same navy + gold identity. */
+  html[data-suite-embedded], html[data-suite-embedded][data-theme] {
+    --uvi-bg:#041326; --uvi-surface:#0a1c32; --uvi-soft:#0f2540;
+    --uvi-text:#f1f5fb; --uvi-muted:#9fb1ca; --uvi-line:#29435f;
+    --uvi-accent:#f5bd45; --uvi-primary:#f5bd45; --uvi-primary-hover:#ffcd62; --uvi-on-primary:#0b1c33;
+    --uvi-accent-soft:#f5bd4520; --uvi-focus:#f5bd4530;
+    --uvi-gold-focus:#f5bd45; --uvi-gold-glow:#f5bd4552; --uvi-row-hover:#f5bd4514;
+    --uvi-success:#2ecf9a; --uvi-success-bg:#0f3b3a;
+    --uvi-warning:#f5b324; --uvi-warning-bg:#41361c;
+    --uvi-danger:#ff8d93; --uvi-danger-bg:#4a2530;
+    --uvi-shadow:0 8px 24px #00000038;
+    --navy:var(--uvi-bg); --panel:var(--uvi-surface); --panel2:var(--uvi-soft);
+    --text:var(--uvi-text); --muted:var(--uvi-muted); --line:var(--uvi-line);
+    --gold:var(--uvi-accent); --gold-soft:var(--uvi-primary-hover); --gold-light:var(--uvi-accent);
+    --bg:var(--uvi-bg); --ink:var(--uvi-text); --white:var(--uvi-text); --secondary:var(--uvi-muted);
+    --navy-dark:var(--uvi-bg); --navy-light:var(--uvi-soft);
+    --danger:var(--uvi-danger); --success:var(--uvi-success); --warning:var(--uvi-warning); --warn:var(--uvi-warning);
+    --suite-bg:var(--uvi-bg); --suite-panel:var(--uvi-surface); --suite-input:var(--uvi-soft);
+    --suite-text:var(--uvi-text); --suite-muted:var(--uvi-muted); --suite-line:var(--uvi-line); --suite-gold:var(--uvi-accent);
+    --rp-edge:var(--uvi-line); --rp-card:var(--uvi-surface); --rp-shadow:var(--uvi-shadow);
+    --rp-gold:var(--uvi-accent); --rp-focus:var(--uvi-focus); --rp-nav:var(--uvi-accent-soft); --rp-hover:var(--uvi-focus);
+    --rd-row:var(--uvi-row-hover); --rd-focus:var(--uvi-gold-glow); --rd-surface:var(--uvi-surface);
+    --rd-ink:var(--uvi-text); --rd-muted:var(--uvi-muted); --rd-line:var(--uvi-line); --rd-error:var(--uvi-danger);
+  }
+  html[data-theme="light"] :is(body[data-suite-module] #app),
+  html[data-theme="light"] body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop) {
+    --uvi-bg:#eef1f6; --uvi-surface:#ffffff; --uvi-soft:#f4f6fa;
+    --uvi-text:#14233b; --uvi-muted:#5f6f88; --uvi-line:#dde3ec;
+    --uvi-accent:#8a6218; --uvi-primary:#b9852a; --uvi-primary-hover:#a3731f; --uvi-on-primary:#ffffff;
+    --uvi-accent-soft:#b88a2e1c; --uvi-focus:#b88a2e30;
+    --uvi-gold-focus:#8a6218; --uvi-gold-glow:#9b6e1f42; --uvi-row-hover:#b88a2e12;
+    --uvi-success:#087f75; --uvi-success-bg:#e5f8f2;
+    --uvi-warning:#9b6100; --uvi-warning-bg:#fff4d9;
+    --uvi-danger:#d52e3e; --uvi-danger-bg:#fff0f2;
+    --uvi-shadow:0 6px 20px #14233b14,0 1px 3px #14233b0a;
+  }
+  html[data-suite-embedded][data-theme="light"] {
+    --uvi-bg:#eef1f6; --uvi-surface:#ffffff; --uvi-soft:#f4f6fa;
+    --uvi-text:#14233b; --uvi-muted:#5f6f88; --uvi-line:#dde3ec;
+    --uvi-accent:#8a6218; --uvi-primary:#b9852a; --uvi-primary-hover:#a3731f; --uvi-on-primary:#ffffff;
+    --uvi-accent-soft:#b88a2e1c; --uvi-focus:#b88a2e30;
+    --uvi-gold-focus:#8a6218; --uvi-gold-glow:#9b6e1f42; --uvi-row-hover:#b88a2e12;
+    --uvi-success:#087f75; --uvi-success-bg:#e5f8f2;
+    --uvi-warning:#9b6100; --uvi-warning-bg:#fff4d9;
+    --uvi-danger:#d52e3e; --uvi-danger-bg:#fff0f2;
+    --uvi-shadow:0 6px 20px #14233b14,0 1px 3px #14233b0a;
+  }
+
+  :is(body[data-suite-module] #app,html[data-suite-embedded] body) {
+    color:var(--uvi-text)!important; background:var(--uvi-bg)!important;
+    font-family:"Inter","Cairo","Tajawal","Segoe UI",Tahoma,Arial,sans-serif!important;
+    -webkit-font-smoothing:antialiased;
+  }
+  body[data-suite-module] #app :is(.main,.page),
+  html[data-suite-embedded] :is(.main-content,.workspace,.container,.page) { background-color:var(--uvi-bg)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.sidebar,.topbar,.suite-welcome-bar,.suite-module-bar) {
+    background:var(--uvi-surface)!important; color:var(--uvi-text)!important; border-color:var(--uvi-line)!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(h1,h2,h3,.page-title,.section-title,.kpi-value,.metric strong,.kpi-copy strong,.exec-status>strong) {
+    color:var(--uvi-text)!important; font-family:inherit!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(h1,h2,h3) { letter-spacing:.005em; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.muted,.page-description,.kpi-label,.kpi-copy span,.kpi-copy small,.exec-status small,.metric small,.hint,.empty,.chart-col small,.chart-value,.exec-panel-head p,.suite-welcome-bar p,.suite-welcome-bar time,.suite-hello) { color:var(--uvi-muted)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.card,.panel,.exec-panel,.exec-kpi,.exec-status,.kpi-card,.metric,.insight,.insight-card,.invoice-summary-card,.profile-aging-item,.search-card,.invoice-workspace,.invoice-viewbar,.invoice-client-group,.desk-card) {
+    background:var(--uvi-surface)!important; border-color:var(--uvi-line)!important; border-radius:16px!important;
+    box-shadow:var(--uvi-shadow)!important;
+  }
+  body[data-suite-module] #app .exec-kpi:after { background:transparent!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.kpi-icon,.metric-icon,.import-icon) { background:var(--uvi-accent-soft)!important; color:var(--uvi-accent)!important; box-shadow:none!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.kpi-icon.active-icon,.metric.safe .metric-icon) { color:var(--uvi-success)!important; background:var(--uvi-success-bg)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.kpi-icon.warning-icon,.metric.soon .metric-icon,.metric.urgent .metric-icon) { color:var(--uvi-warning)!important; background:var(--uvi-warning-bg)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.kpi-icon.danger-icon,.metric.expired .metric-icon,.metric.today .metric-icon) { color:var(--uvi-danger)!important; background:var(--uvi-danger-bg)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.metric.soon,.metric.urgent) :is(.value,strong) { color:var(--uvi-warning)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.metric.expired,.metric.today) :is(.value,strong) { color:var(--uvi-danger)!important; }
+  body[data-suite-module] #app .exec-kpi.green :is(.kpi-icon,.kpi-copy strong) { color:var(--uvi-success)!important; }
+  body[data-suite-module] #app .exec-kpi.green .kpi-icon { background:var(--uvi-success-bg)!important; }
+  body[data-suite-module] #app .exec-kpis>.exec-kpi:nth-child(3) :is(.kpi-icon,.kpi-copy strong) { color:var(--uvi-warning)!important; }
+  body[data-suite-module] #app .exec-kpis>.exec-kpi:nth-child(3) .kpi-icon { background:var(--uvi-warning-bg)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.value,.kpi-value,.kpi-copy strong,.money-cell,.amount-positive,.metric strong) { font-variant-numeric:tabular-nums; font-weight:750; }
+
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.nav,.nav-item,.nav-button,.suite-subnav,.filter-tab,.tab,.view-tabs button) { color:var(--uvi-muted)!important; border-color:transparent; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.nav.active,.nav-item.active,.nav-button.active,.suite-subnav.active,.filter-tab.active,.tab.active,.view-tabs button.selected) {
+    color:var(--uvi-accent)!important; background:var(--uvi-accent-soft)!important; border-color:var(--uvi-accent-soft)!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.nav-icon,.side-menu .icon) { color:inherit!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.retac-hotel-logo,.personal-brand-logo) { filter:none!important; }
+
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea) {
+    color:var(--uvi-text)!important; background:var(--uvi-soft)!important; border-color:var(--uvi-line)!important; border-radius:9px!important; font-family:inherit!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(input,textarea)::placeholder { color:var(--uvi-muted); opacity:1; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(button.primary,button.gold,.btn-primary,.btn-login,.app-dialog-confirm,.save-customer-btn,.deposit-apply button) {
+    background:var(--uvi-primary)!important; color:var(--uvi-on-primary,#fff)!important; border-color:var(--uvi-primary)!important; box-shadow:0 2px 5px #00000022!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(button.secondary,button.ghost,.btn-secondary,.text-button,.table-action,.app-dialog-cancel,.account-toggle,.account-menu-item,.pv-bar button) {
+    background:var(--uvi-soft)!important; color:var(--uvi-text)!important; border-color:var(--uvi-line)!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded],body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop)) :is(button,input,select,textarea):focus-visible {
+    --rp-gold:var(--uvi-gold-focus); outline:2px solid var(--uvi-gold-focus)!important; outline-offset:2px;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded],body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop)) :is(input,select,textarea):focus-visible { border-color:var(--uvi-gold-focus)!important; box-shadow:0 0 0 3px var(--uvi-gold-glow)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded],body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop)) :is(input,select,textarea)[aria-invalid="true"] { border-color:var(--uvi-danger)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.account-menu,.global-search-results,.autocomplete-dropdown,.customer-dropdown,.invoice-customer-menu,.date-calendar) {
+    background:var(--uvi-surface)!important; color:var(--uvi-text)!important; border-color:var(--uvi-line)!important; box-shadow:var(--uvi-shadow)!important;
+  }
+  body[data-suite-module] #app :is(.global-search,.top-date,.date-block) { background:var(--uvi-soft)!important; color:var(--uvi-text)!important; border-color:var(--uvi-line)!important; }
+  body[data-suite-module] #app :is(.suite-person,.suite-welcome-bar h1,.user-meta b,.user-meta strong) { color:var(--uvi-text)!important; }
+  body[data-suite-module] #app :is(.view-all,.chart-filter) { background:var(--uvi-accent-soft)!important; color:var(--uvi-accent)!important; border-color:var(--uvi-accent-soft)!important; }
+
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) table { background:var(--uvi-surface)!important; color:var(--uvi-text)!important; font-variant-numeric:tabular-nums; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) th { color:var(--uvi-muted)!important; background:var(--uvi-soft)!important; border-color:var(--uvi-line)!important; font-weight:650; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) td { color:var(--uvi-text)!important; border-color:var(--uvi-line)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.table-wrap,.table-scroll,.table-wrapper) { border-color:var(--uvi-line)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.exec-client-link,.customer-link,.text-link) { color:var(--uvi-text)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.status-normal,.safe,.expiry-safe,.done,.status.Active) { color:var(--uvi-success)!important; background-color:var(--uvi-success-bg)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.status-urgent,.soon,.urgent,.expiry-soon,.expiry-urgent,.status.Upcoming) { color:var(--uvi-warning)!important; background-color:var(--uvi-warning-bg)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.status-critical,.expired,.expiry-expired,.expiry-today,.status.Expired,.error,.desk-error,.danger,.btn-danger,.danger-btn,.app-dialog-danger) { color:var(--uvi-danger)!important; background-color:var(--uvi-danger-bg)!important; border-color:var(--uvi-danger)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.today,.status-today,.missing,.expiry-missing) { color:var(--uvi-accent)!important; background-color:var(--uvi-accent-soft)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.archived,.status.Inactive) { color:var(--uvi-muted)!important; background-color:var(--uvi-soft)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) button.js-mark-paid { color:var(--uvi-success)!important; background:var(--uvi-success-bg)!important; border-color:var(--uvi-success)!important; }
+  :is(body[data-suite-module="stock"] #app,html[data-suite-embedded="stock"]) .badge.today { color:var(--uvi-danger)!important; background:var(--uvi-danger-bg)!important; }
+  body[data-suite-module] #app .desk { --desk-bg:var(--uvi-surface); --desk-ink:var(--uvi-text); --desk-muted:var(--uvi-muted); --desk-line:var(--uvi-line); }
+  body[data-suite-module] #app .desk button.active { color:var(--uvi-accent)!important; background:var(--uvi-accent-soft)!important; border-color:var(--uvi-accent)!important; }
+  body[data-suite-module] #app .pv-bar { background:var(--uvi-surface)!important; border-color:var(--uvi-line)!important; }
+  body[data-suite-module] #app .pv-note { color:var(--uvi-muted)!important; }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.card,.exec-kpi,.exec-status,.kpi-card,.metric,.insight) { background:var(--uvi-surface)!important; }
+  body[data-suite-module] #app .exec-status .status-orb { background:var(--uvi-soft)!important; box-shadow:none!important; }
+  body[data-suite-module] #app .exec-status.normal .status-orb { border-color:#0d988c!important; }
+  body[data-suite-module] #app .exec-status.urgent .status-orb { border-color:#f59e0b!important; }
+  body[data-suite-module] #app .exec-status.critical .status-orb { border-color:#ef4444!important; }
+  body[data-suite-module] #app .exec-status.today .status-orb { border-color:var(--uvi-primary)!important; }
+  body[data-suite-module] #app .bar-chart { border-color:var(--uvi-line)!important; background:repeating-linear-gradient(to top,transparent 0,transparent 44px,var(--uvi-line) 45px)!important; }
+  body[data-suite-module] #app .chart-bar { box-shadow:none!important; }
+  body[data-suite-module] #app .chart-bar.normal { background:#0d988c!important; }
+  body[data-suite-module] #app .chart-bar.urgent { background:#f59e0b!important; }
+  body[data-suite-module] #app .chart-bar.critical { background:#ef4444!important; }
+  body[data-suite-module] #app .chart-bar.today { background:var(--uvi-primary)!important; }
+
+  /* AR forms are body siblings. The launcher/auth/user-management/password
+     overlays are intentionally not matched, even when module state persists. */
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop) {
+    color:var(--uvi-text)!important; font-family:"Inter","Segoe UI",Tahoma,Arial,sans-serif;
+  }
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop) :is(.modal-card,.app-dialog-card,.account-profile-card,.system-dialog-card) {
+    color:var(--uvi-text)!important; background:var(--uvi-surface)!important; border-color:var(--uvi-line)!important; border-radius:16px!important; box-shadow:var(--uvi-shadow)!important;
+  }
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog) :is(h1,h2,h3,label) { color:var(--uvi-text)!important; }
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog) :is(.muted,#accountPhotoHint,#systemDialogMessage) { color:var(--uvi-muted)!important; }
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#finDialog) { background:var(--uvi-surface)!important; border-color:var(--uvi-line)!important; }
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop) :is(input,select,textarea,button) {
+    font-family:inherit!important; color:var(--uvi-text)!important; background:var(--uvi-soft)!important; border-color:var(--uvi-line)!important;
+  }
+  body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop) :is(button.primary,.app-dialog-confirm) {
+    background:var(--uvi-primary)!important; color:var(--uvi-on-primary,#fff)!important; border-color:var(--uvi-primary)!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.modal-card,.modal-container,.app-dialog-card,.system-dialog-card,dialog) {
+    color:var(--uvi-text)!important; background:var(--uvi-surface)!important; border-color:var(--uvi-line)!important; box-shadow:var(--uvi-shadow)!important;
+  }
+  :is(body[data-suite-module] #app,html[data-suite-embedded],body[data-suite-module]:has(#suiteHub[hidden]):not(:has(#arWelcome:not([hidden]))) > :is(#invoiceModal,#customerModal,#followUpModal,#finDialog,#accountProfileDialog,.app-dialog-overlay,.system-dialog,.system-dialog-backdrop)) tbody tr:focus-within { --rp-gold:var(--uvi-gold-focus); }
+  :is(body[data-suite-module] #app,html[data-suite-embedded]) tbody tr:hover { background:var(--uvi-row-hover)!important; }
+  @media (hover:hover) {
+    :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(button.primary,button.gold,.btn-primary):hover:not(:disabled) { background:var(--uvi-primary-hover)!important; }
+    :is(body[data-suite-module] #app,html[data-suite-embedded]) :is(.nav,.nav-item,.nav-button,.suite-subnav,.filter-tab,.tab,.account-menu-item):hover { color:var(--uvi-accent)!important; background:var(--uvi-accent-soft)!important; }
+
+  }
+}
+</style>

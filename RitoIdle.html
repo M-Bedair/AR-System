@@ -1,0 +1,53 @@
+<script>
+/* Pure idle policy. The UI supplies a monotonic clock and its existing tick;
+   this module never reads DOM, schedules work, stores text, or accesses data. */
+(function (global) {
+  'use strict';
+  if (global.RitoIdle) return;
+  var defaults = Object.freeze({enabled:true,delayMs:120000,cooldownMs:300000,visibleMs:6500,maxPerSession:3});
+  function bounded(value, fallback, min, max) {
+    return typeof value === 'number' && isFinite(value) ? Math.max(min,Math.min(max,Math.round(value))) : fallback;
+  }
+  function configuration(input) {
+    input = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+    return Object.freeze({
+      enabled: input.enabled !== false,
+      delayMs: bounded(input.delayMs,defaults.delayMs,30000,3600000),
+      cooldownMs: bounded(input.cooldownMs,defaults.cooldownMs,60000,3600000),
+      visibleMs: bounded(input.visibleMs,defaults.visibleMs,2000,15000),
+      maxPerSession: bounded(input.maxPerSession,defaults.maxPerSession,1,10)
+    });
+  }
+  function create(input) {
+    var config=configuration(input),clock=null,lastActivity=0,lastOffer=null,offeredCount=0,muted=false,blocked=false,phrase=-1;
+    function time(now) {
+      if(typeof now !== 'number'||!isFinite(now)||now<0)return clock===null?0:clock;
+      if(clock===null||now<clock)lastActivity=now;
+      clock=now;return now;
+    }
+    function activity(now){lastActivity=time(now);}
+    function setMuted(value,now){muted=!!value;activity(now);}
+    function shouldOffer(now,isBlocked){
+      now=time(now);
+      if(isBlocked||muted||!config.enabled){blocked=true;lastActivity=now;return false;}
+      // Leaving any suppressed state always starts a fresh idle period.
+      if(blocked){blocked=false;lastActivity=now;return false;}
+      return offeredCount<config.maxPerSession&&now-lastActivity>=config.delayMs&&(lastOffer===null||now-lastOffer>=config.cooldownMs);
+    }
+    function offered(now){
+      if(!shouldOffer(now,false))return false;
+      now=time(now);offeredCount++;lastOffer=now;lastActivity=now;return true;
+    }
+    function nextPhrase(count){
+      count=typeof count==='number'&&isFinite(count)?Math.floor(count):0;
+      if(count<1)return -1;
+      // Rotate instead of a random pick on each tick: adjacent comments never
+      // repeat and no queued choices survive a blocked/hidden interval.
+      phrase=(phrase+1)%count;return phrase;
+    }
+    function state(now){now=time(now);return {enabled:config.enabled,muted:muted,blocked:blocked,idleMs:Math.max(0,now-lastActivity),offeredCount:offeredCount,lastOfferAt:lastOffer,config:config};}
+    return Object.freeze({config:config,activity:activity,setMuted:setMuted,shouldOffer:shouldOffer,offered:offered,nextPhrase:nextPhrase,getState:state});
+  }
+  global.RitoIdle=Object.freeze({defaults:defaults,configuration:configuration,create:create});
+})(window);
+</script>

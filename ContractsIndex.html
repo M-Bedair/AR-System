@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RETAC Contract Management System</title>
+  <?!= includeEndpoint_('ContractsCSS'); ?>
+<style>#loginScreen,[data-page=users],#page-users,#pageUsers,#logoutBtn,button[onclick="doLogout()"]{display:none!important}</style>
+<?!= includeEndpoint_('PermissionCore'); ?>
+<script id="suiteViewerContext" type="application/json"><?!= suiteViewerJson ?></script>
+<script>var SUITE_VIEWER=JSON.parse(document.getElementById('suiteViewerContext').textContent);</script>
+<?!= includeEndpoint_('ModuleBridge'); ?>
+<?!= includeEndpoint_('PremiumWorkspaceUI'); ?>
+<?!= includeEndpoint_('PremiumDetailsUI'); ?>
+<?!= includeEndpoint_('PermissionControls'); ?>
+<?!= includeEndpoint_('WorkspaceVisualTheme'); ?>
+<?!= includeEndpoint_('BrandLogoUI'); ?>
+</head>
+<body>
+
+  <!-- GLOBAL LANGUAGE TOGGLE — always visible, on top of loader / login / app -->
+  <button id="langToggleBtn" class="lang-toggle-fixed" title="Switch language / تبديل اللغة">
+    <span class="lang-icon">🌐</span><span id="langToggleLabel">العربية</span>
+  </button>
+
+  <div id="appLoader" class="app-loader">
+    <div class="loader-logo">RETAC</div>
+    <div class="loader-spinner"></div>
+    <div class="loader-text loader-dots" id="loaderMsg" data-i18n="loaderText">Contract Management System</div>
+  </div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-screen hidden">
+    <svg class="login-bg" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
+      <path class="bg-top" d="M0 0H1600V235C1360 150 1190 215 1000 285C790 363 650 337 500 215C350 92 260 42 0 0Z"/>
+      <path class="bg-main" d="M0 350C170 420 245 595 470 650C690 704 805 530 1010 430C1210 332 1410 330 1600 405V1000H0Z"/>
+      <path class="bg-wave-1" d="M0 565C175 625 280 805 505 800C720 795 820 650 1010 575C1220 492 1390 520 1600 635V1000H0Z"/>
+      <path class="bg-wave-2" d="M0 690C185 640 350 880 585 860C805 842 930 725 1110 680C1300 632 1460 700 1600 785V1000H0Z"/>
+    </svg>
+
+    <div class="login-page">
+      <div class="login-left">
+        <div class="login-logo-top">
+  <img src="https://drive.google.com/thumbnail?id=125hHTLfd6oU84e2avTacKn3_eQIoUcHB&sz=w600" alt="RETAC EL-ARISH RESORT">
+</div>
+
+        <div class="login-brand-copy">
+          <div class="welcome-text" data-i18n="loginWelcome">Welcome to</div>
+          <div class="retac-word">Retac El-Arish</div>
+          <div class="retac-rule"></div>
+          <div class="retac-description" data-i18n="loginBrandDescription">CONTRACT MANAGEMENT SYSTEM<br>Manage. Monitor. Succeed.</div>
+        </div>
+      </div>
+
+      <div class="login-right">
+        <div class="login-card">
+          <div class="login-title" data-i18n="loginTitle">Sign In</div>
+          <div class="login-sub" data-i18n="loginSub">Please sign in to continue</div>
+          <div id="loginError" class="login-error hidden"></div>
+
+          <div class="field field-icon login-field">
+            <label data-i18n="labelUsername">Username or Email</label>
+            <div class="input-with-icon">
+              <span class="input-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+              <input id="loginUsername" type="text" autocomplete="username" data-i18n-placeholder="usernamePlaceholder" placeholder="Enter your username or email">
+            </div>
+          </div>
+
+          <div class="field field-icon login-field">
+            <label data-i18n="labelPassword">Password</label>
+            <div class="input-with-icon">
+              <span class="input-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/></svg></span>
+              <input id="loginPassword" type="password" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder" placeholder="Enter your password">
+              <button type="button" id="togglePasswordBtn" class="input-icon-end" tabindex="-1" aria-label="Show password"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 12s3.7-6.5 10.5-6.5S22.5 12 22.5 12 18.8 18.5 12 18.5 1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            </div>
+          </div>
+
+          <div class="login-row">
+            <label class="remember-me"><input type="checkbox" id="rememberMeChk"><span data-i18n="rememberMe">Remember me</span></label>
+            <a href="#" class="forgot-link" id="forgotPasswordLink" data-i18n="forgotPassword">Forgot password?</a>
+          </div>
+
+          <button id="loginBtn" class="btn btn-login"><span data-i18n="signIn">Sign In</span><svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button>
+
+          <div class="login-footer-note">© 2026 Retac El-Arish Resort. <span data-i18n="allRightsReserved">All rights reserved.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><img src="https://drive.google.com/thumbnail?id=1_N56wn06cahMh7vlnDBsxnrZj7hsTtzu&sz=w1000" alt="RETAC EL-ARISH"></div>
+        <div>
+          <div class="brand-name">RETAC</div>
+          <div class="brand-subtitle" data-i18n="brandSubtitle">Contract Management</div>
+        </div>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <nav class="navigation">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">▦</span><span data-i18n="navDashboard">Dashboard</span></button>
+        <button class="nav-item" data-page="contracts"><span class="nav-icon">▤</span><span data-i18n="navContracts">Contracts</span></button>
+        <button class="nav-item" data-page="notifications">
+          <span class="nav-icon">🔔</span><span data-i18n="navNotifications">Notifications</span>
+          <span id="notificationBadge" class="notification-badge hidden">0</span>
+        </button>
+        <button class="nav-item" data-page="history"><span class="nav-icon">◷</span><span data-i18n="navHistory">History</span></button>
+        <button class="nav-item hidden" id="usersNavItem" data-page="users"><span class="nav-icon">☺</span><span data-i18n="navUsers">Users</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button id="logoutBtn" class="nav-item" style="margin-bottom:10px;"><span class="nav-icon">⏻</span><span data-i18n="logout">Log Out</span></button>
+        <div class="system-status">
+          <span class="status-dot"></span>
+          <div>
+            <div class="status-title" data-i18n="systemOnline">System Online</div>
+            <div class="status-subtitle" data-i18n="internalSystem">RETAC Internal System</div>
+          </div>
+        </div>
+        <div class="version" data-i18n="simpleEdition">Simple Edition</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <div class="page-title" id="pageTitle">Dashboard</div>
+          <div class="page-description" id="pageDescription">Contract Management & Monitoring</div>
+        </div>
+        <div class="topbar-right">
+          <button class="notification-button" id="notificationButton" title="Notifications">
+            <span class="notification-icon">🔔</span>
+            <span id="topNotificationBadge" class="notification-badge hidden">0</span>
+          </button>
+          <div class="user-profile">
+            <div class="user-avatar" id="userAvatar">U</div>
+            <div>
+              <div id="userName">System User</div>
+              <div id="userRole">User</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="dashboardPage" class="page active-page">
+
+        <div class="welcome-section">
+          <div>
+            <div class="welcome-label" data-i18n="welcomeLabelDashboard">RETAC EL ARISH</div>
+            <h1 data-i18n="dashboardH1">Contract Management System</h1>
+            <p data-i18n="dashboardP">Manage, review and monitor company contracts and contracted rates from one place.</p>
+          </div>
+          <div class="welcome-date" id="currentDate"></div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-icon">CT</div><div><div class="kpi-label" data-i18n="kpiTotal">Total Contracts</div><div class="kpi-value" id="totalContracts">0</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon active-icon">AC</div><div><div class="kpi-label" data-i18n="kpiActive">Active</div><div class="kpi-value" id="activeContracts">0</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon warning-icon">UP</div><div><div class="kpi-label" data-i18n="kpiUpcoming">Upcoming</div><div class="kpi-value" id="upcomingContracts">0</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon danger-icon">EX</div><div><div class="kpi-label" data-i18n="kpiExpired">Expired</div><div class="kpi-value" id="expiredContracts">0</div></div></div>
+        </div>
+
+        <div class="search-card">
+          <div class="section-heading">
+            <h2 data-i18n="searchContractsTitle">Search Contracts</h2>
+            <p data-i18n="searchContractsSub">Search by company name</p>
+          </div>
+          <div class="search-box-wrapper">
+            <span class="search-symbol">⌕</span>
+            <input type="text" id="contractSearch" class="contract-search" data-i18n-placeholder="searchPlaceholder" placeholder="Search company name..." autocomplete="off">
+            <button id="clearSearch" class="clear-search hidden">×</button>
+          </div>
+          <div id="searchResults" class="contracts-list hidden" style="margin-top:14px;"></div>
+          <div id="searchEmpty" class="search-empty hidden">
+            <div class="empty-icon">—</div>
+            <div class="empty-title" data-i18n="noContractsFound">No contracts found</div>
+            <div class="empty-text" data-i18n="tryOtherSearch">Try searching with another company name.</div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div><h2 data-i18n="recentUpdatesTitle">Recent Contract Updates</h2><p data-i18n="recentUpdatesSub">Latest activity on contracts</p></div>
+              <button class="text-button" data-page="history" data-i18n="viewAll">View All</button>
+            </div>
+            <div id="recentActivity" class="activity-list"><div class="activity-loading">Loading...</div></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header"><div><h2 data-i18n="systemStatusTitle">System Status</h2><p data-i18n="systemStatusSub">Current contract overview</p></div></div>
+            <div class="status-overview">
+              <div class="status-row"><span data-i18n="kpiActive">Active</span><strong id="statusActive">0</strong></div>
+              <div class="status-row"><span data-i18n="kpiUpcoming">Upcoming</span><strong id="statusUpcoming">0</strong></div>
+              <div class="status-row"><span data-i18n="kpiExpired">Expired</span><strong id="statusExpired">0</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTRACTS -->
+      <section id="contractsPage" class="page">
+<div class="contract-create-bar"><button class="btn btn-primary" id="addContractBtn" style="display:none;" data-i18n="newContractBtn">+ New Contract</button></div>
+        <div class="welcome-section">
+          <div>
+            <div class="welcome-label" data-i18n="welcomeLabelContracts">ALL CONTRACTS</div>
+            <h1 style="font-size:22px;" data-i18n="contractsH1">Contracts</h1>
+            <p data-i18n="contractsP">Browse, filter and open any contract in the system.</p>
+          </div>
+          
+        </div>
+
+        <div class="search-card">
+          <div class="section-heading" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;">
+            <div><h2 data-i18n="allContractsTitle">All Contracts</h2><p id="contractsListCount">Loading...</p></div>
+            <div class="contracts-filter-tabs">
+              <button class="filter-tab active" data-status="All" data-i18n="filterAll">All</button>
+              <button class="filter-tab" data-status="Active" data-i18n="filterActive">Active</button>
+              <button class="filter-tab" data-status="Upcoming" data-i18n="filterUpcoming">Upcoming</button>
+              <button class="filter-tab" data-status="Expired" data-i18n="filterExpired">Expired</button>
+            </div>
+          </div>
+          <div id="contractsListContainer" class="contracts-list" style="margin-top:18px;">
+            <div class="activity-loading">Loading contracts...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section id="notificationsPage" class="page">
+        <div class="welcome-section">
+          <div>
+            <div class="welcome-label" data-i18n="welcomeLabelNotifications">UPDATES</div>
+            <h1 style="font-size:22px;" data-i18n="notificationsH1">Notifications</h1>
+            <p data-i18n="notificationsP">Every contract change, newest first. Click one to mark it as read.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="notificationsList" class="history-list"><div class="activity-loading">Loading...</div></div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="historyPage" class="page">
+        <div class="welcome-section">
+          <div>
+            <div class="welcome-label" data-i18n="welcomeLabelHistory">AUDIT TRAIL</div>
+            <h1 style="font-size:22px;" data-i18n="historyH1">Contract History</h1>
+            <p data-i18n="historyP">Full log of every contract created, modified or deleted.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="fullHistoryList" class="history-list"><div class="activity-loading">Loading...</div></div>
+        </div>
+      </section>
+
+      <!-- USERS (canManageUsers only) -->
+      <section id="usersPage" class="page">
+        <div class="welcome-section">
+          <div>
+            <div class="welcome-label" data-i18n="welcomeLabelUsers">ACCESS CONTROL</div>
+            <h1 style="font-size:22px;" data-i18n="usersH1">Users & Permissions</h1>
+            <p data-i18n="usersP">Create accounts, assign roles, and fine-tune what each person is allowed to do.</p>
+          </div>
+          <button class="btn btn-primary" id="addUserBtn" data-i18n="newUserBtn">+ New User</button>
+        </div>
+
+        <div class="search-card">
+          <div class="section-heading" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;">
+            <div><h2 id="usersSectionTitle" data-i18n="allUsersTitle">All Users</h2><p id="usersListCount">Loading...</p></div>
+            <div class="contracts-filter-tabs">
+              <button class="filter-tab active" data-usertab="accounts" data-i18n="tabAccounts">Accounts</button>
+              <button class="filter-tab" data-usertab="roles" data-i18n="tabRoles">Roles & Permissions</button>
+            </div>
+          </div>
+          <div id="usersListContainer" class="contracts-list" style="margin-top:18px;">
+            <div class="activity-loading">Loading users...</div>
+          </div>
+          <div id="rolesListContainer" class="contracts-list hidden" style="margin-top:18px;"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="contractModal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-container">
+      <button id="closeModal" class="modal-close">×</button>
+      <div id="contractModalContent"></div>
+    </div>
+  </div>
+
+  <div id="userModal" class="modal hidden">
+    <div class="modal-overlay"></div>
+    <div class="modal-container">
+      <button id="closeUserModal" class="modal-close">×</button>
+      <div id="userModalContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"><div id="toastMessage"></div></div>
+
+  <?!= includeEndpoint_('ContractsJS'); ?>
+</body>
+</html>

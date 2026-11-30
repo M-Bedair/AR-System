@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1"><base target="_top"><?!= includeEndpoint_('StockCSS'); ?>
+  <?!= includeEndpoint_('PermissionCore'); ?>
+<script id="suiteViewerContext" type="application/json"><?!= suiteViewerJson ?></script>
+<script>var SUITE_VIEWER=JSON.parse(document.getElementById('suiteViewerContext').textContent);</script>
+<?!= includeEndpoint_('ModuleBridge'); ?>
+<?!= includeEndpoint_('PremiumWorkspaceUI'); ?>
+<?!= includeEndpoint_('PremiumDetailsUI'); ?>
+<?!= includeEndpoint_('PermissionControls'); ?>
+<?!= includeEndpoint_('WorkspaceVisualTheme'); ?>
+<?!= includeEndpoint_('BrandLogoUI'); ?>
+</head>
+  <body>
+    <svg aria-hidden="true" class="svg-sprite" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v5"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H5V2zM14 2v6h6M9 13h6M9 17h6"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V11h4v9M10 20V7h4v13M16 20V3h4v17"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="m10 2-1 3-3 1-3-1-1 4 2 2v3l-2 2 2 4 3-1 3 1 1 3 4-1 1-3 3-1 3 1 1-4-2-2v-3l2-2-2-4-3 1-3-1-1-3z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-archive" viewBox="0 0 24 24"><path d="M3 3h18v5H3zM5 8v13h14V8M9 12h6"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 11h18M8 15h1M15 15h1M8 18h1M15 18h1"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></symbol><symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="10" cy="5" rx="7" ry="3"/><path d="M3 5v10c0 4 14 4 14 0V5M3 10c0 4 14 4 14 0M17 11c6 0 6 7 0 7M17 16v5c6 0 6-7 6-7"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M5 17V9a7 7 0 0 1 14 0v8l2 2H3zM9 22h6"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7a9 9 0 1 0 1 8M20 2v6h-6"/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H3V9h18v9h-3M6 14h12v8H6zM17 12h1"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 16v6h18v-6"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol></defs></svg><button id="navBackdrop" class="nav-backdrop no-print" aria-label="Close menu" hidden></button>
+    <aside class="sidebar no-print" id="sidebar">
+      <div class="brand">
+        <img id="hotelLogo" src="https://drive.google.com/thumbnail?id=1_N56wn06cahMh7vlnDBsxnrZj7hsTtzu&sz=w1000" alt="Retac El Arish Resort">
+        <div class="brand-fallback">RETAC<small>EL ARISH RESORT</small>
+        </div>
+      </div>
+      <nav class="side-menu" aria-label="Main navigation">
+        <button id="homeNav" class="nav-button"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span data-i18n="home"></span></button><button id="reviewTab" class="nav-button"><svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg><span data-i18n="reviewPage"></span></button><button id="add" class="nav-button" disabled><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span data-i18n="add"></span></button><button id="importOpen" class="nav-button" disabled><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg><span data-i18n="import"></span></button><button id="reportsNav" class="nav-button"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg><span data-i18n="reports"></span></button><button id="settingsNav" class="nav-button"><svg class="icon" aria-hidden="true"><use href="#i-gear"></use></svg><span data-i18n="settings"></span></button><button id="archiveTab" class="nav-button"><svg class="icon" aria-hidden="true"><use href="#i-archive"></use></svg><span data-i18n="archivePage"></span></button>
+      </nav>
+      <div class="side-bottom">
+        <div class="side-building">
+          <svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg>
+        </div>
+        <span>RETAC EL ARISH RESORT</span>
+        <p>PRECISION.<br>FOLLOW-UP.<br>RESULTS.</p>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar no-print">
+        <div class="top-search">
+          <button id="menuToggle" class="icon-button" aria-label="Menu" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button><label class="quick-search"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><input id="globalSearch" type="search" aria-label="Search"></label>
+        </div>
+        <div class="top-tools">
+          <div class="date-block">
+            <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+            <div>
+              <span id="date"></span><small id="dateEnglish"></small>
+            </div>
+          </div>
+          <button id="themeToggle" class="icon-button theme-toggle" aria-label="Theme"><svg class="icon" aria-hidden="true"><use href="#i-sun"></use></svg></button><button id="notifications" class="icon-button notification" aria-label="Expiry alerts"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><span id="alertDot" hidden></span></button><button id="language" class="language-button">English</button>
+          <div class="profile">
+            <span class="avatar">BM</span>
+            <div>
+              <strong>Mohamed</strong><small data-i18n="department"></small>
+            </div>
+          </div>
+        </div>
+      </header>
+      <section class="hero no-print">
+        <div class="hero-copy">
+          <h1>
+            <span id="greeting"></span><em>Mohamed</em>
+          </h1>
+          <div class="hero-kicker">INVENTORY EXPIRY TRACKING</div>
+          <p data-i18n="heroDescription">
+          </p>
+        </div>
+        <div class="hospitality">Hospitality<small>BEYOND STAY</small>
+        </div>
+      </section>
+      <main>
+        <section class="cards" aria-label="Dashboard">
+          <article class="metric value" data-filter="active" tabindex="0" role="button">
+            <span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-coins"></use></svg></span>
+            <div class="metric-content">
+              <span data-i18n="valueLabel"></span><strong id="value">—</strong><small data-i18n="valueHint"></small>
+            </div>
+            <span class="metric-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </article>
+          <article class="metric count" data-filter="thirty" tabindex="0" role="button">
+            <span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg></span>
+            <div class="metric-content">
+              <span data-i18n="countLabel"></span><strong id="count">—</strong><small data-i18n="countHint"></small>
+            </div>
+            <span class="metric-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </article>
+          <article class="metric soon" data-filter="soon" tabindex="0" role="button">
+            <span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+            <div class="metric-content">
+              <span data-i18n="soonLabel"></span><strong id="soon">—</strong><small data-i18n="soonHint"></small>
+            </div>
+            <span class="metric-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </article>
+          <article class="metric expired" data-filter="expired" tabindex="0" role="button">
+            <span class="metric-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg></span>
+            <div class="metric-content">
+              <span data-i18n="expiredLabel"></span><strong id="expired">—</strong><small id="missingCount"></small>
+            </div>
+            <span class="metric-arrow"><svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg></span>
+          </article>
+        </section>
+        <div id="message" role="status" aria-live="polite">
+        </div>
+        <div class="content-grid">
+          <section class="panel" id="reviewPanel">
+            <div class="section-head">
+              <div class="section-title">
+                <span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg></span>
+                <div>
+                  <h2 id="pageTitle">
+                  </h2>
+                  <p data-i18n="orderHint">
+                  </p>
+                </div>
+              </div>
+              <div class="actions">
+                <button id="quickAdd" class="gold" disabled><svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span data-i18n="add"></span></button><button id="refresh"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg><span data-i18n="refresh"></span></button><button id="print" disabled><svg class="icon" aria-hidden="true"><use href="#i-print"></use></svg><span data-i18n="print"></span></button><button id="excel" disabled><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span data-i18n="excel"></span></button>
+              </div>
+            </div>
+            <div class="filters">
+              <label class="table-search"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><input id="search" type="search"></label><select id="status" aria-label="Expiry status"></select><select id="store" aria-label="Store"></select><select id="followFilter" aria-label="Follow-up"></select>
+            </div>
+            <div class="legend" id="legend">
+            </div>
+            <div class="report-title">
+              <h2 data-i18n="reportTitle">
+              </h2>
+              <p id="reportMeta">
+              </p>
+            </div>
+            <div class="table-wrap">
+              <table id="stockTable">
+                <thead id="tableHead">
+                </thead>
+                <tbody id="rows">
+                </tbody>
+              </table>
+            </div>
+            <div class="table-foot">
+              <span id="results"></span><strong id="filteredValue"></strong>
+            </div>
+          </section>
+          <aside class="insights no-print" id="insights">
+            <section class="insight nearest">
+              <div class="insight-heading">
+                <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                <h3 data-i18n="nearestTitle">
+                </h3>
+              </div>
+              <strong id="nearestDate">—</strong>
+              <div id="nearestBadge">
+              </div>
+              <p id="nearestName">—</p>
+              <small id="nearestQuantity"></small><button id="nearestOpen" class="text-button" data-i18n="openBatch" disabled></button>
+            </section>
+            <section class="insight total-items">
+              <div class="insight-heading">
+                <svg class="icon" aria-hidden="true"><use href="#i-box"></use></svg>
+                <h3 data-i18n="totalItems">
+                </h3>
+              </div>
+              <strong id="uniqueItems">—</strong>
+              <p data-i18n="uniqueHint">
+              </p>
+            </section>
+            <section class="insight undated">
+              <div class="insight-heading">
+                <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+                <h3 data-i18n="missing">
+                </h3>
+              </div>
+              <strong id="undatedTotal">—</strong><button id="showUndated" class="text-button" data-i18n="completeDates"></button>
+            </section>
+          </aside>
+        </div>
+        <footer data-i18n="footer">
+        </footer>
+      </main>
+    </div>
+    <dialog id="dialog">
+      <form id="form">
+        <div class="modal-head">
+          <h2 id="formTitle">
+          </h2>
+          <button type="button" id="close">✕</button>
+        </div>
+        <p class="hint" data-i18n="formHint">
+        </p>
+        <div class="form-grid" id="formFields">
+        </div>
+        <p id="formError" role="alert">
+        </p>
+        <div class="modal-actions">
+          <button type="button" id="cancel" data-i18n="cancel"></button><button class="gold" id="save" type="submit" data-i18n="save"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="importDialog">
+      <div class="modal-head">
+        <h2 data-i18n="import">
+        </h2>
+        <button id="importClose">✕</button>
+      </div>
+      <p class="hint" data-i18n="importHint">
+      </p>
+      <input type="file" id="importFile" accept=".xls,.xlsx">
+      <p id="importMessage" role="status">
+      </p>
+      <div class="table-wrap" id="importPreview">
+      </div>
+      <div class="modal-actions">
+        <button id="importCommit" class="gold" data-i18n="confirmImport" disabled></button>
+      </div>
+    </dialog>
+    <dialog id="settingsDialog">
+      <div class="modal-head">
+        <h2 data-i18n="settings">
+        </h2>
+        <button data-close="settingsDialog">✕</button>
+      </div>
+      <p class="hint" data-i18n="appearanceHint">
+      </p>
+      <div class="settings-grid">
+        <label><span data-i18n="languageLabel"></span><select id="languageSetting"><option value="ar">العربية</option><option value="en">English</option></select></label><label><span data-i18n="themeLabel"></span><select id="themeSetting"><option value="light" data-i18n="light"></option><option value="dark" data-i18n="dark"></option></select></label>
+      </div>
+    </dialog>
+    <dialog id="reportsDialog">
+      <div class="modal-head">
+        <h2 data-i18n="reports">
+        </h2>
+        <button data-close="reportsDialog">✕</button>
+      </div>
+      <p class="hint" data-i18n="reportHint">
+      </p>
+      <p id="reportSelection">
+      </p>
+      <div class="modal-actions">
+        <button id="reportPrint"><svg class="icon" aria-hidden="true"><use href="#i-print"></use></svg><span data-i18n="print"></span></button><button id="reportExcel" class="gold"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span data-i18n="excel"></span></button>
+      </div>
+    </dialog>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script><?!= includeEndpoint_('StockJS'); ?>
+  </body>
+</html>

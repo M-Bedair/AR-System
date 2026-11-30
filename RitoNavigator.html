@@ -1,0 +1,219 @@
+<script>
+/* RITO navigation uses a fixed registry and existing native navigation controls.
+   Server approval is required before changing the view. No generated code or financial command is executed. */
+(function (global) {
+  'use strict';
+  if (global.RitoNavigator) return;
+  var routes = [
+    {id:'home', module:'', page:'hub', label:{ar:'اختيار النظام',en:'System selection'}},
+    {id:'ar', module:'ar', page:'dashboard', label:{ar:'حسابات العملاء',en:'Accounts receivable'}},
+    {id:'contracts', module:'contracts', page:'contracts', label:{ar:'العقود',en:'Contracts'}},
+    {id:'stock', module:'stock', page:'review', label:{ar:'المخازن',en:'Stock'}},
+    {id:'custody', module:'custody', page:'search', label:{ar:'السلف والعهد',en:'Advances and custody'}},
+    {id:'invoices', module:'ar', page:'invoices', label:{ar:'الفواتير',en:'Invoices'}},
+    {id:'customers', module:'ar', page:'customers', label:{ar:'العملاء',en:'Customers'}},
+    {id:'customerStatement', module:'ar', page:'desk', label:{ar:'كشف حساب العميل',en:'Customer statement'}},
+    {id:'arAging', module:'ar', page:'aging', label:{ar:'أعمار الديون',en:'AR aging'}},
+    {id:'arImport', module:'ar', page:'import', anyPermissions:[{section:'aging',action:'import'},{section:'payments',action:'import'}], label:{ar:'استيراد البيانات',en:'Import data'}},
+    {id:'arFollowups', module:'ar', page:'followups', label:{ar:'المتابعات',en:'Follow-ups'}},
+    {id:'arCollections', module:'ar', page:'collections', label:{ar:'التحصيلات',en:'Collections'}},
+    {id:'arDeposits', module:'ar', page:'deposits', label:{ar:'الدفعات المقدمة',en:'Deposits'}},
+    {id:'arDesk', module:'ar', page:'desk', label:{ar:'مكتب التحصيل',en:'Collection desk'}},
+    {id:'contractsDashboard', module:'contracts', page:'dashboard', label:{ar:'لوحة تحكم العقود',en:'Contracts dashboard'}},
+    {id:'contractsHistory', module:'contracts', page:'history', label:{ar:'سجل تعديلات العقود',en:'Contract history'}},
+    {id:'custodyNew', module:'custody', page:'custody', permission:{section:'custody',action:'add'}, label:{ar:'تسليم عهدة جديدة',en:'New custody'}},
+    {id:'loanNew', module:'custody', page:'loan', permission:{section:'loans',action:'add'}, label:{ar:'سلفة جديدة',en:'New advance'}},
+    {id:'custodyArchive', module:'custody', page:'archive', label:{ar:'أرشيف السلف والعهد',en:'Advances and custody archive'}},
+    {id:'custodyAudit', module:'custody', page:'audit', label:{ar:'سجل حركة السلف والعهد',en:'Advances and custody audit'}},
+    {id:'stockHome', module:'stock', page:'home', label:{ar:'لوحة تحكم المخازن',en:'Stock dashboard'}},
+    {id:'stockAdd', module:'stock', page:'add', permission:{section:'stock',action:'add'}, label:{ar:'إضافة دفعة مخزون',en:'New stock batch'}},
+    {id:'stockImport', module:'stock', page:'import', permission:{section:'stock',action:'import'}, label:{ar:'استيراد الاستلامات',en:'Import stock receipts'}},
+    {id:'stockArchive', module:'stock', page:'archive', label:{ar:'أرشيف المخازن',en:'Stock archive'}},
+    {id:'stockReports', module:'stock', page:'reports', label:{ar:'تقارير المخازن',en:'Stock reports'}},
+    {id:'stockSettings', module:'stock', page:'settings', label:{ar:'إعدادات المخازن',en:'Stock settings'}}
+  ];
+  routes.forEach(function (route) {
+    Object.freeze(route.label);
+    if (route.permission) Object.freeze(route.permission);
+    if (route.anyPermissions) {route.anyPermissions.forEach(Object.freeze);Object.freeze(route.anyPermissions);}
+    Object.freeze(route);
+  });Object.freeze(routes);
+  // These fixed existing dialogs are the actual native destination, never a save/action control.
+  var stockDialogs = {stockAdd:'dialog',stockImport:'importDialog',stockReports:'reportsDialog',stockSettings:'settingsDialog'};
+  var active = null, serial = 0;
+  function routeFor(id) {return routes.find(function (route) {return route.id === id;});}
+  function context() {return global.RitoBridge && global.RitoBridge.getContext ? global.RitoBridge.getContext() : null;}
+  function shown(node) {
+    if (!node || !node.isConnected || node.hidden || node.closest('[hidden],[inert],.suite-permission-denied')) return false;
+    var style = global.getComputedStyle(node), box = node.getBoundingClientRect();
+    return style.display !== 'none' && style.visibility !== 'hidden' && box.width > 0 && box.height > 0;
+  }
+  function usable(node) {return shown(node) && !node.disabled && node.getAttribute('aria-disabled') !== 'true';}
+  function editing() {
+    var node = document.activeElement;
+    return !!(node && node.matches && node.matches('input,textarea,select,[contenteditable]:not([contenteditable=false])') && !node.closest('[data-rito-owned]'));
+  }
+  function blocked() {
+    return !global.RitoBridge || !global.RitoBridge.isEnabled || !global.RitoBridge.isEnabled() ||
+      editing() || !global.RitoBridge.getBusy || global.RitoBridge.getBusy();
+  }
+  function result(route, language, ok, reason) {
+    var text;
+    if (ok) text = language === 'en' ? 'Opened ' + route.label.en + '.' : 'تمام، فتحت لك ' + route.label.ar + '.';
+    else if (reason === 'BUSY') text = language === 'en' ? 'Finish the current input or operation first, then ask me to open the page.' : 'خلص الإدخال أو العملية الحالية الأول، وبعدها اطلب مني أفتح الصفحة.';
+    else if (reason === 'TIMEOUT') text = language === 'en' ? 'I could not confirm that the page opened. Check the workspace before trying again.' : 'لم أتمكن من تأكيد فتح الصفحة. راجع واجهة النظام قبل المحاولة مرة أخرى.';
+    else if (reason === 'CANCELED') text = language === 'en' ? 'Navigation was canceled.' : 'تم إلغاء الانتقال.';
+    else text = language === 'en' ? 'I cannot open this page with the current session and permissions.' : 'لا أستطيع فتح الصفحة بالجلسة والصلاحيات الحالية.';
+    return {text:text,intent:'navigation',action:'respond',navigationSucceeded:ok,routeKey:route ? route.id : '',reason:reason || 'OPENED',language:language};
+  }
+  function request(routeKey, language) {
+    if (active) active.cancel();
+    language = language === 'en' ? 'en' : 'ar';
+    var route = routeFor(routeKey), ticket = ++serial, done = false, timer = null, polling = null, unsubscribe = null;
+    var resolveRequest, promise = new Promise(function (resolve) {resolveRequest = resolve;});
+    var token = global.SUITE_TOKEN, user = global.SUITE_USER, expectedSelection = Number(global.SUITE_SELECTION) || 0;
+    var initial = context(), initialKey = initial ? [initial.screen,initial.module,initial.page].join('|') : '';
+    var phase = 'authorize', ownARLoad = null, nativeARCompletion = false, selected = false, sentPage = false, sentStatement = false, advancing = false;
+    var handle = {promise:promise,cancel:function () {finish(false,'CANCELED');}};
+    active = handle;
+    function finish(ok, reason) {
+      if (done) return;
+      done = true;
+      if (timer !== null) global.clearTimeout(timer);
+      if (polling !== null) global.clearInterval(polling);
+      if (unsubscribe) unsubscribe();
+      document.removeEventListener('click', userNavigation, true);
+      global.removeEventListener('message', childNavigation);
+      global.removeEventListener('pagehide', cancel);
+      if (active === handle) active = null;
+      token = '';user = null;
+      resolveRequest(result(route,language,ok,reason));
+    }
+    function cancel() {finish(false,'CANCELED');}
+    function current() {
+      return !done && ticket === serial && global.SUITE_TOKEN === token && global.SUITE_USER === user &&
+        !!user && user.enabled === true && !!token && global.RitoBridge && global.RitoBridge.isEnabled();
+    }
+    function userNavigation(event) {
+      if (!event.isTrusted) return;
+      var target = event.target && event.target.closest && event.target.closest('.nav[data-page],.suite-subnav,.suite-card,#suiteControls button,#suiteHub button,#ralBack,#ralRetry');
+      if (target && !target.closest('[data-rito-owned]')) cancel();
+    }
+    function childNavigation(event) {
+      if (done || phase === 'authorize' || !route || !route.module || route.module === 'ar') return;
+      var data = event.data, frame = document.getElementById(route.module + 'Frame');
+      var origin = typeof global.origin === 'string' ? global.origin : global.location.origin;
+      if (frame && event.source === frame.contentWindow && event.origin === origin && data &&
+          data.type === 'retac-suite-page' && data.module === route.module && typeof data.page === 'string' && data.page !== route.page) cancel();
+    }
+    function unchangedSelection(c) {
+      var actual = Number(global.SUITE_SELECTION) || 0;
+      if (actual === expectedSelection) return true;
+      // Initial AR bootstrap has one documented native suiteSelect('ar') completion.
+      // It is accepted only for this same loading run; user clicks are canceled separately.
+      if (phase === 'module' && nativeARCompletion && actual === expectedSelection + 1 &&
+          global.RETAC_AR_LOAD_RUN === ownARLoad && global.SUITE_AR_READY === true && c.module === 'ar') {
+        expectedSelection = actual;nativeARCompletion = false;return true;
+      }
+      return false;
+    }
+    function responsiveNavigationControl(node) {
+      // MobileShell closes its <=760px drawer with inherited visibility:hidden.
+      // Only this registry's existing read-navigation button may bypass that drawer visibility.
+      if (!node || !route || node.tagName !== 'BUTTON' || !node.isConnected || node.hidden || node.disabled ||
+          node.getAttribute('aria-disabled') === 'true' || node.closest('[hidden],[inert],.suite-permission-denied') ||
+          !global.matchMedia || !global.matchMedia('(max-width:760px)').matches) return false;
+      var sidebar = node.closest('.sidebar'), style = global.getComputedStyle(node), box = node.getBoundingClientRect();
+      if (!sidebar || global.getComputedStyle(sidebar).visibility !== 'hidden' || style.visibility !== 'hidden' ||
+          style.display === 'none' || box.width <= 0 || box.height <= 0) return false;
+      var c = context();
+      if (!current() || !c || c.screen !== 'app' || c.module !== route.module || document.body.dataset.suiteModule !== route.module ||
+          c.availableModules.indexOf(route.module) < 0) return false;
+      if (route.module === 'ar') return node.matches('.nav[data-page]') && node.dataset.page === route.page;
+      var nav = node.closest('#suiteModuleNav');
+      return !!(nav && nav.dataset.module === route.module && node.matches('.suite-subnav[data-subpage]') && node.dataset.subpage === route.page);
+    }
+    function click(selector, parentNavigation) {
+      var node = document.querySelector(selector);
+      if (!usable(node) && !(parentNavigation === true && responsiveNavigationControl(node))) return false;
+      node.click();return true;
+    }
+    function confirm(c) {
+      if (route.id === 'home') return c.screen === 'hub' && shown(document.getElementById('suiteHub'));
+      if (c.screen !== 'app' || c.module !== route.module || c.page !== route.page || !shown(document.getElementById(route.module === 'ar' ? route.page + 'Page' : route.module + 'Frame'))) return false;
+      if (Object.prototype.hasOwnProperty.call(stockDialogs,route.id)) {
+        var frame = document.getElementById('stockFrame'), child = frame && frame.contentDocument;
+        var dialog = child && child.getElementById(stockDialogs[route.id]);
+        return !!(sentPage && dialog && dialog.open && shown(dialog));
+      }
+      if (route.id === 'customerStatement') return global.DESK && global.DESK.tab === 'statement' && shown(document.getElementById('deskSoaCustomer'));
+      return true;
+    }
+    function advance() {
+      if (done || phase === 'authorize' || advancing) return;
+      advancing = true;
+      try {
+      var c = context();
+      if (!current() || !c || !c.authenticated || !unchangedSelection(c)) {cancel();return;}
+      if (route.module && (c.availableModules.indexOf(route.module) < 0 || (selected && document.body.dataset.suiteModule !== route.module))) {cancel();return;}
+      if (editing()) {finish(false,'BUSY');return;}
+      // The approved stock destination itself is modal and makes Bridge busy.
+      // Accept only that exact visible, actually open dialog after our native route click.
+      // The initial busy/editing guard and session/selection checks still run first.
+      if (sentPage && Object.prototype.hasOwnProperty.call(stockDialogs,route.id) && confirm(c)) {finish(true);return;}
+      if (blocked()) return;
+      if (route.id === 'home') {if (confirm(c)) finish(true);return;}
+      if (c.screen !== 'app' || c.module !== route.module || !c.page) return;
+      if (!sentPage) {
+        if (route.id === 'ar' && c.page === 'dashboard') {sentPage = true;}
+        else {
+          var selector = route.module === 'ar' ? '.nav[data-page="' + route.page + '"]' : '#suiteModuleNav[data-module="' + route.module + '"] button[data-subpage="' + route.page + '"]';
+          if (!click(selector,true)) return;
+          sentPage = true;phase = 'page';c = context();
+        }
+      }
+      if (route.id === 'customerStatement' && c.page === 'desk' && !sentStatement) {
+        if (!click('#deskPage button[onclick="deskSetTab(\'statement\')"]')) return;
+        sentStatement = true;c = context();
+      }
+      if (confirm(c)) finish(true);
+      } catch (ignore) {finish(false,'UNAVAILABLE');}
+      finally {advancing = false;}
+    }
+    if (!route || !initial || !initial.authenticated || !user || user.enabled !== true || !token ||
+        (route.module && initial.availableModules.indexOf(route.module) < 0)) {finish(false,'UNAVAILABLE');return handle;}
+    if (blocked()) {finish(false,'BUSY');return handle;}
+    if (!global.google || !global.google.script || !global.google.script.run || typeof global.suiteSelect !== 'function' || typeof global.suiteShowHub !== 'function') {finish(false,'UNAVAILABLE');return handle;}
+    document.addEventListener('click', userNavigation, true);
+    global.addEventListener('message', childNavigation);
+    global.addEventListener('pagehide', cancel);
+    timer = global.setTimeout(function () {finish(false,'TIMEOUT');},12000);
+    try {
+      global.google.script.run.withSuccessHandler(function (approval) {
+        if (done) return;
+        var c = context();
+        if (!current() || !c || [c.screen,c.module,c.page].join('|') !== initialKey || (Number(global.SUITE_SELECTION) || 0) !== expectedSelection) {cancel();return;}
+        if (!approval || approval.ok !== true || approval.routeKey !== route.id || approval.module !== route.module || approval.page !== route.page) {finish(false,'UNAVAILABLE');return;}
+        if (blocked()) {finish(false,'BUSY');return;}
+        phase = 'module';
+        if (route.id === 'home') {
+          global.suiteShowHub();expectedSelection = Number(global.SUITE_SELECTION) || 0;
+        } else {
+          // Preserve a module already open instead of resetting its native page unnecessarily.
+          if (c.screen !== 'app' || c.module !== route.module || (route.id === 'ar' && c.page !== 'dashboard')) {
+            nativeARCompletion = route.module === 'ar' && !global.SUITE_AR_READY;
+            global.suiteSelect(route.module);expectedSelection = Number(global.SUITE_SELECTION) || 0;
+            ownARLoad = global.RETAC_AR_LOAD_RUN;
+          }
+          selected = true;
+        }
+        unsubscribe = global.RitoBridge.subscribe(advance);
+        polling = global.setInterval(advance,80);
+        advance();
+      }).withFailureHandler(function () {if (!done) finish(false,'UNAVAILABLE');}).ritoNavigationAuthorize(token,{routeKey:route.id});
+    } catch (ignore) {finish(false,'UNAVAILABLE');}
+    return handle;
+  }
+  global.RitoNavigator = {routes:routes,request:request,cancel:function () {if (active) active.cancel();}};
+})(window);
+</script>

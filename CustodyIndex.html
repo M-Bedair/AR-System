@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <!-- Cleaned version: same Google Apps Script server API and UI behavior -->
+  <?!= includeEndpoint_('CustodyCSS'); ?>
+<style>#loginScreen,[data-page=users],#page-users,#pageUsers,#logoutBtn,button[onclick="doLogout()"]{display:none!important}#appRoot{display:block!important}</style>
+<?!= includeEndpoint_('PermissionCore'); ?>
+<script id="suiteViewerContext" type="application/json"><?!= suiteViewerJson ?></script>
+<script>var SUITE_VIEWER=JSON.parse(document.getElementById('suiteViewerContext').textContent);</script>
+<?!= includeEndpoint_('ModuleBridge'); ?>
+<?!= includeEndpoint_('PremiumWorkspaceUI'); ?>
+<?!= includeEndpoint_('PremiumDetailsUI'); ?>
+<?!= includeEndpoint_('PermissionControls'); ?>
+<?!= includeEndpoint_('WorkspaceVisualTheme'); ?>
+<?!= includeEndpoint_('BrandLogoUI'); ?>
+</head>
+<body>
+
+<div id="loginScreen">
+  <button type="button" class="lang-toggle-login" onclick="toggleLang()" id="langToggleLogin">EN</button>
+  <div class="login-stage">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <polygon points="50,4 96,50 50,96 4,50" fill="none" stroke="#12233b" stroke-width="4"/>
+          <text x="50" y="66" text-anchor="middle" font-family="Poppins, sans-serif" font-size="46" font-weight="700" fill="#12233b">R</text>
+        </svg>
+        <p class="brand-name">RETAC EL-ARISH</p>
+        <p class="brand-sub">EL ARISH RESORT</p>
+      </div>
+      <p class="sys-title" data-i18n="loginTitle">العهدة والسلف — الإدارة المالية</p>
+      <label data-i18n="username">اسم المستخدم</label>
+      <input id="loginUser" data-i18n-ph="usernamePh" placeholder="أدخل اسم المستخدم" autocomplete="username" onkeydown="if(event.key==='Enter') doLogin()">
+      <label data-i18n="password">كلمة المرور</label>
+      <input id="loginPass" type="password" data-i18n-ph="passwordPh" placeholder="أدخل كلمة المرور" autocomplete="current-password" onkeydown="if(event.key==='Enter') doLogin()">
+      <button class="gold" id="loginBtn" onclick="doLogin()"><span id="loginBtnText" data-i18n="loginBtn">دخول</span></button>
+      <div class="login-error" id="loginError"></div>
+    </div>
+  </div>
+</div>
+
+<div id="appRoot">
+  <header>
+    <div class="header-logo">
+      <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="50,4 96,50 50,96 4,50" fill="none" stroke-width="5"/>
+        <text x="50" y="66" text-anchor="middle" font-family="Poppins, sans-serif" font-size="46" font-weight="700">R</text>
+      </svg>
+      <h1>Retac El-Arish</h1>
+    </div>
+    <p data-i18n="headerSub"> العهدة والسلف - الإدارة المالية</p>
+    <div class="user-bar">
+      <span data-i18n="welcome">مرحباً، <b id="currentUserLabel"></b></span>
+      <button class="lang-btn" onclick="toggleLang()" id="langToggleApp">EN</button>
+      <button onclick="doLogout()" data-i18n="logout">تسجيل خروج</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-page="search" data-i18n="tabSearch" data-permission="viewSearch">البحث</div>
+    <div class="tab" data-page="custody" data-i18n="tabCustody" data-permission="addCustody">تسليم عهده جديدة</div>
+    <div class="tab" data-page="loan" data-i18n="tabLoan" data-permission="addLoan">سلفة جديدة</div>
+    <div class="tab" data-page="archive" data-i18n="tabArchive" data-permission="viewArchive">الأرشيف</div>
+    <div class="tab" data-page="users" data-i18n="tabUsers" data-permission="manageUsers">المستخدمين</div>
+    <div class="tab" data-page="audit" data-i18n="tabAudit" data-permission="viewAudit">سجل الحركة</div>
+  </div>
+
+  <div class="container">
+    <div class="page active" id="page-search">
+      <div class="card">
+        <label data-i18n="searchLabel">ابحث بكود الموظف أو الاسم</label>
+        <div class="search-row">
+          <div class="autocomplete-box">
+            <input id="searchInput" data-i18n-ph="searchPh" placeholder="مثال: 105 أو محمد" onkeydown="if(event.key==='Enter') doSearch()" oninput="onSearchInput()" onfocus="showFieldSuggestions('searchInput', {matchName:true, onSelect:function(code){ document.getElementById('searchInput').value = code; doSearch(); }})">
+            <div class="autocomplete-dropdown" id="searchInput_list"></div>
+          </div>
+          <button onclick="doSearch()" data-i18n="searchBtn">بحث</button>
+        </div>
+      </div>
+      <div id="searchResults"></div>
+    </div>
+
+    <div class="page" id="page-custody">
+      <div class="card">
+        <div class="section-title" data-i18n="custodyTitle">تسجيل عهده لموظف</div>
+        <label data-i18n="empCode">كود الموظف</label>
+        <div class="autocomplete-box">
+          <input id="c_code" oninput="onEmployeeCodeInput('c_code','c_name','c_dept')" onfocus="onEmployeeCodeInput('c_code','c_name','c_dept')">
+          <div class="autocomplete-dropdown" id="c_code_list"></div>
+        </div>
+        <label data-i18n="empName">اسم الموظف</label>
+        <input id="c_name">
+        <label data-i18n="dept">القسم</label>
+        <input id="c_dept" data-i18n-ph="deptPh" placeholder="مثال: هندسة">
+        <label data-i18n="itemName">العُهد</label>
+        <div id="custodyItemsContainer">
+          <div class="custody-item-row">
+            <input id="c_item" class="custody-item-input" data-i18n-ph="itemPh" placeholder="مثال: شنيور">
+            <button type="button" class="custody-add-btn" onclick="addCustodyItem()" title="إضافة عُهدة">+</button>
+          </div>
+        </div>
+        <label data-i18n="receivedDate">تاريخ الاستلام</label>
+        <div class="date-field-wrap">
+          <input id="c_date" class="date-field" data-i18n-ph="datePh" placeholder="يوم/شهر/سنة" autocomplete="off" inputmode="numeric" maxlength="10">
+          <span class="date-icon" onclick="openCalendar(document.getElementById('c_date'))">📅</span>
+        </div>
+        <label data-i18n="notes">ملاحظات</label>
+        <textarea id="c_notes" rows="2"></textarea>
+        <div class="form-actions">
+        <button class="gold" onclick="submitCustody()" data-i18n="custodySubmit">تسجيل العهدة</button>
+        <button type="button" id="custodyPrintBtn" onclick="printLastCustody()" data-i18n="printCustodyBtn">🖨️ طباعة إيصال العهدة</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-loan">
+      <div class="card">
+        <div class="section-title" data-i18n="loanTitle">تسجيل سلفة جديدة</div>
+        <label data-i18n="borrowerCode">كود الموظف (المقترض)</label>
+        <div class="autocomplete-box">
+          <input id="l_bcode" oninput="onEmployeeCodeInput('l_bcode','l_bname','l_bdept'); calculateLoanDates()" onfocus="onEmployeeCodeInput('l_bcode','l_bname','l_bdept')">
+          <div class="autocomplete-dropdown" id="l_bcode_list"></div>
+        </div>
+        <label data-i18n="borrowerName">اسم الموظف (المقترض)</label>
+        <input id="l_bname">
+        <label data-i18n="department">القسم</label>
+        <input id="l_bdept" readonly>
+        <div class="row2">
+          <div><label data-i18n="amount">المبلغ</label><input id="l_amount" type="number" min="0" step="0.01" oninput="calculateLoanDates()"></div>
+          <div><label data-i18n="installmentMonths">عدد شهور السداد</label><input id="l_months" type="number" min="1" step="1" oninput="calculateLoanDates()"></div>
+        </div>
+        <div class="row2">
+          <div><label data-i18n="monthlyInstallment">القسط الشهري</label><input id="l_monthly" type="number" readonly></div>
+        </div>
+        <div class="row2">
+          <div>
+            <label data-i18n="startDate">تاريخ ابتداء السلفة</label>
+            <div class="date-field-wrap">
+              <input id="l_startdate" class="date-field" data-i18n-ph="datePh" placeholder="يوم/شهر/سنة" autocomplete="off" inputmode="numeric" maxlength="10" oninput="calculateLoanDates()" onchange="calculateLoanDates()" onblur="calculateLoanDates()">
+              <span class="date-icon" onclick="openCalendar(document.getElementById('l_startdate'))">📅</span>
+            </div>
+          </div>
+          <div>
+            <label data-i18n="endDate">تاريخ الانتهاء</label>
+            <div class="date-field-wrap">
+              <input id="l_enddate" class="date-field" data-i18n-ph="datePh" placeholder="يوم/شهر/سنة" autocomplete="off" inputmode="numeric" maxlength="10" readonly>
+              <span class="date-icon">📅</span>
+            </div>
+          </div>
+        </div>
+        <div class="section-title compact" data-i18n="guarantor1">الضامن الأول</div>
+        <label data-i18n="guarantorCode">كود الضامن</label>
+        <div class="autocomplete-box">
+          <input id="l_g1code" oninput="onEmployeeCodeInput('l_g1code','l_g1name','l_g1dept')" onfocus="onEmployeeCodeInput('l_g1code','l_g1name','l_g1dept')">
+          <div class="autocomplete-dropdown" id="l_g1code_list"></div>
+        </div>
+        <label data-i18n="guarantorName">اسم الضامن</label><input id="l_g1name">
+        <label data-i18n="guarantorDept">قسم الضامن الأول</label><input id="l_g1dept" readonly>
+        <div class="section-title compact" data-i18n="guarantor2">الضامن الثاني</div>
+        <label data-i18n="guarantorCode">كود الضامن</label>
+        <div class="autocomplete-box">
+          <input id="l_g2code" oninput="onEmployeeCodeInput('l_g2code','l_g2name','l_g2dept')" onfocus="onEmployeeCodeInput('l_g2code','l_g2name','l_g2dept')">
+          <div class="autocomplete-dropdown" id="l_g2code_list"></div>
+        </div>
+        <label data-i18n="guarantorName">اسم الضامن</label><input id="l_g2name">
+        <label data-i18n="guarantorDept2">قسم الضامن الثاني</label><input id="l_g2dept" readonly>
+        <label data-i18n="notes">ملاحظات</label>
+        <textarea id="l_notes" rows="2"></textarea>
+        <div class="form-actions">
+        <button class="gold" onclick="submitLoan()" data-i18n="loanSubmit">تسجيل السلفة</button>
+          <button type="button" onclick="printCurrentLoan()" data-i18n="printLoanBtn">🖨️ طباعة السلفة</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-users">
+      <div class="card">
+        <div class="section-title" data-i18n="usersTitle">إدارة المستخدمين والصلاحيات</div>
+        <input type="hidden" id="user_edit_username">
+        <label data-i18n="userUsername">اسم المستخدم</label><input id="user_username" autocomplete="off">
+        <label data-i18n="userPassword">كلمة المرور</label><input id="user_password" type="password" autocomplete="new-password">
+        <label data-i18n="userDisplayName">الاسم الظاهر</label><input id="user_display" >
+        <div class="section-title compact" data-i18n="permissionsTitle">الصلاحيات</div>
+        <div id="permissionsGrid" class="perm-grid"></div>
+        <div class="modal-actions" style="margin-top:14px">
+          <button onclick="clearUserForm()" data-i18n="cancel">إلغاء</button>
+          <button class="gold" onclick="saveUserForm()" data-i18n="saveUser">حفظ المستخدم</button>
+        </div>
+      </div>
+      <div class="card"><div class="section-title" data-i18n="usersListTitle">المستخدمون الحاليون</div><div id="usersList"><div class="loading">...</div></div></div>
+    </div>
+
+    <div class="page" id="page-audit">
+      <div class="card">
+        <div class="section-title" data-i18n="auditTitle">سجل الحركة</div>
+        <div class="search-row"><input id="auditSearch" data-i18n-ph="auditSearchPh" placeholder="ابحث بالمستخدم أو العملية أو التفاصيل" oninput="renderAudit()"><button onclick="loadAudit()" data-i18n="refresh">تحديث</button></div>
+      </div>
+      <div id="auditResults"></div>
+    </div>
+
+    <div class="page" id="page-archive">
+      <div class="card">
+        <label data-i18n="archiveSearchLabel">ابحث في الأرشيف بكود الموظف أو الاسم (السلف المسددة أو العهد المسترجعة)</label>
+        <div class="search-row">
+          <div class="autocomplete-box">
+            <input id="archiveSearchInput" data-i18n-ph="archiveSearchPh" placeholder="مثال: 105 أو محمد - أو اتركه فارغ لعرض الكل" onkeydown="if(event.key==='Enter') doArchiveSearch()" oninput="onArchiveSearchInput()" onfocus="showFieldSuggestions('archiveSearchInput', {matchName:true, onSelect:function(code){ document.getElementById('archiveSearchInput').value = code; doArchiveSearch(); }})">
+            <div class="autocomplete-dropdown" id="archiveSearchInput_list"></div>
+          </div>
+          <button onclick="doArchiveSearch()" data-i18n="searchBtn">بحث</button>
+        </div>
+      </div>
+      <div id="archiveResults"></div>
+    </div>
+  </div>
+</div>
+
+<div id="editLoanModal" class="modal-overlay" style="display:none;">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 data-i18n="editLoanTitle">تعديل بيانات السلفة</h2>
+      <button class="modal-close" onclick="closeEditLoan()">×</button>
+    </div>
+    <input type="hidden" id="edit_rowIndex">
+    <label data-i18n="borrowerCode2">كود المقترض</label><input id="edit_bcode">
+    <label data-i18n="borrowerName2">اسم المقترض</label><input id="edit_bname">
+    <label data-i18n="amount">المبلغ</label><input id="edit_amount" type="number" min="0.01" step="0.01"><label>شهور السداد / Repayment months</label><input id="edit_months" type="number" min="1" max="120"><label>القسط الشهري / Monthly installment</label><input id="edit_monthly" type="number" readonly>
+    <div class="row2">
+      <div>
+        <label data-i18n="startDate">تاريخ ابتداء السلفة</label>
+        <div class="date-field-wrap">
+          <input id="edit_startdate" class="date-field" data-i18n-ph="datePh" placeholder="يوم/شهر/سنة" autocomplete="off" inputmode="numeric" maxlength="10">
+          <span class="date-icon" onclick="openCalendar(document.getElementById('edit_startdate'))">📅</span>
+        </div>
+      </div>
+      <div>
+        <label data-i18n="endDate">تاريخ الانتهاء</label>
+        <div class="date-field-wrap">
+          <input id="edit_enddate" class="date-field" data-i18n-ph="datePh" placeholder="يوم/شهر/سنة" autocomplete="off" inputmode="numeric" maxlength="10">
+          <span class="date-icon" onclick="openCalendar(document.getElementById('edit_enddate'))">📅</span>
+        </div>
+      </div>
+    </div>
+    <div class="section-title" data-i18n="guarantor1">الضامن الأول</div>
+    <label data-i18n="guarantorCode1">كود الضامن الأول</label><input id="edit_g1code">
+    <label data-i18n="guarantorName1">اسم الضامن الأول</label><input id="edit_g1name">
+    <div class="section-title" data-i18n="guarantor2">الضامن الثاني</div>
+    <label data-i18n="guarantorCode2">كود الضامن الثاني</label><input id="edit_g2code">
+    <label data-i18n="guarantorName2">اسم الضامن الثاني</label><input id="edit_g2name">
+    <label data-i18n="notes">ملاحظات</label>
+    <textarea id="edit_notes" rows="2"></textarea>
+    <div class="modal-actions">
+      <button onclick="closeEditLoan()" data-i18n="cancel">إلغاء</button>
+      <button class="gold" onclick="saveLoanEdit()" data-i18n="saveEdit">💾 حفظ التعديل</button>
+    </div>
+  </div>
+</div>
+
+<!-- التقويم المخصص المشترك -->
+<div class="date-calendar" id="dateCalendarPopup">
+  <div class="cal-header">
+    <button type="button" class="cal-nav" onclick="calNav(1)">‹</button>
+    <span id="calTitle"></span>
+    <button type="button" class="cal-nav" onclick="calNav(-1)">›</button>
+  </div>
+  <div class="cal-weekdays" id="calWeekdays"></div>
+  <div class="cal-days" id="calDays"></div>
+  <div class="cal-footer"><button type="button" onclick="calGoToday()" data-i18n="today">اليوم</button></div>
+</div>
+
+<div id="appDialog" class="app-dialog-overlay" aria-hidden="true">
+  <div class="app-dialog-card" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle">
+    <div class="app-dialog-icon" id="appDialogIcon">!</div>
+    <div class="app-dialog-title" id="appDialogTitle">تنبيه</div>
+    <div class="app-dialog-message" id="appDialogMessage"></div>
+    <input id="appDialogInput" class="app-dialog-input" autocomplete="off">
+    <div class="app-dialog-actions">
+      <button type="button" id="appDialogCancel" class="app-dialog-cancel">إلغاء</button>
+      <button type="button" id="appDialogConfirm" class="app-dialog-confirm">حسنًا</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- شاشة التحميل العامة: تظهر في نص الشاشة أثناء أي عملية اتصال بالسيرفر -->
+<div id="globalLoadingOverlay">
+  <div class="global-loading-box">
+    <div class="global-loading-spinner"></div>
+    <div class="global-loading-text" id="globalLoadingText">جاري التحميل...</div>
+  </div>
+</div>
+
+<!-- منطقة الطباعة: بتتملى ديناميكيًا وتظهر بس وقت الطباعة -->
+<div id="printArea"></div>
+
+<?!= includeEndpoint_('CustodyJS'); ?>
+
+</body>
+</html>

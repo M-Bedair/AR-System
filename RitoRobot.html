@@ -1,0 +1,409 @@
+<!-- RITO 4.0: original transparent vector artwork and independent articulated joints.
+     No reference image pixels, checkerboard, external image, font or library is embedded. -->
+<style id="ritoRobotStyles">
+.rito-robot { display:block; width:100%; height:100%; position:relative; pointer-events:none; }
+.rito-robot svg { display:block; width:100%; height:100%; overflow:visible; }
+.rito-robot .r4-actor { transform-origin:120px 254px; transform-box:view-box; }
+.rito-robot .r4-head { transform-origin:120px 131px; transform-box:view-box; }
+.rito-robot .r4-torso { transform-origin:120px 200px; transform-box:view-box; }
+.rito-robot .r4-left-arm { transform-origin:82px 151px; transform-box:view-box; }
+.rito-robot .r4-right-arm { transform-origin:158px 151px; transform-box:view-box; }
+.rito-robot .r4-left-forearm { transform-origin:72px 176px; transform-box:view-box; }
+.rito-robot .r4-right-forearm { transform-origin:168px 176px; transform-box:view-box; }
+.rito-robot .r4-left-hand { transform-origin:69px 200px; transform-box:view-box; }
+.rito-robot .r4-right-hand { transform-origin:171px 200px; transform-box:view-box; }
+.rito-robot .r4-left-leg { transform-origin:102px 201px; transform-box:view-box; }
+.rito-robot .r4-right-leg { transform-origin:138px 201px; transform-box:view-box; }
+.rito-robot .r4-left-shin { transform-origin:102px 229px; transform-box:view-box; }
+.rito-robot .r4-right-shin { transform-origin:138px 229px; transform-box:view-box; }
+.rito-robot .r4-eye-left { transform-origin:89px 81px; transform-box:view-box; }
+.rito-robot .r4-eye-right { transform-origin:151px 81px; transform-box:view-box; }
+.rito-robot .r4-face-detail { transform-origin:120px 80px; transform-box:view-box; }
+.rito-robot .r4-eye-closed, .rito-robot .r4-mouth-concern, .rito-robot .r4-point-finger,
+.rito-robot .r4-sleep-marks, .rito-robot .r4-sparks { display:none; }
+.rito-robot .r4-floor-shadow { transform-origin:120px 257px; transform-box:view-box; }
+.rito-robot[data-action="idle"] .r4-head { animation:r4HeadIdle 6.4s ease-in-out infinite; }
+.rito-robot[data-action="idle"] .r4-torso { animation:r4Breathe 3.2s ease-in-out infinite; }
+.rito-robot[data-action="idle"] .r4-left-arm { animation:r4ArmIdle 3.2s ease-in-out infinite; }
+.rito-robot[data-action="idle"] .r4-right-arm { animation:r4ArmIdle 3.2s 1.6s ease-in-out infinite; }
+.rito-robot[data-action="idle"] .r4-eye { animation:r4AutoBlink 5.8s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-left-leg { animation:r4LegWalk .72s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-right-leg { animation:r4LegWalk .72s -.36s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-left-shin { animation:r4KneeWalk .72s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-right-shin { animation:r4KneeWalk .72s -.36s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-left-arm { animation:r4ArmWalk .72s -.36s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-right-arm { animation:r4ArmWalk .72s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-left-forearm { animation:r4ElbowWalk .72s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-right-forearm { animation:r4ElbowWalk .72s -.36s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-head { animation:r4HeadWalk .36s ease-in-out infinite; }
+.rito-robot[data-action="walk"] .r4-torso { animation:r4TorsoWalk .36s ease-in-out infinite; }
+.rito-robot[data-action="stop"] .r4-head { animation:r4Nod .5s ease-out both; }
+.rito-robot[data-action="stop"] .r4-left-leg { transform:rotate(-3deg); }
+.rito-robot[data-action="stop"] .r4-right-leg { transform:rotate(3deg); }
+.rito-robot[data-action="turn"] .r4-head { animation:r4Turn 1.1s ease-in-out both; }
+.rito-robot[data-action="turn"] .r4-face-detail { animation:r4Look 1.1s ease-in-out both; }
+.rito-robot[data-action="turn"] .r4-torso { animation:r4TorsoTurn 1.1s ease-in-out both; }
+.rito-robot[data-action="blink"] .r4-eye { animation:r4Blink .36s ease-in-out both; }
+.rito-robot[data-action="point"] .r4-right-arm,
+.rito-robot[data-action="help"] .r4-right-arm { animation:r4PointArm .55s ease-out both; }
+.rito-robot[data-action="point"] .r4-right-forearm,
+.rito-robot[data-action="help"] .r4-right-forearm { animation:r4PointElbow .55s ease-out both; }
+.rito-robot[data-action="point"] .r4-right-hand,
+.rito-robot[data-action="help"] .r4-right-hand { transform:rotate(10deg); }
+.rito-robot[data-action="point"] .r4-point-finger,
+.rito-robot[data-action="help"] .r4-point-finger { display:inline; }
+.rito-robot[data-action="point"] .r4-head { transform:rotate(-8deg) translateX(2px); }
+.rito-robot[data-action="help"] .r4-head { animation:r4HelpfulHead 2.3s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-left-arm { animation:r4ClimbArm .95s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-right-arm { animation:r4ClimbArm .95s -.475s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-left-forearm { animation:r4ClimbElbow .95s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-right-forearm { animation:r4ClimbElbow .95s -.475s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-left-leg { animation:r4ClimbLeg .95s -.475s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-right-leg { animation:r4ClimbLeg .95s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-left-shin { animation:r4ClimbKnee .95s -.475s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-right-shin { animation:r4ClimbKnee .95s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-head { transform:translateY(-3px) rotate(-7deg); }
+.rito-robot[data-action="climb"] .r4-actor { animation:r4ClimbLift .95s ease-in-out infinite; }
+.rito-robot[data-action="climb"] .r4-floor-shadow { opacity:0; }
+.rito-robot[data-action="fall"] .r4-actor { animation:r4Fall .85s cubic-bezier(.45,0,.9,.6) both; }
+.rito-robot[data-action="fall"] .r4-head { animation:r4FallHead .85s ease-in both; }
+.rito-robot[data-action="fall"] .r4-left-arm { animation:r4FlailLeft .85s ease-in both; }
+.rito-robot[data-action="fall"] .r4-right-arm { animation:r4FlailRight .85s ease-in both; }
+.rito-robot[data-action="fall"] .r4-left-forearm { transform:rotate(48deg); }
+.rito-robot[data-action="fall"] .r4-right-forearm { transform:rotate(-50deg); }
+.rito-robot[data-action="fall"] .r4-left-leg { transform:rotate(34deg); }
+.rito-robot[data-action="fall"] .r4-right-leg { transform:rotate(-28deg); }
+.rito-robot[data-action="fall"] .r4-left-shin { transform:rotate(-48deg); }
+.rito-robot[data-action="fall"] .r4-right-shin { transform:rotate(52deg); }
+.rito-robot[data-action="fall"] .r4-mouth-smile,
+.rito-robot[data-action="error"] .r4-mouth-smile { display:none; }
+.rito-robot[data-action="fall"] .r4-mouth-concern,
+.rito-robot[data-action="error"] .r4-mouth-concern { display:inline; }
+.rito-robot[data-action="recover"] .r4-actor { animation:r4Recover 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-head { animation:r4RecoverHead 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-left-arm { animation:r4RecoverArm 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-left-forearm { animation:r4RecoverElbow 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-right-arm { animation:r4RecoverRightArm 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-left-leg { animation:r4RecoverLeg 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-right-leg { animation:r4RecoverLeg 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-left-shin { animation:r4RecoverKnee 1.2s ease-in-out both; }
+.rito-robot[data-action="recover"] .r4-right-shin { animation:r4RecoverKnee 1.2s ease-in-out both; }
+.rito-robot[data-action="sleep"] .r4-head { animation:r4SleepHead 4s ease-in-out infinite; }
+.rito-robot[data-action="sleep"] .r4-torso { transform:translateY(8px) scaleY(.94); }
+.rito-robot[data-action="sleep"] .r4-left-arm { transform:rotate(-21deg); }
+.rito-robot[data-action="sleep"] .r4-right-arm { transform:rotate(21deg); }
+.rito-robot[data-action="sleep"] .r4-left-forearm { transform:rotate(-48deg); }
+.rito-robot[data-action="sleep"] .r4-right-forearm { transform:rotate(48deg); }
+.rito-robot[data-action="sleep"] .r4-left-leg { transform:rotate(16deg) translateY(5px); }
+.rito-robot[data-action="sleep"] .r4-right-leg { transform:rotate(-16deg) translateY(5px); }
+.rito-robot[data-action="sleep"] .r4-eye { display:none; }
+.rito-robot[data-action="sleep"] .r4-eye-closed,
+.rito-robot[data-action="sleep"] .r4-sleep-marks { display:inline; }
+.rito-robot[data-action="sleep"] .r4-sleep-marks { animation:r4SleepMarks 3s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-left-arm { animation:r4CheerLeft .65s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-right-arm { animation:r4CheerRight .65s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-left-forearm { animation:r4CheerElbow .65s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-right-forearm { animation:r4CheerElbow .65s -.325s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-left-leg { animation:r4HappyLeg .65s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-right-leg { animation:r4HappyLeg .65s -.325s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-head { animation:r4HappyHead .65s ease-in-out infinite; }
+.rito-robot[data-action="celebrate"] .r4-sparks { display:inline; animation:r4Sparkle 1.3s ease-in-out infinite; }
+.rito-robot[data-action="wait"] .r4-head { animation:r4WaitingHead 2.8s ease-in-out infinite; }
+.rito-robot[data-action="wait"] .r4-left-arm { transform:rotate(-29deg); }
+.rito-robot[data-action="wait"] .r4-left-forearm { transform:rotate(-71deg); }
+.rito-robot[data-action="wait"] .r4-right-leg { animation:r4TapFoot 1.4s ease-in-out infinite; }
+.rito-robot[data-action="wait"] .r4-eye { animation:r4AutoBlink 5.8s ease-in-out infinite; }
+.rito-robot[data-action="error"] .r4-head { transform:rotate(-5deg) translateY(3px); }
+.rito-robot[data-action="error"] .r4-left-arm { transform:rotate(-16deg); }
+.rito-robot[data-action="error"] .r4-right-arm { transform:rotate(16deg); }
+.rito-robot[data-action="error"] .r4-eye { transform:scaleY(.84); }
+@keyframes r4HeadIdle { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-3deg)} 65%{transform:rotate(3deg) translateY(-1px)} }
+@keyframes r4Breathe { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(1.015)} }
+@keyframes r4ArmIdle { 0%,100%{transform:rotate(0)} 50%{transform:rotate(3deg)} }
+@keyframes r4AutoBlink { 0%,44%,48%,100%{transform:scaleY(1)} 46%{transform:scaleY(.06)} }
+@keyframes r4LegWalk { 0%,100%{transform:rotate(-16deg)} 50%{transform:rotate(16deg)} }
+@keyframes r4KneeWalk { 0%,55%,100%{transform:rotate(0)} 28%{transform:rotate(22deg)} }
+@keyframes r4ArmWalk { 0%,100%{transform:rotate(-18deg)} 50%{transform:rotate(18deg)} }
+@keyframes r4ElbowWalk { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(12deg)} }
+@keyframes r4HeadWalk { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-3px) rotate(1deg)} }
+@keyframes r4TorsoWalk { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
+@keyframes r4Nod { 0%{transform:translateY(-2px)} 55%{transform:translateY(3px) rotate(3deg)} 100%{transform:rotate(0)} }
+@keyframes r4Turn { 0%,100%{transform:translateX(0) scaleX(1)} 35%,70%{transform:translateX(-6px) scaleX(.86) rotate(-6deg)} }
+@keyframes r4Look { 0%,100%{transform:translateX(0)} 35%,70%{transform:translateX(-8px)} }
+@keyframes r4TorsoTurn { 0%,100%{transform:scaleX(1)} 35%,70%{transform:scaleX(.94)} }
+@keyframes r4Blink { 0%,100%{transform:scaleY(1)} 40%,60%{transform:scaleY(.05)} }
+@keyframes r4PointArm { from{transform:rotate(0)} to{transform:rotate(-78deg)} }
+@keyframes r4PointElbow { from{transform:rotate(0)} to{transform:rotate(13deg)} }
+@keyframes r4HelpfulHead { 0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(3deg) translateY(-2px)} }
+@keyframes r4ClimbArm { 0%,100%{transform:rotate(145deg)} 50%{transform:rotate(105deg)} }
+@keyframes r4ClimbElbow { 0%,100%{transform:rotate(-35deg)} 50%{transform:rotate(24deg)} }
+@keyframes r4ClimbLeg { 0%,100%{transform:rotate(0)} 50%{transform:rotate(-38deg) translateY(-5px)} }
+@keyframes r4ClimbKnee { 0%,100%{transform:rotate(8deg)} 50%{transform:rotate(60deg)} }
+@keyframes r4ClimbLift { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+@keyframes r4Fall { 0%{transform:rotate(0)} 30%{transform:rotate(-12deg) translateY(-5px)} 85%{transform:translate(-12px,5px) rotate(68deg)} 100%{transform:translate(-12px,5px) rotate(63deg)} }
+@keyframes r4FallHead { 0%{transform:rotate(0)} 50%{transform:rotate(17deg)} 100%{transform:rotate(-9deg)} }
+@keyframes r4FlailLeft { 0%{transform:rotate(0)} 40%{transform:rotate(112deg)} 100%{transform:rotate(72deg)} }
+@keyframes r4FlailRight { 0%{transform:rotate(0)} 40%{transform:rotate(-96deg)} 100%{transform:rotate(-48deg)} }
+@keyframes r4Recover { 0%{transform:translate(-12px,5px) rotate(63deg)} 45%{transform:translate(-6px,10px) rotate(24deg)} 75%{transform:translateY(6px) rotate(-5deg)} 100%{transform:rotate(0)} }
+@keyframes r4RecoverHead { 0%{transform:rotate(-9deg)} 60%{transform:rotate(12deg)} 100%{transform:rotate(0)} }
+@keyframes r4RecoverArm { 0%{transform:rotate(72deg)} 50%{transform:rotate(-25deg)} 100%{transform:rotate(0)} }
+@keyframes r4RecoverRightArm { 0%{transform:rotate(-48deg)} 50%{transform:rotate(20deg)} 100%{transform:rotate(0)} }
+@keyframes r4RecoverElbow { 0%{transform:rotate(48deg)} 55%{transform:rotate(-35deg)} 100%{transform:rotate(0)} }
+@keyframes r4RecoverLeg { 0%{transform:rotate(30deg)} 65%{transform:rotate(-15deg)} 100%{transform:rotate(0)} }
+@keyframes r4RecoverKnee { 0%{transform:rotate(40deg)} 65%{transform:rotate(24deg)} 100%{transform:rotate(0)} }
+@keyframes r4SleepHead { 0%,100%{transform:translateY(9px) rotate(-12deg)} 50%{transform:translateY(11px) rotate(-14deg)} }
+@keyframes r4SleepMarks { 0%,100%{opacity:.3;transform:translateY(0)} 60%{opacity:.85;transform:translateY(-5px)} }
+@keyframes r4CheerLeft { 0%,100%{transform:rotate(117deg)} 50%{transform:rotate(147deg)} }
+@keyframes r4CheerRight { 0%,100%{transform:rotate(-117deg)} 50%{transform:rotate(-147deg)} }
+@keyframes r4CheerElbow { 0%,100%{transform:rotate(-14deg)} 50%{transform:rotate(24deg)} }
+@keyframes r4HappyLeg { 0%,100%{transform:rotate(-6deg)} 50%{transform:rotate(6deg) translateY(-3px)} }
+@keyframes r4HappyHead { 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg) translateY(-4px)} }
+@keyframes r4Sparkle { 0%,100%{opacity:.25} 50%{opacity:1} }
+@keyframes r4WaitingHead { 0%,100%{transform:rotate(0)} 35%,60%{transform:rotate(-7deg)} }
+@keyframes r4TapFoot { 0%,60%,100%{transform:rotate(0)} 75%{transform:rotate(-8deg) translateY(-2px)} }
+/* Reduced motion keeps the expressive joint poses but runs no keyframes or transitions. */
+.rito-robot[data-reduced-motion="true"] *, .rito-robot[data-reduced-motion="true"] *::before,
+.rito-robot[data-reduced-motion="true"] *::after { animation:none !important; transition:none !important; }
+.rito-robot[data-reduced-motion="true"][data-action="point"] .r4-right-arm,
+.rito-robot[data-reduced-motion="true"][data-action="help"] .r4-right-arm { transform:rotate(-78deg); }
+.rito-robot[data-reduced-motion="true"][data-action="sleep"] .r4-head { transform:translateY(9px) rotate(-12deg); }
+.rito-robot[data-reduced-motion="true"][data-action="celebrate"] .r4-left-arm { transform:rotate(120deg); }
+.rito-robot[data-reduced-motion="true"][data-action="celebrate"] .r4-right-arm { transform:rotate(-120deg); }
+.rito-robot[data-reduced-motion="true"][data-action="turn"] .r4-head { transform:translateX(-6px) scaleX(.9); }
+@media (prefers-reduced-motion:reduce) {
+  .rito-robot *, .rito-robot *::before, .rito-robot *::after { animation:none !important; transition:none !important; }
+}
+</style>
+
+<template id="ritoRobotTemplate">
+  <span class="rito-robot" data-action="idle" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" focusable="false" role="presentation">
+      <defs>
+        <linearGradient id="r4-shell" x1=".15" y1="0" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffffff"/><stop offset=".31" stop-color="#f4faff"/><stop offset=".64" stop-color="#d3e5f3"/><stop offset=".86" stop-color="#91acc8"/><stop offset="1" stop-color="#355b7f"/></linearGradient>
+        <linearGradient id="r4-armor" x1="0" y1="0" x2="1" y2=".65"><stop stop-color="#98b5cf"/><stop offset=".26" stop-color="#f9fdff"/><stop offset=".59" stop-color="#e8f3fb"/><stop offset="1" stop-color="#88a6c2"/></linearGradient>
+        <linearGradient id="r4-blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#66d5ff"/><stop offset=".26" stop-color="#1985dd"/><stop offset=".68" stop-color="#164b96"/><stop offset="1" stop-color="#06284e"/></linearGradient>
+        <linearGradient id="r4-steel" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#0c2137"/><stop offset=".31" stop-color="#466a88"/><stop offset=".49" stop-color="#accedf"/><stop offset=".57" stop-color="#375974"/><stop offset="1" stop-color="#102b43"/></linearGradient>
+        <linearGradient id="r4-screen" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#0c2540"/><stop offset=".35" stop-color="#030c19"/><stop offset=".82" stop-color="#06192b"/><stop offset="1" stop-color="#153d59"/></linearGradient>
+        <linearGradient id="r4-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c5e9ff" stop-opacity=".35"/><stop offset=".6" stop-color="#8ed6ff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+        <radialGradient id="r4-led"><stop stop-color="#f0ffff"/><stop offset=".48" stop-color="#95ffff"/><stop offset=".81" stop-color="#06d5f9"/><stop offset="1" stop-color="#137fde"/></radialGradient>
+        <radialGradient id="r4-ear"><stop stop-color="#9cfdff"/><stop offset=".5" stop-color="#39c8ff"/><stop offset=".72" stop-color="#1c81ce"/><stop offset="1" stop-color="#183a70"/></radialGradient>
+        <filter id="r4-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.8" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <ellipse class="r4-floor-shadow" cx="120" cy="260" rx="45" ry="6" fill="#173f66" opacity=".11"/>
+      <g class="r4-actor">
+        <!-- Legs: hip group + separately hinged lower leg + foot. -->
+        <g class="r4-left-leg">
+          <circle cx="102" cy="203" r="10" fill="url(#r4-steel)" stroke="#113252" stroke-width="1.5"/>
+          <path d="M91 204 Q102 199 113 205 L113 226 Q104 234 93 227Z" fill="url(#r4-armor)" stroke="#6887a3" stroke-width="1"/>
+          <path d="M94 208 L94 223 Q98 226 100 225 L100 205" fill="#fff" opacity=".76"/>
+          <g class="r4-left-shin">
+            <circle cx="102" cy="229" r="8" fill="url(#r4-steel)"/><circle cx="102" cy="229" r="3.5" fill="#2e9ddd" stroke="#9eeaff"/>
+            <path d="M95 232 L109 232 L112 246 L91 249Z" fill="url(#r4-armor)" stroke="#61809b"/>
+            <path d="M91 243 Q104 240 112 246 L118 255 Q118 261 108 262 L83 262 Q78 260 81 254Z" fill="url(#r4-blue)" stroke="#16486e" stroke-width="1.3"/>
+            <path d="M85 254 Q99 249 111 253 L113 257 L83 258Z" fill="#e4f8ff"/>
+            <path d="M83 260 L110 260" fill="none" stroke="#082b4e" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+        </g>
+        <g class="r4-right-leg">
+          <circle cx="138" cy="203" r="10" fill="url(#r4-steel)" stroke="#113252" stroke-width="1.5"/>
+          <path d="M127 205 Q138 199 149 204 L147 227 Q136 234 127 226Z" fill="url(#r4-armor)" stroke="#6887a3"/>
+          <path d="M130 208 L130 223 Q134 226 136 225 L136 205" fill="#fff" opacity=".76"/>
+          <g class="r4-right-shin">
+            <circle cx="138" cy="229" r="8" fill="url(#r4-steel)"/><circle cx="138" cy="229" r="3.5" fill="#2e9ddd" stroke="#9eeaff"/>
+            <path d="M131 232 L145 232 L149 249 L128 246Z" fill="url(#r4-armor)" stroke="#61809b"/>
+            <path d="M128 246 Q136 240 149 243 L159 254 Q162 260 157 262 L132 262 Q122 261 122 255Z" fill="url(#r4-blue)" stroke="#16486e" stroke-width="1.3"/>
+            <path d="M129 253 Q141 249 155 254 L157 258 L127 257Z" fill="#e4f8ff"/>
+            <path d="M130 260 L157 260" fill="none" stroke="#082b4e" stroke-width="2.3" stroke-linecap="round"/>
+          </g>
+        </g>
+        <!-- Torso and small armored pelvis. -->
+        <g class="r4-torso">
+          <path d="M101 185 L139 185 L143 203 Q120 214 97 203Z" fill="url(#r4-steel)" stroke="#193d5b"/>
+          <path d="M105 197 Q120 202 135 197 L132 205 Q120 209 108 205Z" fill="url(#r4-armor)"/>
+          <path d="M89 142 Q120 129 151 142 L150 174 Q147 192 136 199 Q120 205 104 199 Q93 192 90 174Z" fill="url(#r4-armor)" stroke="#6283a2" stroke-width="1.5"/>
+          <path d="M93 144 Q91 163 98 185 L105 193 Q97 166 103 142Z" fill="#fff" opacity=".82"/>
+          <path d="M144 146 Q151 157 145 179 L138 189 L141 160Z" fill="#315878" opacity=".46"/>
+          <path d="M106 188 Q120 192 134 188" fill="none" stroke="#9cb8ce" stroke-width="1.5"/>
+          <path d="M96 151 L101 170 L96 174 L91 155Z" fill="url(#r4-blue)"/>
+          <path d="M144 151 L139 170 L144 174 L149 155Z" fill="url(#r4-blue)"/>
+          <path d="M106 146 Q120 141 134 146" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M113 152 L120 148 L127 152 L127 159 L120 163 L113 159Z" fill="#ebfaff" stroke="#347db0" stroke-width=".8"/>
+          <path d="M120 151 L120 160 M115.5 153.5 L120 156 L124.5 153.5" stroke="#2d83bd" fill="none" stroke-width="1.25"/>
+          <text x="120" y="175" text-anchor="middle" fill="#173e60" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1">RETAC</text>
+          <text x="120" y="183" text-anchor="middle" fill="#5084a5" font-family="Arial,sans-serif" font-size="5.5" letter-spacing="2">Reto · 04</text>
+          <circle cx="109" cy="195" r="1.2" fill="#8ba6bd"/><circle cx="131" cy="195" r="1.2" fill="#8ba6bd"/>
+        </g>
+        <!-- Arm chains: shoulder -> upper arm -> elbow -> forearm -> wrist -> hand. -->
+        <g class="r4-left-arm">
+          <circle cx="82" cy="151" r="10" fill="url(#r4-steel)" stroke="#244967"/>
+          <path d="M76 146 Q83 141 90 147 L85 166 Q80 171 73 167Z" fill="url(#r4-armor)" stroke="#6c8aa3"/>
+          <path d="M79 149 L77 164" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M75 160 L84 164 L80 172 L70 168Z" fill="url(#r4-blue)"/>
+          <circle cx="72" cy="176" r="7.5" fill="url(#r4-steel)"/><circle cx="72" cy="176" r="3" fill="#173e65" stroke="#80c8f0"/>
+          <g class="r4-left-forearm">
+            <path d="M65 180 Q73 175 80 181 L77 194 Q74 199 65 196Z" fill="url(#r4-armor)" stroke="#65839e"/>
+            <path d="M67 182 L66 191" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M65 193 L76 195 L74 202 L64 200Z" fill="url(#r4-steel)"/>
+            <g class="r4-left-hand">
+              <path d="M64 199 Q68 196 74 201 L78 207 Q78 213 73 215 L65 212 Q59 209 61 204Z" fill="url(#r4-blue)" stroke="#214766"/>
+              <path d="M64 204 L63 208 M67 205 L66 210 M71 205 L70 212 M73 202 L76 206" stroke="#83cfef" stroke-width="2.1" stroke-linecap="round"/>
+              <path d="M63 200 Q68 199 72 201" stroke="#e2f8ff" stroke-width="1.5" fill="none"/>
+            </g>
+          </g>
+        </g>
+        <g class="r4-right-arm">
+          <circle cx="158" cy="151" r="10" fill="url(#r4-steel)" stroke="#244967"/>
+          <path d="M150 147 Q157 141 164 146 L167 167 Q160 171 155 166Z" fill="url(#r4-armor)" stroke="#6c8aa3"/>
+          <path d="M155 149 L158 163" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M156 164 L165 160 L170 168 L160 172Z" fill="url(#r4-blue)"/>
+          <circle cx="168" cy="176" r="7.5" fill="url(#r4-steel)"/><circle cx="168" cy="176" r="3" fill="#173e65" stroke="#80c8f0"/>
+          <g class="r4-right-forearm">
+            <path d="M160 181 Q167 175 175 180 L175 196 Q166 199 163 194Z" fill="url(#r4-armor)" stroke="#65839e"/>
+            <path d="M164 182 L165 191" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M164 195 L175 193 L176 200 L166 202Z" fill="url(#r4-steel)"/>
+            <g class="r4-right-hand">
+              <path d="M166 201 Q172 196 176 199 L179 204 Q181 209 175 212 L167 215 Q162 213 162 207Z" fill="url(#r4-blue)" stroke="#214766"/>
+              <path d="M164 206 L166 202 M169 205 L170 212 M173 205 L174 210 M176 204 L177 208" stroke="#83cfef" stroke-width="2.1" stroke-linecap="round"/>
+              <path d="M168 201 Q172 199 177 200" stroke="#e2f8ff" stroke-width="1.5" fill="none"/>
+              <path class="r4-point-finger" d="M168 211 L168 227 Q168 230 171 230 Q174 230 174 227 L174 211" fill="url(#r4-armor)" stroke="#427899" stroke-width="1.2"/>
+            </g>
+          </g>
+        </g>
+        <!-- Short metal neck sits behind the large helmet. -->
+        <path d="M107 122 L133 122 L133 141 Q120 147 107 141Z" fill="url(#r4-steel)" stroke="#254764"/>
+        <path d="M108 134 L132 134" stroke="#adc8db" stroke-width="2"/>
+        <g class="r4-head">
+          <!-- Aerials and dimensional ear cups are independent helmet details. -->
+          <path d="M52 60 Q52 31 42 15" fill="none" stroke="#173f66" stroke-width="4" stroke-linecap="round"/>
+          <path d="M52 59 Q52 31 43 16" fill="none" stroke="#75d5ff" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M188 60 Q188 31 198 15" fill="none" stroke="#173f66" stroke-width="4" stroke-linecap="round"/>
+          <path d="M188 59 Q188 31 197 16" fill="none" stroke="#75d5ff" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M46 64 L56 60 L56 97 L46 102 Q35 86 46 64Z" fill="url(#r4-steel)" stroke="#284e6d"/>
+          <ellipse cx="45" cy="82" rx="10" ry="21" fill="url(#r4-blue)" stroke="#8bcdf3" stroke-width="2"/>
+          <ellipse cx="44" cy="82" rx="5" ry="16" fill="url(#r4-ear)" stroke="#b1f4ff" stroke-width="1.25"/>
+          <path d="M194 64 L184 60 L184 97 L194 102 Q205 86 194 64Z" fill="url(#r4-steel)" stroke="#284e6d"/>
+          <ellipse cx="195" cy="82" rx="10" ry="21" fill="url(#r4-blue)" stroke="#8bcdf3" stroke-width="2"/>
+          <ellipse cx="196" cy="82" rx="5" ry="16" fill="url(#r4-ear)" stroke="#b1f4ff" stroke-width="1.25"/>
+          <!-- Pearly hard shell; hairline panel seams and restrained specular reflections. -->
+          <path d="M48 65 Q50 34 80 24 Q120 10 160 24 Q190 34 192 65 L191 99 Q187 125 160 135 Q120 146 80 135 Q53 125 49 99Z" fill="url(#r4-shell)" stroke="#3c6589" stroke-width="1.7"/>
+          <path d="M56 55 Q63 32 88 26 Q121 17 151 26 Q162 29 173 37" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+          <path d="M54 101 Q59 122 83 130 Q121 142 159 130" fill="none" stroke="#effaff" stroke-width="2" opacity=".7"/>
+          <path d="M80 24 L84 34 M160 24 L156 34 M57 46 L66 50 M183 46 L174 50" fill="none" stroke="#466f96" stroke-width="1"/>
+          <path d="M81 26 L84 29 L82 36 L79 32Z M159 26 L156 29 L158 36 L161 32Z" fill="url(#r4-blue)"/>
+          <path d="M111 22 Q120 19 129 22 L130 27 L110 27Z" fill="#a8c4da" opacity=".6"/>
+          <path d="M114 24 L126 24" stroke="#fff" stroke-width="1.3"/>
+          <circle cx="64" cy="39" r="1.4" fill="#1c4361"/><circle cx="176" cy="39" r="1.4" fill="#1c4361"/>
+          <!-- The glossy, rounded black visor is inset into a narrow blue rim. -->
+          <path d="M60 60 Q68 40 93 39 L147 39 Q172 40 180 60 L181 92 Q178 112 157 119 Q120 131 83 119 Q62 112 59 92Z" fill="url(#r4-blue)" stroke="#619cc3" stroke-width="1"/>
+          <path d="M63 61 Q70 43 94 42 L146 42 Q170 43 177 61 L178 91 Q175 109 155 116 Q120 127 85 116 Q65 109 62 91Z" fill="url(#r4-screen)" stroke="#072039" stroke-width="1.5"/>
+          <path d="M72 55 Q91 43 120 45 Q154 42 168 55 L154 65 Q102 53 68 76Z" fill="url(#r4-glass)"/>
+          <path d="M69 55 Q89 44 111 46" fill="none" stroke="#b0e3ff" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
+          <path d="M172 87 Q171 105 151 112" fill="none" stroke="#245977" stroke-width="1.2" opacity=".85"/>
+          <g class="r4-face-detail">
+            <g class="r4-eye r4-eye-left">
+              <ellipse cx="89" cy="81" rx="18.5" ry="20" fill="#05293d"/>
+              <ellipse cx="89" cy="81" rx="14.5" ry="16" fill="none" stroke="url(#r4-led)" stroke-width="5.5" filter="url(#r4-glow)"/>
+              <path d="M82 67 Q87 64 93 67" fill="none" stroke="#d3ffff" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="94" cy="73" r="2.1" fill="#c2ffff" opacity=".9"/>
+              <path d="M79 94 L82 96" stroke="#007dca" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="r4-eye r4-eye-right">
+              <ellipse cx="151" cy="81" rx="18.5" ry="20" fill="#05293d"/>
+              <ellipse cx="151" cy="81" rx="14.5" ry="16" fill="none" stroke="url(#r4-led)" stroke-width="5.5" filter="url(#r4-glow)"/>
+              <path d="M144 67 Q149 64 155 67" fill="none" stroke="#d3ffff" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="156" cy="73" r="2.1" fill="#c2ffff" opacity=".9"/>
+              <path d="M141 94 L144 96" stroke="#007dca" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g class="r4-eye-closed" fill="none" stroke="#54edff" stroke-width="4" stroke-linecap="round" filter="url(#r4-glow)"><path d="M77 82 Q89 94 101 82"/><path d="M139 82 Q151 94 163 82"/></g>
+            <path class="r4-mouth-smile" d="M110 105 Q120 113 130 105" fill="none" stroke="#5bdfff" stroke-width="2.8" stroke-linecap="round"/>
+            <path class="r4-mouth-concern" d="M112 110 Q120 104 128 110" fill="none" stroke="#5bdfff" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M70 103 L77 104 M163 104 L170 103" stroke="#17719b" stroke-width="1.5" stroke-linecap="round"/>
+          </g>
+          <path d="M113 131 Q120 133 127 131" fill="none" stroke="#3b6c90" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="120" cy="132" r="1.3" fill="#70dfff"/>
+        </g>
+      </g>
+      <g class="r4-sleep-marks" fill="#228abb" font-family="Arial,sans-serif" font-weight="700"><text x="184" y="37" font-size="15">z</text><text x="200" y="23" font-size="20">Z</text></g>
+      <g class="r4-sparks" fill="none" stroke-linecap="round" stroke-width="2.7"><path d="M37 35 L37 45 M32 40 L42 40 M199 135 L199 145 M194 140 L204 140" stroke="#58dfff"/><path d="M62 17 L66 22 M175 17 L171 22 M33 122 L38 118 M204 62 L208 57" stroke="#4286d2"/><circle cx="209" cy="113" r="2" fill="#64eaff" stroke="none"/><circle cx="30" cy="91" r="2" fill="#4fa8e2" stroke="none"/></g>
+    </svg>
+  </span>
+</template>
+
+<script>
+(function () {
+  'use strict';
+  if (window.RitoRobot && typeof window.RitoRobot.destroyAll === 'function') window.RitoRobot.destroyAll();
+  var template = document.getElementById('ritoRobotTemplate');
+  var sequence = 0;
+  var mounted = [];
+  var actions = ['idle','walk','stop','turn','blink','point','climb','fall','recover','sleep','celebrate','wait','help','error'];
+  var partNames = ['head','torso','eye-left','eye-right','left-arm','right-arm','left-forearm','right-forearm','left-hand','right-hand','left-leg','right-leg','left-shin','right-shin'];
+
+  function mount(slot) {
+    if (!slot || slot.nodeType !== 1 || !template) throw new Error('RitoRobot.mount requires an existing element and robot template.');
+    mounted.slice().forEach(function (entry) { if (entry.slot === slot) entry.api.destroy(); });
+    var actor = template.content.firstElementChild.cloneNode(true);
+    var suffix = '-robot-' + (++sequence);
+    var ids = {};
+    actor.querySelectorAll('[id]').forEach(function (node) { ids[node.id] = node.id + suffix; node.id += suffix; });
+    actor.querySelectorAll('*').forEach(function (node) {
+      Array.prototype.slice.call(node.attributes).forEach(function (attribute) {
+        var value = attribute.value.replace(/url\(#([^\)]+)\)/g, function (whole, id) { return ids[id] ? 'url(#' + ids[id] + ')' : whole; });
+        if (value !== attribute.value) node.setAttribute(attribute.name, value);
+      });
+    });
+    slot.appendChild(actor);
+    var media = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var timer = null;
+    var destroyed = false;
+    var action = 'idle';
+    function updateMotion() { actor.setAttribute('data-reduced-motion', media && media.matches ? 'true' : 'false'); }
+    updateMotion();
+    if (media) {
+      if (typeof media.addEventListener === 'function') media.addEventListener('change', updateMotion);
+      else if (typeof media.addListener === 'function') media.addListener(updateMotion);
+    }
+    function clearTimer() { if (timer !== null) { window.clearTimeout(timer); timer = null; } }
+    function play(next) {
+      if (destroyed) return false;
+      clearTimer();
+      action = actions.indexOf(next) !== -1 ? next : 'idle';
+      // Restart finite gestures on repeat without inserting any additional listeners or timers.
+      if (actor.getAttribute('data-action') === action && ['stop','turn','blink','point','fall','recover'].indexOf(action) !== -1) {
+        actor.setAttribute('data-action', '');
+        actor.getBoundingClientRect();
+      }
+      actor.setAttribute('data-action', action);
+      if (action === 'fall') {
+        timer = window.setTimeout(function () { timer = null; play('recover'); }, media && media.matches ? 0 : 850);
+      } else if (action === 'recover') {
+        timer = window.setTimeout(function () { timer = null; play('idle'); }, media && media.matches ? 0 : 1200);
+      }
+      return true;
+    }
+    function destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      clearTimer();
+      if (media) {
+        if (typeof media.removeEventListener === 'function') media.removeEventListener('change', updateMotion);
+        else if (typeof media.removeListener === 'function') media.removeListener(updateMotion);
+      }
+      if (actor.parentNode) actor.parentNode.removeChild(actor);
+      mounted = mounted.filter(function (entry) { return entry.api !== api; });
+    }
+    var api = {
+      play: play,
+      destroy: destroy,
+      getState: function () { return { action:action, parts:partNames.slice(), partList:partNames.slice(), reducedMotion:!!(media && media.matches), destroyed:destroyed }; }
+    };
+    mounted.push({ slot:slot, api:api });
+    return api;
+  }
+  window.RitoRobot = {
+    mount:mount,
+    actions:actions.slice(),
+    destroyAll:function () { mounted.slice().forEach(function (entry) { entry.api.destroy(); }); }
+  };
+}());
+</script>

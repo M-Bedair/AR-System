@@ -1,0 +1,198 @@
+<script>
+/* Static, local usage guidance. No DOM access, storage, RPC, model calls or
+   user-supplied code. Permission hints filter explanations, never grant rights. */
+(function (global) {
+  'use strict';
+  if (global.RitoExpert) return;
+  var TTL = 5 * 60 * 1000;
+  var schema = {
+    ar: { aging: ['import','export','print'], invoices: ['add','edit'], followups: ['add','edit','delete','print'], payments: ['edit','import','print'], deposits: ['edit','export','print'], customers: ['add','edit','delete'], collection: ['add','edit','print','export'], periods: ['close','reopen'], attachments: ['add','delete'] },
+    custody: { custody: ['add','archive','restore','print'], loans: ['add','edit','approve','archive','restore','print'], periods: ['close','reopen'], attachments: ['add','delete'] },
+    contracts: { contracts: ['add','edit','delete','print'], periods: ['close','reopen'], attachments: ['add','delete'] },
+    stock: { stock: ['add','edit','archive','restore','import','export','print'], periods: ['close','reopen'], attachments: ['add','delete'] }
+  };
+  var helpActions = [];
+  Object.keys(schema).forEach(function(m) { Object.keys(schema[m]).forEach(function(s) { schema[m][s].forEach(function(a) { helpActions.push(m + '.' + s + '.' + a); }); }); });
+  var cached = null, topics = [], routes = [], byId = {};
+  function normal(value) {
+    return String(value == null ? '' : value).toLowerCase()
+      .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '')
+      .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+      .replace(/[٠-٩۰-۹]/g,function(ch){var n=ch.charCodeAt(0);return String(n >= 0x6f0 ? n-0x6f0 : n-0x660);})
+      .replace(/[^\u0600-\u06ff\u0750-\u077fa-z0-9\s]/g,' ').replace(/[،؛؟]/g,' ').replace(/\s+/g,' ').trim();
+  }
+  function addressed(raw) {
+    return normal(raw).replace(/^(?:(?:يا )?(?:ريتو|rito|reto)\s+)+/,'').replace(/^(?:لو سمحت|من فضلك|please)\s+/,'').replace(/(?: يا)? (?:ريتو|rito|reto)$/,'');
+  }
+  function languageText(value, language) { return value && typeof value[language] === 'string' ? value[language] : ''; }
+  function bilingual(value, length) { return value && ['ar','en'].every(function(l){return typeof value[l] === 'string' && value[l].trim() && value[l].length <= length;}); }
+  function moduleValid(m) { return m === '' || Object.prototype.hasOwnProperty.call(schema,m); }
+  function load() {
+    var catalog = global.RitoWorkflows;
+    if (cached === catalog) return;
+    cached = catalog; topics = []; routes = []; byId = {};
+    if (!catalog || !Array.isArray(catalog.topics) || catalog.topics.length > 200 || !Array.isArray(catalog.routes)) return;
+    routes = catalog.routes.filter(function(r,i,a){return r && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(r.id) && moduleValid(r.module) && a.findIndex(function(x){return x && x.id === r.id;}) === i;});
+    var counts={};
+    catalog.topics.forEach(function(t){if(t && typeof t.id==='string') counts[t.id]=(counts[t.id]||0)+1;});
+    catalog.topics.forEach(function(t) {
+      if (!t || !/^[a-z][a-z0-9_]{1,69}$/.test(t.id) || counts[t.id]!==1 || !moduleValid(t.module) || !bilingual(t.title,200) || !bilingual(t.outcome,1800)) return;
+      if (t.routeKey && !routes.some(function(r){return r.id === t.routeKey && r.module === t.module;})) return;
+      if (!Array.isArray(t.requires) || t.requires.length > 8 || !t.requires.every(function(p){return p && helpActions.indexOf(t.module+'.'+p.section+'.'+p.action) >= 0;})) return;
+      if (!t.steps || !['ar','en'].every(function(l){return Array.isArray(t.steps[l]) && t.steps[l].length >= 1 && t.steps[l].length <= 12 && t.steps[l].every(function(s){return typeof s === 'string' && s.trim() && s.length <= 1800;});})) return;
+      if (!t.aliases || !['ar','en'].every(function(l){return Array.isArray(t.aliases[l]) && t.aliases[l].length > 0 && t.aliases[l].length <= 20 && t.aliases[l].every(function(s){return typeof s === 'string' && s.trim() && s.length <= 200;});})) return;
+      if (!Array.isArray(t.evidence) || !t.evidence.length || t.evidence.length > 20 || !t.evidence.every(function(e){return e && /^[A-Za-z0-9_-]+\.(?:html|gs)$/.test(e.file) && Number.isInteger(e.line) && e.line > 0;})) return;
+      if (t.caution && !bilingual(t.caution,1800)) return;
+      byId[t.id] = t; topics.push(t);
+    });
+  }
+  function safe(c) {
+    c = c || {};
+    var authenticated = c.authenticated === true;
+    return {
+      authenticated: authenticated,
+      screen: ['app','hub','login'].indexOf(c.screen) >= 0 ? c.screen : 'login',
+      module: moduleValid(c.module) ? c.module : '',
+      page: typeof c.page === 'string' && /^[A-Za-z][A-Za-z0-9_-]{0,59}$/.test(c.page) ? c.page : '',
+      availableModules: authenticated && Array.isArray(c.availableModules) ? Object.keys(schema).filter(function(m){return c.availableModules.indexOf(m) >= 0;}) : [],
+      helpActions: authenticated && Array.isArray(c.helpActions) ? helpActions.filter(function(a){return c.helpActions.indexOf(a) >= 0;}) : [],
+      helpAdmin: authenticated && c.helpAdmin === true
+    };
+  }
+  function signature(c) { return [c.authenticated?'1':'0',c.screen,c.module,c.page,c.availableModules.join(','),c.helpActions.join(','),c.helpAdmin?'1':'0'].join('|'); }
+  function available(t,c) {
+    if (t.public !== true && !c.authenticated) return false;
+    if (t.module && c.availableModules.indexOf(t.module) < 0) return false;
+    if (t.adminOnly === true && !c.helpAdmin) return false;
+    return t.requires.every(function(p){return c.helpActions.indexOf(t.module+'.'+p.section+'.'+p.action) >= 0;});
+  }
+  function result(text, language, extras) {
+    var out = {text:text,intent:'workflow',action:'respond',language:language,animation:'help'};
+    Object.keys(extras || {}).forEach(function(k){out[k]=extras[k];}); return out;
+  }
+  function routeFor(t,c) { return c.authenticated && routes.find(function(r){return r.id === t.routeKey && (!r.module || c.availableModules.indexOf(r.module) >= 0);}); }
+  function remember(t,state,c,index) { state.expert = {id:t.id,index:index || 0,expiresAt:Date.now()+TTL,signature:signature(c),offeredRoute:routeFor(t,c)?t.routeKey:''}; }
+  function offer(t,c,l) {
+    if (!routeFor(t,c)) return '';
+    return l === 'en' ? '\nWould you like me to open the relevant screen? Say yes.' : '\nتحب أفتحلك الشاشة المناسبة يا ريس؟ قول أيوه.';
+  }
+  function all(t,c,state,l) {
+    remember(t,state,c,0);
+    var steps = t.steps[l].map(function(s,i){return (i+1)+'. '+s;}).join('\n');
+    return result((l==='en'?'Here are the actual steps: ':'من عيوني يا ريس، دي الخطوات الموجودة فعلًا: ')+languageText(t.title,l)+'\n'+steps+'\n'+(l==='en'?'Expected result: ':'النتيجة المتوقعة: ')+languageText(t.outcome,l)+(t.caution?'\n'+languageText(t.caution,l):'')+offer(t,c,l),l,{workflowId:t.id,stepCount:t.steps[l].length});
+  }
+  function permission(l) { return result(l==='en'?'That guide is not available with your current permissions. Ask your administrator.':'شرح الوظيفة دي مش متاح بصلاحياتك الحالية يا ريس. راجع مسؤول النظام.',l,{intent:'unauthorized',action:'refuse'}); }
+  function stale(l) { return result(l==='en'?'That walkthrough expired or the screen or permissions changed. Tell me which function you want explained again.':'الشرح السابق انتهت مدته أو الشاشة أو الصلاحيات اتغيّرت. قولّي الوظيفة تاني يا ريس.',l); }
+  function helpCue(text) { return /(?:^|\s)(?:ازاي|كيف|اشرح(?:لي)?|شرح|خطوات|طريقه|فين|اين|يعني|افهم|how|where|explain|guide|steps|instructions)(?:\s|$)/.test(text); }
+  function writeImperative(text) { return /^(?:امسح|احذف|احفظ|عدل|اضف|ضيف|سجل|سدد|حول|ادفع|اعتمد|اصرف|اودع|نفذ|استرد|استرجع|استعيد|ارجع|ارشف|اعمل|delete|remove|modify|update|create|insert|save|post|pay|transfer|approve|restore|recover|execute)(?:\s|$)/.test(text); }
+  function stripHelp(text) {
+    var out=text;
+    for(var i=0;i<4;i++) out=out.replace(/^(?:ازاي|كيف|اشرح(?:لي)?|شرح|خطوات|طريقه|فين|اين)\s+/,'')
+      .replace(/^(?:how (?:do|can|should) i|how to|where (?:do|can) i|where is|explain|steps (?:to|for))\s+/,'');
+    return out.replace(/\s+(?:ازاي|لو سمحت|من فضلك|please)$/,'').trim();
+  }
+  var stop = /^(?:ا|ال|the|a|an|i|do|can|to|of|for|in|my|is|it|me|on|by|with|ازاي|كيف|اشرح|اشرحلي|شرح|طريقه|خطوات|فين|اين|عايز|عاوزه|انا|اعرف|اشوف|علي|في|من|عن|او|و|هو|هي|ده|دي|بتاع|بتاعت|يتم|يا|بقى|بعد|اعمل)$/;
+  function tokens(text) {
+    return stripHelp(text).split(' ').map(function(w){
+      if (/^(?:اضيف|اضافه|اسجل|تسجيل|انشاء|انشا|اعمل|add|create|new)$/.test(w)) return 'new';
+      if (/^(?:اعدل|تعديل|اغير|تغيير|اجدد|edit|change|update)$/.test(w)) return 'edit';
+      if (/^(?:احذف|امسح|حذف|اشيل|ازاله|delete|remove)$/.test(w)) return 'delete';
+      if (/^(?:استرجع|استرجاع|استرد|استرداد|استعيد|استعاده|ارجع|restore|recover)$/.test(w)) return 'restore';
+      if (/^(?:ابحث|ادور|دور|بحث|البحث|search|find)$/.test(w)) return 'search';
+      if (/^(?:اطبع|طباعه|print|printing)$/.test(w)) return 'print';
+      if (/^(?:استورد|استيراد|import)$/.test(w)) return 'import';
+      if (/^(?:اصدر|تصدير|export)$/.test(w)) return 'export';
+      if (/^(?:اعرض|عرض|view|show)$/.test(w)) return 'view';
+      if (/^(?:جديد|جديده)$/.test(w)) return '';
+      w=w.replace(/^ال/,'');
+      var groups={عقود:'عقد',contracts:'contract',عملاء:'عميل',customers:'customer',clients:'customer',client:'customer',فواتير:'فاتوره',invoices:'invoice',اصناف:'صنف',items:'item',مخازن:'مخزن',مخزون:'مخزن',inventory:'stock',warehouse:'stock',سلف:'سلفه',loans:'loan',advances:'loan',advance:'loan',عهد:'عهده',مرفقات:'مرفق',attachments:'attachment',settings:'setting',اعدادات:'اعداد',الارشيف:'ارشيف',archives:'archive'};
+      return groups[w] || w;
+    }).filter(function(w,i,a){return w && !stop.test(w) && a.indexOf(w) === i;});
+  }
+  function aliases(t) { return [t.title.ar,t.title.en].concat(t.aliases.ar,t.aliases.en).map(normal); }
+  function score(t,text) {
+    var clean=stripHelp(text), input=tokens(text), best=0;
+    aliases(t).forEach(function(a){
+      var stripped=stripHelp(a);
+      if (a===text || stripped===clean) { best=Math.max(best,1000+stripped.length);return; }
+      if (stripped.length >= 7 && (' '+clean+' ').indexOf(' '+stripped+' ') >= 0) {best=Math.max(best,600+stripped.length);return;}
+      var words=tokens(a), overlap=input.filter(function(w){return words.indexOf(w)>=0;}).length;
+      if (input.length >= 2 && words.length >= 2 && overlap >= 2 && overlap/input.length >= 0.66 && overlap/words.length >= 0.55) best=Math.max(best,overlap*30+Math.round(overlap/words.length*20));
+    });
+    return best;
+  }
+  function choose(candidates,c,state,l) {
+    var list=candidates.filter(function(t){return available(t,c);}).slice(0,8);
+    if (!list.length) return permission(l);
+    state.expert={choices:list.map(function(t){return t.id;}),expiresAt:Date.now()+TTL,signature:signature(c)};
+    return result((l==='en'?'Which function do you mean? Reply with its number or name.':'تقصد أنهي وظيفة يا ريس؟ اختار رقمها أو اسمها:')+'\n'+list.map(function(t,i){return (i+1)+'. '+languageText(t.title,l);}).join('\n'),l,{clarification:'workflow',choices:list.map(function(t){return t.id;})});
+  }
+  function generic(text) {
+    var clean=stripHelp(text);
+    if (/^(?:(?:استرد|استرجع|استعيد|ارجع|restore|recover)\s+)?(?:ال)?(?:بيانات|بيانات النظام|البيانات|data|system data)$/.test(clean) || /^(?:استرداد|استعاده|استرجاع) (?:ال)?بيانات$/.test(clean)) return 'restore';
+    if (/^(?:بحث|البحث|ابحث|ادور|search)$/.test(clean)) return 'search';
+    if (/^(?:اعدادات|الاعدادات|settings|setting)$/.test(clean)) return 'settings';
+    if (/^(?:ارشيف|الارشيف|archive|archives)$/.test(clean)) return 'archive';
+    return '';
+  }
+  function genericCandidates(kind) {
+    return topics.filter(function(t){
+      if(kind==='restore') return /(?:restore|full_restore|backup)/.test(t.id);
+      if(kind==='search') return /(?:customer_search|contracts_search|custody_search|stock_search)/.test(t.id);
+      if(kind==='archive') return /(?:archive_search|stock_archive_batch)/.test(t.id);
+      return /(?:settings|display_settings|preferences)/.test(t.id);
+    });
+  }
+  function plan(raw,context,state,language) {
+    load(); if(!topics.length) return null;
+    var l=language==='en'?'en':'ar',c=safe(context),text=addressed(raw),old=state && state.expert;
+    if (!state || typeof state!=='object' || !text) return null;
+    var valid=old && old.signature===signature(c) && old.expiresAt>Date.now();
+    if (valid && old.id) valid=!!byId[old.id] && available(byId[old.id],c);
+    if (valid && old.choices) valid=Array.isArray(old.choices) && old.choices.length<=8 && old.choices.every(function(id){return byId[id] && available(byId[id],c);});
+    if(!valid) state.expert=null;
+    var forward=/^(?:وبعدين|بعدين|وبعد كده|اعمل ايه بعد كده|اعمل ايه بعدها|ايه الخطوه الجايه|التالي|كمل|next|what next|what do i do next|then what)$/.test(text);
+    var back=/^(?:ارجع|اللي فات|الخطوه اللي فاتت|السابق|back|previous|previous step)$/.test(text);
+    var repeat=/^(?:كرر|تاني|عيد|عيد الخطوه|كرر الخطوه|repeat|repeat step|again)$/.test(text);
+    var full=/^(?:كل الخطوات|الخطوات كلها|من الاول|اشرح كله|all steps|start over|full guide)$/.test(text);
+    var yes=/^(?:ايوه|ايوا|نعم|اه|تمام|موافق|افتحها|yes|sure|ok|okay|go ahead)$/.test(text);
+    var end=/^(?:خلصت|تم|تمام خلصت|كده تمام|الغاء|الغي|لا|لا شكرا|مش دلوقتي|بلاش|done|cancel|no|no thanks|not now)$/.test(text);
+    if(old && (forward||back||repeat||full||yes||end)) {
+      if(!valid) return stale(l);
+      if(end) {state.expert=null;return result(l==='en'?'Walkthrough closed. You still carry out and verify any operation in the system.':'تمام يا ريس، قفلنا الشرح. التنفيذ ومراجعة النتيجة من أزرار النظام عندك.',l);}
+      if(old.id) {
+        var t=byId[old.id];
+        if(yes && old.offeredRoute && routeFor(t,c)) {old.offeredRoute='';return result(l==='en'?'Opening the permitted screen.':'حاضر يا ريس، نروح للشاشة المناسبة! 😎',l,{intent:'navigation',action:'navigate',routeKey:t.routeKey,animation:'point'});}
+        if(full) return all(t,c,state,l);
+        if(forward||back||repeat) {
+          var index=Math.max(0,Math.min(t.steps[l].length-1,(Number.isInteger(old.index)?old.index:0)+(forward?1:back?-1:0)));
+          remember(t,state,c,index);
+          return result((l==='en'?'Step ':'الخطوة ')+(index+1)+'/'+t.steps[l].length+': '+t.steps[l][index]+(index===t.steps[l].length-1?'\n'+(l==='en'?'Expected result, after you carry out and verify the operation yourself: ':'دي النتيجة المتوقعة بعد ما تنفذ وتراجع العملية بنفسك: ')+languageText(t.outcome,l):'')+offer(t,c,l),l,{workflowId:t.id,stepIndex:index,stepCount:t.steps[l].length});
+        }
+      }
+    }
+    if(/^(?:افتح(?:لي)?|وديني|ودني|روح(?:لي)?|ادخل(?:ني)?|دخلني|رجعني|ارجعني|انقلني|خدني|open|go to|take me to|navigate to|return to|back to)(?:\s|$)/.test(text)) return null;
+    /* Imperatives never become operations or silently consume a previous offer. */
+    if(writeImperative(text) && !helpCue(text)) {state.expert=null;return null;}
+    if(valid && old.choices) {
+      var n=/^[1-8]$/.test(text)?Number(text)-1:-1, chosen=n>=0?byId[old.choices[n]]:null;
+      if(!chosen) {var exact=old.choices.map(function(id){return byId[id];}).filter(function(t){return aliases(t).indexOf(text)>=0;});if(exact.length===1) chosen=exact[0];}
+      if(chosen) return all(chosen,c,state,l);
+    }
+    /* An offer belongs to the immediately preceding walkthrough, not a later
+       unrelated question. Keep no stale route consent across topic changes. */
+    state.expert=null;
+    var kind=helpCue(text)?generic(text):'';
+    if(kind) return choose(genericCandidates(kind),c,state,l);
+    var exact=topics.filter(function(t){return aliases(t).indexOf(text)>=0;});
+    if(!helpCue(text) && !exact.length) return null;
+    var scored=topics.map(function(t){return {topic:t,score:score(t,text)};}).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;});
+    if(!scored.length) return null;
+    var top=scored[0].score, candidates=scored.filter(function(x){return x.score>=top-5;}).map(function(x){return x.topic;});
+    if(candidates.length===1) return available(candidates[0],c)?all(candidates[0],c,state,l):permission(l);
+    var inModule=candidates.filter(function(t){return t.module===c.module && available(t,c);});
+    return inModule.length===1?all(inModule[0],c,state,l):choose(candidates,c,state,l);
+  }
+  global.RitoExpert={plan:plan,helpActions:Object.freeze(helpActions.slice()),ttl:TTL};
+})(window);
+</script>

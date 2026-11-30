@@ -1,0 +1,66 @@
+<style>
+/* Phase 3: existing tables, form states and feedback. No save or close handlers
+   are replaced. Visual hooks only follow states already produced by the app. */
+:root{--rd-row:#e5bd7010;--rd-focus:#e5bd7024;--rd-surface:#0d263d;--rd-ink:#edf4fb;--rd-muted:#a8bdcf;--rd-line:#36516a;--rd-error:#ffb4bd}
+html[data-theme=light]{--rd-row:#b78a1710;--rd-focus:#b78a171c;--rd-surface:#fff;--rd-ink:#18344d;--rd-muted:#526b80;--rd-line:#cbd9e4;--rd-error:#a5283c}
+@media screen{
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,#finDialog,.desk-dialog) table{font-variant-numeric:tabular-nums}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,#finDialog,.desk-dialog) tbody tr{transition:background-color .14s ease}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,#finDialog,.desk-dialog) tbody tr:focus-within{background:var(--rd-focus)!important}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,#finDialog,.desk-dialog) tbody tr:focus-within>td:first-child{box-shadow:inset 3px 0 var(--rp-gold,#d8aa48)}
+ html[dir=rtl] :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,#finDialog,.desk-dialog) tbody tr:focus-within>td:first-child{box-shadow:inset -3px 0 var(--rp-gold,#d8aa48)}
+ @media(hover:hover) and (pointer:fine){
+  :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,#finDialog,.desk-dialog) tbody tr:hover{background:var(--rd-row)!important}
+ }
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,.modal,.modal-overlay,dialog,.app-dialog-card) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){transition:border-color .16s ease,box-shadow .16s ease;scroll-margin-block:24px}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.page,.modal,.modal-overlay,dialog,.app-dialog-card) :is(input,select,textarea):focus-visible{outline:0!important;border-color:var(--rp-gold,#d8aa48)!important;box-shadow:0 0 0 3px var(--rd-focus)!important}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(input,select,textarea)[aria-invalid=true]{border-color:var(--rd-error)!important}
+ /* Surfaces remain opaque enough for long forms and financial figures. */
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.modal-card,.modal-container,.app-dialog-card,.system-dialog-card,dialog){background:var(--rd-surface)!important;color:var(--rd-ink)!important;border-color:var(--rd-line)!important;box-shadow:0 24px 60px #00000038,inset 0 1px 0 #ffffff0b!important}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.modal-card,.modal-container,.app-dialog-card){animation:retacDetailReveal .18s ease-out}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.app-dialog-title,.modal-title){color:var(--rd-ink)!important}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.app-dialog-message,.modal-sub){color:var(--rd-muted)!important}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.system-dialog-backdrop,.modal-overlay){backdrop-filter:blur(3px)}
+ :is(body[data-suite-module],html[data-suite-embedded] body) dialog::backdrop{background:#0313219c;backdrop-filter:blur(3px)}
+ :is(body[data-suite-module],html[data-suite-embedded] body) dialog{opacity:0;transition:opacity .16s ease,display .16s allow-discrete,overlay .16s allow-discrete}
+ :is(body[data-suite-module],html[data-suite-embedded] body) dialog[open]{opacity:1}
+ @starting-style{ :is(body[data-suite-module],html[data-suite-embedded] body) dialog[open]{opacity:0} }
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.toast,.payment-toast-v43){box-shadow:0 12px 35px #00000030;transition:opacity .18s ease,transform .18s ease}
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(.loading,.activity-loading){color:var(--rd-muted);animation:retacDetailPulse 1.4s ease-in-out infinite alternate}
+ [data-retac-loading=true]{position:relative;min-height:108px;padding:18px 12px;color:var(--rd-muted);overflow:hidden}
+ [data-retac-loading=true]:after{content:"";display:block;height:42px;margin-top:16px;border-radius:6px;background:linear-gradient(90deg,var(--rd-line) 0 65%,transparent 65%) 0 0/100% 12px no-repeat,linear-gradient(90deg,var(--rd-line) 0 88%,transparent 88%) 0 28px/100% 12px no-repeat;opacity:.35;animation:retacDetailPulse 1.2s ease-in-out infinite alternate;pointer-events:none}
+ button[data-retac-saving=true]{position:relative;isolation:isolate;overflow:hidden;cursor:progress!important}
+ button[data-retac-saving=true]:after{content:"";position:absolute;bottom:0;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,currentColor,transparent);animation:retacDetailBusy 1.1s ease-in-out infinite;pointer-events:none}
+ html[data-theme=light] :is(body[data-suite-module],html[data-suite-embedded] body) :is(.modal-title,.app-dialog-title,.modal-header h2){color:var(--rd-ink)!important}
+ html[data-theme=light] :is(body[data-suite-module],html[data-suite-embedded] body) :is(.modal-sub,.app-dialog-message,.fin-note){color:var(--rd-muted)!important}
+ html[data-theme=light] body[data-suite-module] #finDialog :is(input,select,textarea){background:#f7f9fc!important;color:var(--rd-ink)!important;border-color:var(--rd-line)!important}
+ html[data-theme=light] body[data-suite-module] #finError{color:var(--rd-error)}
+}
+@keyframes retacDetailReveal{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes retacDetailPulse{from{opacity:.55}to{opacity:1}}
+@keyframes retacDetailBusy{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){
+ :is(body[data-suite-module],html[data-suite-embedded] body) :is(dialog,.modal-card,.modal-container,.app-dialog-card,.system-dialog-card,.toast,.payment-toast-v43,.loading,.activity-loading),[data-retac-loading=true]:after,button[data-retac-saving=true]:after{animation:none!important;transition:none!important}
+}
+@media print{[data-retac-loading=true]:after,button[data-retac-saving=true]:after{display:none!important}}
+</style>
+<script>
+(function(){
+ function start(){
+  /* Match explicit loading placeholders only. Never replace their text or
+     contents, and remove the decoration when real content or errors arrive. */
+  var seen=new WeakSet();
+  function track(el){if(!el||seen.has(el))return;seen.add(el);
+   function sync(){var active=el.children.length===0&&/^(جاري التحميل(?:…|\.{3})?|Loading(?:…|\.{3})?)$/.test(el.textContent.trim());if(active)el.setAttribute('data-retac-loading','true');else el.removeAttribute('data-retac-loading');}
+   new MutationObserver(sync).observe(el,{childList:true,characterData:true,subtree:true});sync();
+  }
+  ['depositsPage','followupsPage','agingPage','finBody'].forEach(function(id){var host=document.getElementById(id);if(!host)return;function scan(){if(id==='finBody')track(host);else host.querySelectorAll('#pvDepositBody,#pvFollowBody,:scope>p').forEach(track);}new MutationObserver(scan).observe(host,{childList:true});scan();});
+  /* A disabled button is not necessarily saving. Decorate only a disabled
+     button whose existing caption explicitly says Saving / جاري الحفظ. */
+  function saving(b){if(!b||b.tagName!=='BUTTON')return;var active=b.disabled&&/^(?:Saving|جاري الحفظ)(?:\s|…|\.)*$/i.test(b.textContent.trim());if(active)b.setAttribute('data-retac-saving','true');else b.removeAttribute('data-retac-saving');}
+  new MutationObserver(function(records){var buttons=new Set();records.forEach(function(r){var node=r.target.nodeType===1?r.target:r.target.parentElement;if(node){var b=node.closest('button');if(b)buttons.add(b);}r.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.matches('button'))buttons.add(n);n.querySelectorAll('button:disabled').forEach(function(b){buttons.add(b);});}});});buttons.forEach(saving);}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['disabled']});
+  document.querySelectorAll('button:disabled').forEach(saving);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>

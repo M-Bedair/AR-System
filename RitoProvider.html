@@ -1,0 +1,145 @@
+<script>
+/* Workspace assistance is local by default, including unknown questions.
+   Trusted navigation and authenticated read tools remain isolated. The explicit
+   future public-chat helper is retained; no assistant reply calls it automatically. */
+(function (global) {
+  'use strict';
+  if (global.RitoProvider) return;
+  function publicFallback(language, reason) {
+    var text, failures={
+      MISSING_KEY:['مفتاح Gemini غير مُعد على الخادم. يراجع المسؤول Script Property باسم GEMINI_API_KEY دون إرساله في المحادثة.','The Gemini key is missing on the server. Ask the owner to check GEMINI_API_KEY in Script Properties; never paste it into chat.'],
+      KEY_CONFIGURATION:['إعداد مفتاح Gemini غير صالح على الخادم. راجع المسؤول؛ لا ترسل المفتاح في المحادثة.','The server Gemini key configuration is invalid. Contact the owner; never paste the key into chat.'],
+      REQUEST_REJECTED:['رفض Gemini صيغة الطلب (HTTP 400). يحتاج الربط إلى مراجعة إعدادات الطلب، وليس افتراض نفاد الحصة.','Gemini rejected the request format (HTTP 400). The request configuration needs review; this does not establish quota exhaustion.'],
+      API_KEY_REJECTED:['رفض Gemini اعتماد الطلب (HTTP 401). يراجع المسؤول المفتاح وإعدادات المصادقة على الخادم.','Gemini rejected authentication (HTTP 401). Ask the owner to check the key and server authentication settings.'],
+      API_FORBIDDEN:['رفض Gemini الوصول (HTTP 403). يراجع المسؤول إتاحة الخدمة للمشروع وقيود المفتاح.','Gemini denied access (HTTP 403). Ask the owner to review service availability for the project and key restrictions.'],
+      MODEL_NOT_FOUND:['لم يعثر Gemini على النموذج المطلوب أو لم يتيحه لهذا المشروع (HTTP 404). راجع المسؤول.','The requested Gemini model was not found or is unavailable to this project (HTTP 404). Contact the owner.'],
+      GOOGLE_RATE_LIMITED:['قيّد Gemini الطلب (HTTP 429). توجد تهدئة مؤقتة دون إعادة إرسال تلقائية؛ يراجع المسؤول حصة المشروع وتوافر الخدمة.','Gemini limited the request (HTTP 429). A temporary cooldown applies without automatic retries; the owner can check project quota and service availability.'],
+      RATE_LIMITED:['بلغت حد طلبات المساعد الداخلي. انتظر قليلًا؛ هذا لا يثبت نفاد حصة Gemini.','The assistant application request limit was reached. Wait before trying again; this does not establish that Gemini quota is exhausted.'],
+      BUSY:['يوجد طلب مساعد قيد التنفيذ الآن. انتظر حتى ينتهي قبل إرسال سؤال عام آخر.','An assistant request is already running. Wait for it to finish before sending another public question.'],
+      TIMEOUT:['انتهت مهلة الانتظار (12 ثانية). قد يستمر الطلب على الخادم، وسأتجاهل الرد المتأخر دون إعادة إرسال تلقائية.','The 12-second waiting deadline expired. The server request may still be running; late replies are ignored and no automatic retry is sent.'],
+      UPSTREAM_ERROR:['أعادت خدمة Gemini خطأ خادم (HTTP 5xx). يمكنك تجربة السؤال العام لاحقًا.','Gemini returned a server error (HTTP 5xx). You can try the public question again later.'],
+      NETWORK_ERROR:['تعذر إتمام الاتصال بخدمة Gemini. لا تتوفر نتيجة تؤكد نفاد الحصة؛ يمكنك المحاولة لاحقًا.','The connection to Gemini could not be completed. There is no result establishing quota exhaustion; you can try again later.'],
+      HTTP_ERROR:['أعاد Gemini حالة HTTP غير متوقعة. راجع المسؤول للتشخيص الخادمي الآمن.','Gemini returned an unexpected HTTP status. Ask the owner to review the safe server diagnostics.'],
+      SAFETY_BLOCKED:['لم يُرجع Gemini إجابة بسبب سياسة المحتوى. أعد صياغة سؤال عام مناسب دون بيانات حساسة.','Gemini did not return an answer because of its content policy. Rephrase an appropriate public question without sensitive data.'],
+      EMPTY_RESPONSE:['لم يتضمن رد Gemini نصًا صالحًا للعرض. لم أعتبر الطلب المكتمل إجابة ناجحة؛ يمكنك المحاولة لاحقًا.','The Gemini response contained no usable visible text. A completed request was not treated as a successful answer; you can try again later.'],
+      INVALID_RESPONSE:['وصل رد Gemini بصيغة غير صالحة للعرض الآمن. يحتاج الربط إلى مراجعة التشخيص الخادمي.','The Gemini response was not in a format that can be displayed safely. Ask the owner to review the server diagnostics.']
+    };
+    if (reason === 'POLICY_REQUIRED' || reason === 'DISABLED') text = language === 'ar'
+      ? 'المحادثة العامة عبر Gemini غير مفعلة من مسؤول النظام. أستطيع مساعدتك محليًا في وظائف مساحة العمل.'
+      : 'Public Gemini chat has not been enabled by the workspace owner. I can still help with workspace functions locally.';
+    else if (reason === 'SENSITIVE_INPUT' || reason === 'INVALID_REQUEST') text = language === 'ar'
+      ? 'السؤال لم يمر بمسار الأسئلة العامة الآمن. لا ترسل أسماء أو معرفات أو بيانات عمل أو كلمات مرور. اسأل عن وظائف النظام محليًا أو أعد صياغة سؤال عام بلا هذه البيانات.'
+      : 'This question did not pass the safe public-question policy. Do not share names, identifiers, business data or credentials. Ask locally about a workspace function, or rephrase a general question without these details.';
+    else if (reason === 'AUTH_REQUIRED') text = language === 'ar'
+      ? 'سجّل الدخول أولًا. تظل إرشادات تسجيل الدخول متاحة محليًا.'
+      : 'Sign in first. Local sign-in guidance is still available.';
+    else if(Object.prototype.hasOwnProperty.call(failures,reason)) text=failures[reason][language==='ar'?0:1];
+    else text = language === 'ar'
+      ? 'تعذّر تجهيز جواب Gemini، ولم يتحدد سبب موثوق. راجع المسؤول للتشخيص؛ لا أفترض أن الحصة انتهت.'
+      : 'A Gemini answer could not be prepared, and no reliable cause was established. Ask the owner to review diagnostics; quota exhaustion is not assumed.';
+    if(reason!=='AUTH_REQUIRED')text+=language==='ar'?' تظل المساعدة المحلية والتنقل والقراءة المصرح بها متاحة.':' Local help, navigation and authorized read tools remain available.';
+    return {text:text, intent:'publicFallback', action:'respond', provider:'local', reason:reason, language:language, animation:'idle'};
+  }
+  function requestPublicChat(token, payload) {
+    var language=payload && payload.language==='en'?'en':'ar',timer=null,settled=false,resolveRequest;
+    var promise=new Promise(function(resolve){resolveRequest=resolve;});
+    function finish(result){if(settled)return;settled=true;if(timer!==null)global.clearTimeout(timer);timer=null;resolveRequest(result);}
+    var handle={promise:promise,cancel:function(){finish({canceled:true,intent:'canceled',text:''});}};
+    if(typeof token!=='string'||!token||token.length>100||!payload||Object.keys(payload).sort().join(',')!=='language,question'||
+      (payload.language!=='ar'&&payload.language!=='en')||typeof payload.question!=='string'||!payload.question.trim()||payload.question.length>600){
+      finish(publicFallback(language,token?'INVALID_REQUEST':'AUTH_REQUIRED'));return handle;
+    }
+    if(!global.google||!global.google.script||!global.google.script.run){finish(publicFallback(language,'UNAVAILABLE'));return handle;}
+    var requestToken=token;
+    function currentSession(){return global.SUITE_TOKEN===requestToken;}
+    timer=global.setTimeout(function(){finish(currentSession()?publicFallback(language,'TIMEOUT'):{canceled:true,intent:'canceled',text:''});},12000);
+    try{
+      // The token authenticates Apps Script; it is never part of the model prompt.
+      global.google.script.run.withSuccessHandler(function(result){
+        if(settled)return;if(!currentSession()){finish({canceled:true,intent:'canceled',text:''});return;}
+        if(result&&result.ok===true&&result.provider==='gemini'&&typeof result.text==='string'&&result.text.trim()&&result.text.length<=2000){
+          finish({text:result.text,provider:'gemini',intent:'publicQuestion',action:'respond',language:language,animation:'idle'});
+        }else{
+          var reasons=['POLICY_REQUIRED','SENSITIVE_INPUT','AUTH_REQUIRED','INVALID_REQUEST','DISABLED','UNAVAILABLE','RATE_LIMITED','BUSY','TIMEOUT','INVALID_RESPONSE','MISSING_KEY','KEY_CONFIGURATION','REQUEST_REJECTED','API_KEY_REJECTED','API_FORBIDDEN','MODEL_NOT_FOUND','GOOGLE_RATE_LIMITED','UPSTREAM_ERROR','NETWORK_ERROR','HTTP_ERROR','SAFETY_BLOCKED','EMPTY_RESPONSE'];
+          finish(publicFallback(language,result&&reasons.indexOf(result.code)>=0?result.code:'INVALID_RESPONSE'));
+        }
+      }).withFailureHandler(function(){finish(currentSession()?publicFallback(language,'UNAVAILABLE'):{canceled:true,intent:'canceled',text:''});})
+        .ritoGeminiChat(token,{question:payload.question,language:language});
+    }catch(ignore){finish(publicFallback(language,'UNAVAILABLE'));}
+    token='';return handle;
+  }
+  function unavailable(language,kind){return {text:language==='ar'?'هذه الوظيفة غير متاحة حاليًا. استخدم واجهة النظام الأصلية.':'This function is currently unavailable. Use the original workspace interface.',intent:kind,action:'respond',provider:'local',animation:'idle'};}
+  // Presentation metadata only; the existing server remains authoritative for RPCs.
+  // Never copy the user object, token, page values or business records into a prompt.
+  function helpContext(context) {
+    var source=context&&typeof context==='object'?context:{},out={};
+    ['authenticated','screen','module','page','availableModules','availableTargets'].forEach(function(key){out[key]=source[key];});
+    out.helpActions=[];out.helpAdmin=false;
+    var user=global.SUITE_USER;
+    if(source.authenticated!==true||!user||user.enabled!==true)return out;
+    out.helpAdmin=user.admin===true;
+    if(typeof global.suiteCan_!=='function'||!global.RitoExpert||!Array.isArray(global.RitoExpert.helpActions))return out;
+    global.RitoExpert.helpActions.forEach(function(id){
+      var parts=id.split('.');
+      if(!Array.isArray(source.availableModules)||source.availableModules.indexOf(parts[0])<0)return;
+      try{if(global.suiteCan_(user,parts[0],parts[1],parts[2])===true)out.helpActions.push(id);}catch(ignore){}
+    });
+    return out;
+  }
+  function create(mode) {
+    mode=mode||'local';
+    if(mode!=='local'&&mode!=='hybrid'){
+      var error=new Error(global.RitoKnowledge.text.aiDisabled.en);error.code=mode==='ai'?'AI_DISABLED':'UNSUPPORTED_PROVIDER';throw error;
+    }
+    if(mode==='local')return {mode:'local',reply:function(text,context,state,language){return Promise.resolve(global.RitoLocalEngine.reply(text,context,state,language));}};
+    function request(text,context,state,language){
+      language=language==='en'?'en':'ar';state=state&&typeof state==='object'?state:{};
+      var settled=false,child=null,resolveRequest,local;
+      context=helpContext(context);
+      var promise=new Promise(function(resolve){resolveRequest=resolve;});
+      function finish(result){if(settled)return;settled=true;resolveRequest(result);}
+      var handle={promise:promise,action:'respond',get allowsNavigation(){return !!(child&&child.allowsNavigation);},get navigationContext(){return child&&child.navigationContext||'';},cancel:function(){if(child&&typeof child.cancel==='function')child.cancel();finish({canceled:true,intent:'canceled',text:''});}};
+      try{local=global.RitoLocalEngine.reply(text,context,state,language);}catch(ignore){finish(unavailable(language,'localError'));return handle;}
+      handle.action=local.action;
+      // The explicit print command must reserve its popup synchronously inside
+      // the original submit/click gesture. Authorization and data remain async.
+      if(local.action==='workspace'&&local.operation==='printAging'){
+        if(!global.RitoActions||typeof global.RitoActions.request!=='function'){finish(unavailable(language,'workspace'));return handle;}
+        try{child=global.RitoActions.request(local,context,state,language);child.promise.then(finish,function(){finish(unavailable(language,'workspace'));});}catch(ignore){finish(unavailable(language,'workspace'));}
+        return handle;
+      }
+      // Dispatch local, enumerated action kinds. Model output never enters this
+      // branch and cannot choose a route, function or read-only tool.
+      Promise.resolve().then(function(){
+        if(settled)return;
+        if(local.action==='workspace'){
+          if(!global.RitoActions||typeof global.RitoActions.request!=='function'){finish(unavailable(language,'workspace'));return;}
+          child=global.RitoActions.request(local,context,state,language);
+        }else if(local.action==='navigate'){
+          if(!global.RitoNavigator||typeof global.RitoNavigator.request!=='function'){finish(unavailable(language,'navigate'));return;}
+          child=global.RitoNavigator.request(local.routeKey,language);
+        }else if(local.action==='read'){
+          if(!global.RitoData||typeof global.RitoData.request!=='function'){finish(unavailable(language,'read'));return;}
+          child=global.RitoData.request(local.toolId,local.args,language);
+        }else{finish(local);return;}
+        if(!child||!child.promise||typeof child.promise.then!=='function'){finish(unavailable(language,local.action));return;}
+        child.promise.then(function(result){
+          if(settled)return;
+          if(result&&result.canceled){finish(result);return;}
+          if(local.action==='read'&&result&&typeof global.RitoLocalEngine.setPending==='function'){
+            if(result.clarification&&result.clarification.kind==='customer'){
+              global.RitoLocalEngine.setPending(state,{kind:'customerChoice',toolId:local.toolId,args:local.args,candidates:result.clarification.candidates},context);
+            }else if(result.pending&&result.pending.kind==='statement'){
+              global.RitoLocalEngine.setPending(state,{kind:'statementCoverage',toolId:'customer_statement',customerId:result.pending.customerId,from:result.pending.from,to:result.pending.to,openingSourceDate:result.pending.openingSourceDate},context);
+            }
+          }
+          finish(result&&typeof result.text==='string'?result:unavailable(language,local.action));
+        },function(){finish(unavailable(language,local.action));});
+      }).catch(function(){finish(unavailable(language,local.action));});
+      return handle;
+    }
+    return {mode:'hybrid',request:request,reply:function(text,context,state,language){return request(text,context,state,language).promise;}};
+  }
+  global.RitoProvider={create:create,availableModes:['local','hybrid'],requestPublicChat:requestPublicChat};
+})(window);
+</script>

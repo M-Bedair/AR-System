@@ -1,0 +1,451 @@
+<style id="ritoStyles">
+#ritoBuddy{position:fixed;inset:0;z-index:13050;pointer-events:none;font:13px/1.6 Tahoma,Arial,sans-serif;color:var(--text,#e8eff7);direction:rtl;isolation:isolate}
+#ritoBuddy[hidden],#ritoBuddy [hidden]{display:none!important}#ritoBuddy *{box-sizing:border-box;min-width:0}
+#ritoBuddy button,#ritoBuddy input{font:inherit}#ritoBuddy button{cursor:pointer;touch-action:manipulation}
+#ritoBuddy #ritoLauncher{position:absolute;display:grid;place-items:center;pointer-events:none;width:92px;height:110px;padding:4px;border:0;border-radius:0;background:transparent;color:#f2d191;box-shadow:none;user-select:none;touch-action:none;cursor:grab;overflow:visible;-webkit-tap-highlight-color:transparent}
+#ritoBuddy #ritoLauncher:hover,#ritoBuddy #ritoLauncher:active{background:transparent;border:0;box-shadow:none}
+#ritoBuddy #ritoLauncher[data-dragging=true]{cursor:grabbing}
+#ritoBuddy #ritoLauncher svg *{pointer-events:visiblePainted}
+#ritoBuddy .rito-body{display:block;width:84px;height:100px;pointer-events:none;user-select:none;overflow:visible}
+#ritoBuddy .rito-robot-slot{display:block;width:100%;height:100%;pointer-events:none}
+#ritoBuddy .rito-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#ritoBuddy #ritoSpeech{position:absolute;max-width:260px;width:260px;background:#f3faff;color:#123550;border:1px solid #b5dce9;border-radius:15px;padding:10px 13px;pointer-events:none;box-shadow:0 8px 24px #0002;margin:0;overflow-wrap:anywhere}
+#ritoBuddy #ritoChat{position:absolute;pointer-events:auto;width:400px;height:520px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);border:1px solid #b79150;border-radius:18px;background:var(--navy,#071b2c);color:var(--text,#e8eff7);box-shadow:0 16px 44px #0005;display:flex;flex-direction:column;overflow:hidden;min-height:0;min-width:0}
+#ritoBuddy .rito-header{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;flex:none;min-height:64px;border-bottom:1px solid #c79e4b44;background:linear-gradient(120deg,#18394f,#0a2133);color:#ecf3ff}
+#ritoBuddy #ritoChatRobot{width:44px;height:48px;flex:none;overflow:visible}
+#ritoBuddy .rito-heading{flex:1;min-width:0;font:bold 16px/1.25 Arial,Tahoma,sans-serif}
+#ritoBuddy .rito-header-actions{display:flex;align-items:center;gap:5px;flex:none}
+#ritoBuddy .rito-tool{width:32px;height:32px;flex:none;padding:0;border:1px solid #cba75a66;border-radius:9px;background:#142f45;color:#eed7a7;font-size:19px;line-height:1}
+#ritoBuddy .rito-tool:hover,#ritoBuddy .rito-tool[aria-expanded=true]{background:#25465c;border-color:#d9b66b}
+#ritoBuddy #ritoMenu{position:absolute;inset-inline-end:12px;top:calc(100% - 1px);width:210px;z-index:3;padding:5px;border:1px solid #b79150;border-radius:12px;background:#102b40;box-shadow:0 8px 24px #0005;display:flex;flex-direction:column;gap:3px;max-width:calc(100% - 24px)}
+#ritoBuddy .rito-menu-item{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:7px;background:transparent;color:#e8eff7;text-align:start;font-size:12px;line-height:1.5}
+#ritoBuddy .rito-menu-item:hover{background:#25465c}#ritoBuddy .rito-menu-symbol{width:24px;flex:none;text-align:center;color:#edd299;font-size:15px}
+#ritoBuddy #ritoMessages{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding:14px 12px;scroll-behavior:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a48548 #0b2438;display:flex;flex-direction:column;gap:10px}
+#ritoBuddy #ritoConversation{display:flex;flex-direction:column;gap:10px;flex:none;min-width:0}
+#ritoBuddy .rito-message{max-width:92%;padding:9px 12px;border-radius:13px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:13px/1.75 Tahoma,Arial,sans-serif;flex:none}
+#ritoBuddy .rito-message.user{align-self:flex-end;background:#204864;color:#eef5ff;border-bottom-left-radius:4px}
+#ritoBuddy .rito-message.assistant{align-self:flex-start;background:var(--navy-light,#102b41);border:1px solid #a88a4844;color:var(--text,#e8eff7);border-bottom-right-radius:4px}
+#ritoBuddy .rito-suggestions{flex:none;padding:0 12px 5px;border-top:1px solid #c79e4b22}
+#ritoBuddy #ritoQuickToggle{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:31px;padding:5px 0;border:0;background:transparent;color:#d8c28f;text-align:start;font-size:11px;line-height:1.5}
+#ritoBuddy #ritoQuickToggle:after{content:'+';font-size:16px;line-height:1}#ritoBuddy #ritoQuickToggle[aria-expanded=true]:after{content:'−'}
+#ritoBuddy #ritoQuickHelp{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible;min-width:0;padding-bottom:2px}
+#ritoBuddy .rito-quick-help{display:flex;align-items:center;justify-content:center;min-height:30px;width:100%;border:1px solid #847248;border-radius:9px;background:#112c40;color:#e1d2af;padding:5px 7px;font-size:10px;line-height:1.4;text-align:center;white-space:normal;overflow-wrap:anywhere}
+#ritoBuddy .rito-quick-help:hover{background:#1c3d52;border-color:#c1a468}
+#ritoBuddy #ritoForm{display:flex;gap:8px;padding:9px 12px;border-top:1px solid #c79e4b33;min-height:57px;flex:none;background:#0a2032}
+#ritoBuddy #ritoInput{min-width:0;width:100%;flex:1;border:1px solid #526b80;border-radius:10px;padding:7px 10px;background:var(--bg,#041524);color:var(--text,#edf3fc);outline-offset:2px;font-size:13px;line-height:1.5}
+#ritoBuddy #ritoSend{min-width:58px;border:1px solid #c29849;border-radius:10px;background:linear-gradient(135deg,#dcc084,#ba914f);color:#071829;padding:7px 10px;font-size:12px;line-height:1.5;flex:none}
+#ritoBuddy :focus-visible{outline:2px solid #45d2f2;outline-offset:2px}#ritoBuddy button:disabled{opacity:.5;cursor:wait}
+#ritoBuddy[dir=ltr]{direction:ltr}#ritoBuddy[dir=ltr] .rito-message.user{border-bottom-left-radius:13px;border-bottom-right-radius:4px}
+#ritoBuddy[dir=ltr] .rito-message.assistant{border-bottom-left-radius:4px;border-bottom-right-radius:13px}
+#ritoBuddy #ritoChat[data-compact=true] .rito-header{min-height:57px;padding:5px 9px;gap:7px}
+#ritoBuddy #ritoChat[data-compact=true] #ritoChatRobot{width:35px;height:44px}
+#ritoBuddy #ritoChat[data-compact=true] .rito-heading{font-size:14px}
+#ritoBuddy #ritoChat[data-compact=true] #ritoMessages{padding:9px;gap:7px}
+#ritoBuddy #ritoChat[data-compact=true] #ritoConversation{gap:7px}
+#ritoBuddy #ritoChat[data-compact=true] .rito-message{padding:7px 9px;font-size:12px;line-height:1.65}
+#ritoBuddy #ritoChat[data-compact=true] #ritoForm{padding:7px 9px;min-height:51px;gap:6px}
+#ritoBuddy #ritoChat[data-compact=true] .rito-suggestions{padding-inline:9px}
+#ritoBuddy #ritoChat[data-tight=true] .rito-header{padding-block:4px;gap:5px}
+#ritoBuddy #ritoChat[data-tight=true] #ritoChatRobot{width:28px;height:33px}
+#ritoBuddy #ritoChat[data-tight=true] .rito-menu-item{min-height:32px;padding-block:4px}
+@media(max-width:650px){#ritoBuddy #ritoInput{font-size:16px}}
+@media(max-width:350px){#ritoBuddy .rito-header{gap:6px;padding-inline:9px}#ritoBuddy .rito-header-actions{gap:4px}#ritoBuddy .rito-tool{width:29px;height:31px}#ritoBuddy .rito-heading{font-size:14px}#ritoBuddy #ritoChatRobot{width:35px;height:44px}#ritoBuddy #ritoInput{font-size:16px;padding-inline:7px}#ritoBuddy #ritoSend{min-width:48px;padding-inline:7px}}
+@media(max-width:280px){#ritoBuddy #ritoChatRobot{display:none}#ritoBuddy .rito-header{gap:5px}#ritoBuddy .rito-heading{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#ritoBuddy *,#ritoBuddy *:before,#ritoBuddy *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{#ritoBuddy{display:none!important}}
+</style>
+<div id="ritoBuddy" data-rito-owned="assistant" data-no-i18n dir="rtl" lang="ar" hidden>
+  <button type="button" id="ritoLauncher" aria-controls="ritoChat" aria-expanded="false" aria-label="Reto — افتح المساعدة" title="Reto — افتح المساعدة"><span class="rito-body"><span id="ritoRobotSlot" class="rito-robot-slot"></span></span><span id="ritoLauncherLabel" class="rito-sr-only">اسأل Reto</span></button>
+  <p id="ritoSpeech" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+  <section id="ritoChat" role="dialog" aria-modal="false" aria-labelledby="ritoChatTitle" hidden>
+    <header class="rito-header"><div id="ritoChatRobot"></div><div class="rito-heading"><span id="ritoChatTitle">Reto</span></div>
+      <div class="rito-header-actions"><button type="button" class="rito-tool" id="ritoMore" aria-label="خيارات المساعد" title="خيارات المساعد" aria-expanded="false" aria-controls="ritoMenu">⋯</button>
+        <button type="button" class="rito-tool" id="ritoMinimize" aria-label="تصغير المحادثة" title="تصغير المحادثة">−</button>
+        <button type="button" class="rito-tool" id="ritoClose" aria-label="إغلاق المحادثة" title="إغلاق المحادثة">×</button></div>
+      <div id="ritoMenu" role="group" aria-label="خيارات المساعد" hidden>
+        <button type="button" class="rito-menu-item" id="ritoLanguage"><span class="rito-menu-symbol" id="ritoLanguageCode">EN</span><span id="ritoLanguageLabel">تغيير لغة المساعدة</span></button>
+        <button type="button" class="rito-menu-item" id="ritoClear"><span class="rito-menu-symbol" aria-hidden="true">↺</span><span id="ritoClearLabel">مسح المحادثة</span></button>
+        <button type="button" class="rito-menu-item" id="ritoMuteComments" aria-pressed="false"><span class="rito-menu-symbol" aria-hidden="true">♬</span><span id="ritoMuteCommentsLabel">كتم تعليقات الخمول</span></button>
+        <button type="button" class="rito-menu-item" id="ritoHide"><span class="rito-menu-symbol" aria-hidden="true">⊘</span><span id="ritoHideLabel">إخفاء Reto خلال الجلسة</span></button>
+      </div>
+    </header>
+    <span id="ritoStatus" class="rito-sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+    <div id="ritoMessages" role="log" aria-live="polite" aria-relevant="additions" aria-label="المحادثة"><div id="ritoConversation"></div></div>
+    <div class="rito-suggestions"><button type="button" id="ritoQuickToggle" aria-controls="ritoQuickHelp" aria-expanded="true">مساعدة سريعة</button><div id="ritoQuickHelp" aria-label="مساعدة سريعة"></div></div>
+    <form id="ritoForm"><input id="ritoInput" autocomplete="off" maxlength="1000" aria-label="اكتب سؤالًا إلى Reto" placeholder="اكتب سؤالك…" dir="auto"><button type="submit" id="ritoSend">إرسال</button></form>
+  </section>
+</div>
+<script>
+(function () {
+  'use strict';
+  var root=document.getElementById('ritoBuddy'), B=window.RitoBridge, K=window.RitoKnowledge;
+  if(!root||!B||!K||!window.RitoProvider||!window.RitoRobot) return;
+  var cfg=window.RETAC_RITO_CONFIG||{}, enabled=cfg.enabled!==false;
+  var actor=root.querySelector('.rito-body'),slot=document.getElementById('ritoRobotSlot'),launcher=document.getElementById('ritoLauncher');
+  var chat=document.getElementById('ritoChat'),messages=document.getElementById('ritoMessages'),input=document.getElementById('ritoInput');
+  var status=document.getElementById('ritoStatus'),speech=document.getElementById('ritoSpeech'),quick=document.getElementById('ritoQuickHelp');
+  var menu=document.getElementById('ritoMenu'),more=document.getElementById('ritoMore'),quickToggle=document.getElementById('ritoQuickToggle');
+  var conversation=document.getElementById('ritoConversation'),suggestions=quick.parentElement;
+  var menuOpen=false,quickExpanded=true,quickExplicit=false,compactLayout=false,lastHostFocus=null;
+  var language=cfg.language==='en'?'en':'ar', provider=RitoProvider.create('hybrid'), engineState={}, history=[];
+  var timer=null,listeners=[],unsubscribe=null,robot=null,destroyed=false,muted=false,manualBusy=false;
+  var paused=document.hidden,screen='',signature='',wasAuth=false,wasBusy=false,composing=false,lastMotionActivity=-Infinity;
+  var idleController=window.RitoIdle?window.RitoIdle.create(cfg.idle):null,commentsMuted=false;
+  var idlePhrases={ar:['إيه يا عم، إنت مستني إيه؟ 😂','هو إحنا فاتحين السيستم نتفرج عليه؟','طب أساعدك في حاجة يا ريس؟','يا عم اشتغل بقى، الحسابات مش هتخلص نفسها! 😂','إيه الهدوء ده كله؟ هو الشغل خلص ولا إيه؟'],en:['Quiet day? Need a hand with the workspace? 😎','Ready when you are. What shall we work on?','Shall I help you find the next step?','Taking a breather? I am here when you need help.','Need a guide to one of the screens?']};
+  var chatOpen=false,chatMinimized=false,responding=false,requestGeneration=0;
+  var activeRequest=null,activeContext='',identity='';
+  var visible=false,action='idle',placement=null,dirty=true;
+  var lastTyping=-Infinity,bubbleUntil=0,robotUntil=0;
+  var motion=matchMedia('(prefers-reduced-motion: reduce)'), storageKey='retac:rito4:hidden',commentsKey='retac:rito:comments-muted';
+  var positionKey='retac:reto4:position',savedPosition=null,launcherPosition=null,drag=null,suppressPointerClick=false,suppressClickTimer=null,completedTouchClick=null;
+  var words={ar:{ask:'اسأل Reto',resume:'محادثة Reto',placeholder:'اكتب سؤالك…',send:'إرسال',ready:'',answering:'أراجع السؤال…',clear:'تم مسح المحادثة المؤقتة.',noRoom:'المساحة الحالية ضيقة. جرّب إخفاء لوحة المفاتيح أو تحريك الصفحة.',guideFailed:'العنصر غير متاح أو غير ظاهر حاليًا. افتح الصفحة المناسبة بنفسك ثم اسألني مجددًا.',quiet:'تمام يا ريس، كتمت تعليقات الخمول. أنا موجود لما تضغط عليّ. 😎',failed:'تعذّر تجهيز الرد. يمكنك إعادة السؤال.'},en:{ask:'Ask Reto',resume:'Reto chat',placeholder:'Ask a question…',send:'Send',ready:'',answering:'Checking your question…',clear:'Temporary conversation cleared.',noRoom:'This viewport is too small. Hide the keyboard or move the page.',guideFailed:'That control is unavailable or not visible. Open the relevant page yourself and ask again.',quiet:'Idle comments are muted. Click me whenever you need a hand. 😎',failed:'The reply could not be prepared. Please try again.'}};
+  try{muted=sessionStorage.getItem(storageKey)==='1';}catch(ignore){}
+  try{commentsMuted=sessionStorage.getItem(commentsKey)==='1';}catch(ignore){}
+  if(idleController)idleController.setMuted(commentsMuted,performance.now());
+  // Store only a normalized robot position; no question, session or work data.
+  try{var stored=JSON.parse(localStorage.getItem(positionKey)||'null');if(stored&&stored.v===1&&typeof stored.x==='number'&&isFinite(stored.x)&&typeof stored.y==='number'&&isFinite(stored.y)&&stored.x>=0&&stored.x<=1&&stored.y>=0&&stored.y<=1)savedPosition={x:stored.x,y:stored.y};}catch(ignore){}
+  function text(key){return words[language][key];}
+  function setStatus(key){status.textContent=text(key);dirty=true;}
+  function listen(target,name,fn,opts){target.addEventListener(name,fn,opts);listeners.push([target,name,fn,opts]);}
+  function shown(el){if(!el||el.hidden||el.closest('[hidden],.hidden')||!el.getClientRects().length)return false;var s=getComputedStyle(el);return s.visibility!=='hidden'&&s.display!=='none';}
+  function viewport(){var v=window.visualViewport;return {x:v?v.offsetLeft:0,y:v?v.offsetTop:0,w:Math.min(innerWidth,v?v.width:innerWidth),h:Math.min(innerHeight,v?v.height:innerHeight)};}
+  function obstacles(important){
+    var list=[],context=B.getContext(),host=document.getElementById(context.screen==='login'?'arWelcome':context.screen==='hub'?'suiteHub':'app')||document.body;
+    function add(doc,scope,ox,oy){
+      var selector='input,select,textarea,button,a,[role=button],[contenteditable]:not([contenteditable=false])';
+      if(important)selector+=',table,[role=alert],.alert,.toast,.error,.summary,.totals,.total,.card-total,[data-rito-important],[aria-busy=true],.loading,.loader,.spinner';
+      scope.querySelectorAll(selector).forEach(function(el){
+        if(doc===document&&root.contains(el))return;
+        if(!el.getClientRects().length||el.hidden||el.closest('[hidden],.hidden'))return;
+        var style=doc.defaultView.getComputedStyle(el);if(style.display==='none'||style.visibility==='hidden')return;
+        var r=el.getBoundingClientRect();if(r.width&&r.height)list.push({x:r.left+ox-4,y:r.top+oy-4,w:r.width+8,h:r.height+8,active:(el===doc.activeElement||el===lastHostFocus)&&el.matches('input,select,textarea,[contenteditable]:not([contenteditable=false])')});
+      });
+    }
+    // Include visible global toolbars as well as the selected module.
+    add(document,document.body,0,0);
+    host.querySelectorAll('iframe').forEach(function(f){if(!shown(f))return;var r=f.getBoundingClientRect();try{var d=f.contentDocument;if(!d||!d.body)throw Error('unavailable');add(d,d.body,r.left,r.top);}catch(ignore){list.push({x:r.left,y:r.top,w:r.width,h:r.height,active:true});}});
+    return list;
+  }
+  function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+  function safe(r,obs,avoid){var v=viewport();if(r.x<v.x+8||r.y<v.y+8||r.x+r.w>v.x+v.w-8||r.y+r.h>v.y+v.h-8)return false;return !obs.some(function(b){return overlap(r,b);})&&(!avoid||!overlap(r,avoid));}
+  function corners(w,h){var v=viewport(),left=v.x+8,right=v.x+v.w-w-8,top=v.y+8,bottom=v.y+v.h-h-8;return language==='ar'?[{x:left,y:bottom},{x:right,y:bottom},{x:left,y:top},{x:right,y:top}]:[{x:right,y:bottom},{x:left,y:bottom},{x:right,y:top},{x:left,y:top}];}
+  function find(w,h,obs,avoid,preferred){
+    var v=viewport(),c=(preferred||[]).concat(corners(w,h));
+    for(var y=v.y+8;y<=v.y+v.h-h-8;y+=18)for(var x=v.x+8;x<=v.x+v.w-w-8;x+=18)c.push({x:x,y:y});
+    for(var i=0;i<c.length;i++){var r={x:Math.round(c[i].x),y:Math.round(c[i].y),w:w,h:h};if(safe(r,obs,avoid))return r;}return null;
+  }
+  function launcherSize(){
+    var v=viewport(),scale=Math.min(1,v.w/430,v.h/400),w=Math.max(1,Math.round(84*scale)),h=Math.max(1,Math.round(100*scale));
+    return {actorW:w,actorH:h,w:w+8,h:h+10,padX:4,padY:5};
+  }
+  function actorRect(p){var s=launcherSize();return {x:p.x+s.padX,y:p.y+s.padY,w:s.actorW,h:s.actorH};}
+  function applyActorSize(){var s=launcherSize();actor.style.width=s.actorW+'px';actor.style.height=s.actorH+'px';return s;}
+  function launcherBounds(){
+    var v=viewport(),s=launcherSize(),mx=Math.min(8,Math.max(0,(v.w-s.w)/2)),my=Math.min(8,Math.max(0,(v.h-s.h)/2));
+    return {left:v.x+mx,top:v.y+my,right:Math.max(v.x+mx,v.x+v.w-s.w-mx),bottom:Math.max(v.y+my,v.y+v.h-s.h-my)};
+  }
+  function clampLauncher(point){var b=launcherBounds(),s=launcherSize();return {x:Math.max(b.left,Math.min(b.right,point.x)),y:Math.max(b.top,Math.min(b.bottom,point.y)),w:s.w,h:s.h};}
+  function rememberedLauncher(){
+    if(launcherPosition)return clampLauncher(launcherPosition);
+    if(savedPosition){var b=launcherBounds();return clampLauncher({x:b.left+savedPosition.x*(b.right-b.left),y:b.top+savedPosition.y*(b.bottom-b.top)});}
+    return null;
+  }
+  function saveLauncher(){
+    if(!launcherPosition)return;var b=launcherBounds();savedPosition={x:Math.max(0,Math.min(1,(launcherPosition.x-b.left)/Math.max(1,b.right-b.left))),y:Math.max(0,Math.min(1,(launcherPosition.y-b.top)/Math.max(1,b.bottom-b.top)))};
+    try{localStorage.setItem(positionKey,JSON.stringify({v:1,x:savedPosition.x,y:savedPosition.y}));}catch(ignore){}
+  }
+  function nearestLauncher(preferred,obs){
+    var size=launcherSize();if(!preferred)return find(size.w,size.h,obs);
+    var target=clampLauncher(preferred);if(safe(target,obs))return target;
+    var v=viewport(),c=corners(size.w,size.h);
+    for(var y=v.y+8;y<=v.y+v.h-size.h-8;y+=24)for(var x=v.x+8;x<=v.x+v.w-size.w-8;x+=24)c.push({x:x,y:y});
+    c.sort(function(a,b){return Math.pow(a.x-target.x,2)+Math.pow(a.y-target.y,2)-Math.pow(b.x-target.x,2)-Math.pow(b.y-target.y,2);});
+    for(var i=0;i<c.length;i++){var r={x:c[i].x,y:c[i].y,w:size.w,h:size.h};if(safe(r,obs))return r;}return null;
+  }
+  function adjacentChat(w,h){
+    var p=rememberedLauncher();if(!p)return [];
+    var v=viewport(),y=Math.max(v.y+8,Math.min(v.y+v.h-h-8,p.y+p.h-h)),left={x:p.x-w-12,y:y},right={x:p.x+p.w+12,y:y};
+    return language==='ar'?[left,right]:[right,left];
+  }
+  function leastOverlap(w,h,obs){
+    // Only an explicitly opened, nonmodal panel may cover passive content.
+    // An active native field or inaccessible child iframe remains a hard boundary.
+    var v=viewport(),c=corners(w,h),best=null,score=Infinity;
+    for(var y=v.y+8;y<=v.y+v.h-h-8;y+=24)c.push({x:v.x+8,y:y},{x:v.x+v.w-w-8,y:y});
+    c.forEach(function(pos){var r={x:Math.round(pos.x),y:Math.round(pos.y),w:w,h:h};if(!safe(r,obs.filter(function(b){return b.active;})))return;
+      var cost=0;obs.forEach(function(b){if(overlap(r,b))cost+=(Math.min(r.x+r.w,b.x+b.w)-Math.max(r.x,b.x))*(Math.min(r.y+r.h,b.y+b.h)-Math.max(r.y,b.y))+600;});
+      if(cost<score){score=cost;best=r;}
+    });return best;
+  }
+  function position(el,r){el.style.left=r.x+'px';el.style.top=r.y+'px';el.style.width=r.w+'px';el.style.height=r.h+'px';}
+  function clearSuppressedClick(){suppressPointerClick=false;completedTouchClick=null;if(suppressClickTimer!==null)clearTimeout(suppressClickTimer);suppressClickTimer=null;}
+  function suppressCompletedTouchClick(event){
+    var touch=completedTouchClick;if(!touch)return;
+    if(performance.now()>touch.until){completedTouchClick=null;return;}
+    // Opening chat moves the SVG out of the launcher. Suppress only the
+    // completed tap's compatibility click, including a possible host target;
+    // a new pointerdown clears this guard before any deliberate next action.
+    var pointerClick=event.detail>0||event.pointerType==='touch'||(event.sourceCapabilities&&event.sourceCapabilities.firesTouchEvents);
+    if(pointerClick&&Math.abs(event.clientX-touch.x)<=16&&Math.abs(event.clientY-touch.y)<=16){event.preventDefault();event.stopImmediatePropagation();clearSuppressedClick();}
+  }
+  function captureDrag(target){
+    if(!drag||!target||!target.isConnected)return false;
+    try{target.setPointerCapture(drag.id);drag.captureOwner=target;return target.hasPointerCapture(drag.id);}catch(ignore){return false;}
+  }
+  function finishDrag(canceled,noLayout){
+    if(!drag)return;var ended=drag;drag=null;launcher.removeAttribute('data-dragging');
+    if(canceled)launcherPosition=clampLauncher(ended.startPosition);
+    if(ended.moved||canceled){
+      suppressPointerClick=true;if(suppressClickTimer!==null)clearTimeout(suppressClickTimer);suppressClickTimer=setTimeout(clearSuppressedClick,1000);
+      var settled=nearestLauncher(launcherPosition,obstacles());if(settled)launcherPosition=settled;
+      if(!canceled)saveLauncher();
+    }
+    [ended.captureOwner,launcher,root].forEach(function(target){try{if(target&&target.hasPointerCapture(ended.id))target.releasePointerCapture(ended.id);}catch(ignore){}});
+    // Leave an ordinary click's painted SVG target attached until the browser
+    // dispatches click; reparenting it during pointerup cancels native clicks.
+    if(ended.moved||canceled){dirty=true;if(!noLayout&&!destroyed)paintLayout();}
+  }
+  function startDrag(event){
+    if(!enabled||muted||destroyed||chatOpen||event.isPrimary===false||event.button!==0||drag)return;
+    clearSuppressedClick();var rect=placement&&placement.launcher||launcher.getBoundingClientRect();
+    drag={id:event.pointerId,pointerType:event.pointerType,startX:event.clientX,startY:event.clientY,startPosition:{x:rect.x,y:rect.y},moved:false,captureOwner:null};
+    captureDrag(launcher);
+  }
+  function moveDrag(event){
+    if(!drag||event.pointerId!==drag.id)return;
+    if(!root.isConnected||root.hidden||document.hidden){finishDrag(true,true);return;}
+    var dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
+    // A release outside this document may omit pointerup. Do not leave a stale
+    // mouse/pen gesture attached to the next, unpressed pointer movement.
+    if(event.type==='pointermove'&&event.pointerType!=='touch'&&(event.buttons&1)===0){finishDrag(true);return;}
+    if(!drag.moved&&dx*dx+dy*dy<36)return;
+    // The launcher/SVG can move or be reparented while layout changes. Capture
+    // the actual drag on the stable overlay, preserving native launcher clicks
+    // for gestures that never cross the six-pixel drag threshold.
+    if(!drag.moved||!root.hasPointerCapture(drag.id))captureDrag(root);
+    drag.moved=true;suppressPointerClick=true;launcher.dataset.dragging='true';
+    launcherPosition=clampLauncher({x:drag.startPosition.x+dx,y:drag.startPosition.y+dy});
+    position(launcher,launcherPosition);if(placement){placement.launcher=launcherPosition;placement.actor=actorRect(launcherPosition);placement.corridor=launcherPosition;}
+    if(event.cancelable)event.preventDefault();
+  }
+  function closeMenu(focus){menuOpen=false;menu.hidden=true;more.setAttribute('aria-expanded','false');if(focus&&chatOpen)more.focus({preventScroll:true});}
+  function setQuick(expanded){quickExpanded=!!expanded;quick.hidden=!quickExpanded;quickToggle.setAttribute('aria-expanded',String(quickExpanded));}
+  function layoutSuggestions(height){
+    var compact=height<480;compactLayout=compact;chat.dataset.compact=String(compact);chat.dataset.tight=String(height<300);
+    var headerHeight=chat.querySelector('.rito-header').getBoundingClientRect().height,formHeight=document.getElementById('ritoForm').getBoundingClientRect().height,available=height-headerHeight-formHeight-34-64;
+    if(!quickExplicit)setQuick(!compact);
+    // A short viewport shares the existing messages scrollbar with expanded suggestions.
+    var chips=quick.querySelectorAll('button'),chipHeight=0;chips.forEach(function(b){chipHeight=Math.max(chipHeight,b.getBoundingClientRect().height||30);});
+    var gridHeight=Math.ceil(chips.length/2)*(chipHeight+6)+2;
+    var inline=quickExpanded&&available<gridHeight;chat.dataset.quickScroll=String(inline);
+    if(inline&&quick.parentElement!==messages){messages.insertBefore(quick,conversation);messages.scrollTop=0;}
+    else if(!inline&&quick.parentElement!==suggestions)suggestions.appendChild(quick);
+    quickToggle.disabled=false;quickToggle.title='';
+  }
+  function paintLayout(){
+    dirty=false;placement={launcher:null,chat:null,actor:null,bubble:null,fallback:false};
+    if(muted||!enabled||destroyed||significantModal()){finishDrag(true,true);root.hidden=true;return false;}
+    applyActorSize();var obs=obstacles(),v=viewport();root.hidden=false;
+    var maxW=v.w-16,maxH=v.h-16,sizes=[{w:Math.min(400,maxW),h:Math.min(520,maxH)},{w:Math.min(400,maxW),h:Math.min(440,maxH)},{w:Math.min(400,maxW),h:Math.min(360,maxH)},{w:Math.min(400,maxW),h:Math.min(320,maxH)},{w:Math.min(400,maxW),h:Math.min(280,maxH)},{w:Math.min(400,maxW),h:Math.min(224,maxH)}];
+    if(chatOpen){
+      var cr=null;if(maxW>=220&&maxH>=224){cr=find(sizes[0].w,sizes[0].h,obs,null,adjacentChat(sizes[0].w,sizes[0].h));
+        if(!cr){cr=leastOverlap(sizes[0].w,sizes[0].h,obs);placement.fallback=!!cr;}
+        if(!cr){for(var i=1;i<sizes.length;i++){cr=find(sizes[i].w,sizes[i].h,obs);if(cr)break;cr=leastOverlap(sizes[i].w,sizes[i].h,obs);if(cr){placement.fallback=true;break;}}}}
+      if(!cr){chat.hidden=true;chatOpen=false;chatMinimized=true;launcher.setAttribute('aria-expanded','false');closeMenu();setStatus('noRoom');}
+      else{position(chat,cr);chat.style.maxHeight=maxH+'px';chat.hidden=false;placement.chat=cr;speech.hidden=true;launcher.hidden=true;actor.hidden=false;visible=false;var chatRobot=document.getElementById('ritoChatRobot');if(slot.parentElement!==chatRobot)chatRobot.appendChild(slot);layoutSuggestions(cr.h);return true;}
+    }
+    if(slot.parentElement!==actor)actor.appendChild(slot);actor.hidden=false;chat.hidden=true;closeMenu();
+    // Keep the user's position stable; only viewport/host-control collisions
+    // constrain a drop. The articulated SVG may overflow its transparent slot.
+    var lr=drag&&drag.moved?clampLauncher(launcherPosition):nearestLauncher(rememberedLauncher(),obs);
+    launcher.hidden=!lr;if(lr){launcherPosition=lr;position(launcher,lr);placement.launcher=lr;placement.actor=actorRect(lr);placement.corridor=lr;}
+    paintSpeech(performance.now());
+    return !!lr;
+  }
+  function play(name){
+    if(!robot||destroyed||muted)return false;
+    var allowed=['idle','walk','stop','turn','blink','point','climb','fall','recover','sleep','celebrate','wait','help','error'];
+    if(name==='think')name='turn';if(allowed.indexOf(name)<0)name='help';
+    action=name;robot.play(name);robotUntil=performance.now()+((name==='fall')?2200:2200);dirty=true;return true;
+  }
+  function append(role,body){history.push({role:role,text:String(body)});if(history.length>40)history.shift();var p=document.createElement('p');p.className='rito-message '+role;p.dir='auto';p.textContent=String(body);conversation.appendChild(p);while(conversation.children.length>40)conversation.firstChild.remove();messages.scrollTop=messages.scrollHeight;return p;}
+  function clearResponseActions(){conversation.querySelectorAll('[data-rito-action],[data-rito-choice]').forEach(function(b){b.remove();});}
+  function responseActions(response,node){
+    if(response.retryAction==='printAging'){var b=document.createElement('button');b.type='button';b.className='rito-quick-help';b.dataset.ritoAction='printAging';b.textContent=language==='ar'?'فتح الطباعة':'Open print';b.addEventListener('click',function(){ask(language==='ar'?'اطبع أعمار الديون':'Print AR Aging');});node.appendChild(b);}
+    if(response.clarification&&response.clarification.kind==='customer'&&Array.isArray(response.clarification.candidates)){response.clarification.candidates.slice(0,10).forEach(function(c,i){var b=document.createElement('button');b.type='button';b.className='rito-quick-help';b.dataset.ritoChoice=String(i+1);b.textContent=(i+1)+'. '+String(c.name).slice(0,80)+(c.code?' ['+String(c.code).slice(0,100)+']':'');b.addEventListener('click',function(){ask(String(i+1));});node.appendChild(b);});}
+    messages.scrollTop=messages.scrollHeight;
+  }
+  function suiteToken(){return typeof window.SUITE_TOKEN==='string'?window.SUITE_TOKEN:'';}
+  function sessionIdentity(){return suiteToken();}
+  function contextKey(c){return [c.authenticated,c.screen,c.module,c.page,c.availableModules.join(',')].join('|');}
+  function ownsNavigation(request,currentKey){return !!(request&&(request.action==='navigate'||request.allowsNavigation||request.navigationContext&&request.navigationContext===currentKey));}
+  function cancelRequest(){
+    var pending=activeRequest;activeRequest=null;activeContext='';
+    if(pending){pending.cancel();requestGeneration++;responding=false;document.getElementById('ritoSend').disabled=false;setStatus('ready');}
+  }
+  function clearChat(){reset();cancelRequest();requestGeneration++;responding=false;history=[];engineState={};conversation.replaceChildren();input.value='';setStatus('clear');B.clearGuide();document.getElementById('ritoSend').disabled=false;}
+  function refreshLanguage(){
+    root.dir=language==='ar'?'rtl':'ltr';root.lang=language;var launcherLabel=text(chatMinimized?'resume':'ask');document.getElementById('ritoLauncherLabel').textContent=launcherLabel;launcher.title=launcherLabel;launcher.setAttribute('aria-label',launcherLabel);input.placeholder=text('placeholder');input.setAttribute('aria-label',text('placeholder'));document.getElementById('ritoSend').textContent=text('send');document.getElementById('ritoLanguageCode').textContent=language==='ar'?'EN':'AR';
+    refreshMuteLabel();
+    var labels={ritoMore:['خيارات المساعد','Assistant options'],ritoLanguage:['تغيير لغة المساعدة','Change assistant language'],ritoClear:['مسح المحادثة','Clear conversation'],ritoClose:['إغلاق المحادثة','Close chat'],ritoMinimize:['تصغير المحادثة','Minimize chat'],ritoHide:['إخفاء Reto خلال الجلسة','Hide Reto for this session']};
+    Object.keys(labels).forEach(function(id){var b=document.getElementById(id);b.title=labels[id][language==='ar'?0:1];b.setAttribute('aria-label',b.title);var label=document.getElementById(id+'Label');if(label)label.textContent=b.title;});
+    menu.setAttribute('aria-label',more.title);messages.setAttribute('aria-label',language==='ar'?'المحادثة':'Conversation');quickToggle.textContent=language==='ar'?'مساعدة سريعة':'Quick help';quick.setAttribute('aria-label',quickToggle.textContent);
+    quick.replaceChildren();var c=B.getContext();K.quickHelp.forEach(function(item){if(item.requires&&(!c.authenticated||c.availableModules.indexOf(item.requires)<0))return;var b=document.createElement('button');b.type='button';b.className='rito-quick-help';b.dataset.intent=item.id;b.textContent=item.label[language];b.addEventListener('click',function(){ask(item.question[language]);});quick.appendChild(b);});
+    setStatus(responding?'answering':'ready');dirty=true;
+  }
+  function openChat(){
+    if(!enabled||muted||destroyed||significantModal())return false;
+    reset();finishDrag(true,true);
+    closeMenu();chatOpen=true;chatMinimized=false;bubbleUntil=0;visible=false;launcher.setAttribute('aria-expanded','true');
+    refreshLanguage();play('help');dirty=true;paintLayout();
+    if(chatOpen){input.focus({preventScroll:true});return true;}return false;
+  }
+  function closeChat(){reset();closeMenu();cancelRequest();requestGeneration++;responding=false;document.getElementById('ritoSend').disabled=false;chatOpen=false;chatMinimized=false;engineState={};launcher.setAttribute('aria-expanded','false');B.clearGuide();actor.appendChild(slot);refreshLanguage();dirty=true;paintLayout();}
+  function minimizeChat(){reset();closeMenu();chatOpen=false;chatMinimized=true;launcher.setAttribute('aria-expanded','false');actor.appendChild(slot);refreshLanguage();dirty=true;paintLayout();}
+  function ask(raw){
+    if(!enabled||muted||destroyed)return Promise.resolve({text:'Reto disabled',intent:'disabled'});
+    reset();refresh();
+    if(!chatOpen)openChat();if(!chatOpen)return Promise.resolve({text:text('noRoom'),intent:'noRoom'});
+    if(responding)return Promise.resolve({text:text('answering'),intent:'waiting'});
+    var inspected=RitoLocalEngine.inspectInput(String(raw||''),language),value=String(raw||'');input.value='';
+    if(!value.trim())return Promise.resolve({text:'',intent:'empty'});
+    cancelRequest();clearResponseActions();append('user',inspected.text);responding=true;setStatus('answering');document.getElementById('ritoSend').disabled=true;play('wait');
+    var generation=requestGeneration,context=B.getContext(),requestContext=contextKey(context),requestIdentity=sessionIdentity();
+    var request=provider.request(value,context,engineState,language);value='';activeRequest=request;activeContext=requestContext;
+    return request.promise.then(function(response){
+      if(destroyed||generation!==requestGeneration||request!==activeRequest)return {text:'',intent:'canceled'};
+      activeRequest=null;activeContext='';responding=false;document.getElementById('ritoSend').disabled=false;setStatus('ready');
+      // Only trusted navigation may change its own page while the request is
+      // pending. Other replies expire on page changes, logout or token changes.
+      if(!response||response.canceled||sessionIdentity()!==requestIdentity||
+        (!ownsNavigation(request,contextKey(B.getContext()))&&contextKey(B.getContext())!==requestContext)){
+        engineState={};return {text:'',intent:'canceled'};
+      }
+      if(request.navigationContext===contextKey(B.getContext())){var settledContext=B.getContext();signature=contextKey(settledContext);screen=settledContext.screen;wasAuth=settledContext.authenticated;}
+      var responseNode=append('assistant',response.text);responseActions(response,responseNode);play(response.animation||'help');
+      if(response.guideKey){var guided=B.guide(response.guideKey);if(guided&&guided.ok){play('point');}else{append('assistant',text('guideFailed'));engineState={};}}
+      if(request.action==='navigate'&&response.navigationSucceeded===true){minimizeChat();play('point');}
+      if(response.quiet){muteComments(true);setStatus('quiet');}
+      return response;
+    }).catch(function(){if(destroyed||generation!==requestGeneration||request!==activeRequest)return {text:'',intent:'canceled'};activeRequest=null;activeContext='';responding=false;document.getElementById('ritoSend').disabled=false;append('assistant',text('failed'));setStatus('ready');play('error');return {text:text('failed'),intent:'error'};});
+  }
+  function hideSpeech(){visible=false;bubbleUntil=0;speech.hidden=true;speech.textContent='';if(placement)placement.bubble=null;}
+  function reset(){if(idleController)idleController.activity(performance.now());hideSpeech();dirty=true;}
+  function activity(e){
+    var now=performance.now();
+    if((e.type==='pointermove'||e.type==='touchmove')&&now-lastMotionActivity<250)return;
+    if(e.type==='pointermove'||e.type==='touchmove')lastMotionActivity=now;
+    if(e.type==='focusin'&&!root.contains(e.target)&&editable(e.target))lastHostFocus=e.target;
+    if(e.type==='compositionstart')composing=true;if(e.type==='compositionend')composing=false;
+    if(e.type==='input'||e.type==='compositionstart'||e.type==='keydown')lastTyping=now;
+    reset();
+  }
+  function editable(el){return !!(el&&el.matches&&el.matches('input,select,textarea,[contenteditable]:not([contenteditable=false])'));}
+  function refreshMuteLabel(){
+    var button=document.getElementById('ritoMuteComments'),label=language==='ar'?(commentsMuted?'تشغيل تعليقات الخمول':'كتم تعليقات الخمول'):(commentsMuted?'Enable idle comments':'Mute idle comments');
+    button.setAttribute('aria-pressed',String(commentsMuted));button.setAttribute('aria-label',label);button.title=label;document.getElementById('ritoMuteCommentsLabel').textContent=label;
+  }
+  function muteComments(value){commentsMuted=!!value;if(idleController)idleController.setMuted(commentsMuted,performance.now());try{sessionStorage.setItem(commentsKey,commentsMuted?'1':'0');}catch(ignore){}reset();refreshMuteLabel();return commentsMuted;}
+  function hideForSession(){finishDrag(true,true);closeMenu();muted=true;requestGeneration++;clearChat();chatOpen=false;chatMinimized=false;reset();root.hidden=true;try{sessionStorage.setItem(storageKey,'1');}catch(ignore){}}
+  function restore(){muted=false;try{sessionStorage.removeItem(storageKey);}catch(ignore){}reset();dirty=true;refresh();}
+  function loadingVisible(){return Array.from(document.querySelectorAll('[aria-busy=true],[data-loading=true],.loading,.loader,.spinner,.loading-overlay')).some(function(el){return !root.contains(el)&&shown(el);});}
+  function idleBlocked(c,busy){return !c.authenticated||!enabled||muted||commentsMuted||document.hidden||(typeof document.hasFocus==='function'&&!document.hasFocus())||chatOpen||responding||busy||window.SUITE_AR_LOADING===true||Number(window.RETAC_RITO_ADMIN_PENDING)>0||loadingVisible()||composing||editable(document.activeElement)||!!drag||performance.now()-lastTyping<1500;}
+  function paintSpeech(now){
+    if(!visible||now>=bubbleUntil||!placement||!placement.launcher){hideSpeech();return false;}
+    var p=placement.launcher,v=viewport(),width=Math.min(260,v.w-16);speech.style.width=width+'px';speech.style.height='auto';speech.style.visibility='hidden';speech.hidden=false;
+    var height=speech.getBoundingClientRect().height;
+    var candidates=[{x:p.x,y:p.y-height-12},{x:p.x+p.w-width,y:p.y-height-12},{x:p.x+p.w+12,y:p.y},{x:p.x-width-12,y:p.y},{x:p.x,y:p.y+p.h+12}],obs=obstacles(true),found=null;
+    for(var i=0;i<candidates.length;i++){var r={x:candidates[i].x,y:candidates[i].y,w:width,h:height};if(safe(r,obs,p)){found=r;break;}}
+    if(!found){speech.style.visibility='';hideSpeech();return false;}
+    position(speech,found);speech.style.visibility='';speech.hidden=false;placement.bubble=found;return true;
+  }
+  function offerIdle(now){
+    if(!placement||!placement.launcher)return false;
+    var phrases=idlePhrases[language];
+    // Retain the original chooser quips only where they describe the real screen.
+    if(language==='ar'&&B.getContext().screen==='hub')phrases=phrases.concat(['يا باشا اختار السيستم اللي هنشتغل عليه، مش هيفتح لوحده! 😂','الأنظمة المتاحة لحسابك قدامك. نبدأ بمين؟','طب جرب تقول افتح يا سمسم، يمكن يفتح! 🪄','لو محتار، اسألني عن الصفحة أو مكان الأدوات.','أنا بدأت أشك إن حضرتك فاتح السيستم تتفرج عليه! 😂','خد راحتك يا باشا، مفيش استعجال! 😴']);
+    // Include any approved legacy lines if supplied by the static knowledge file.
+    var extra=K.idleComments&&K.idleComments[language];if(Array.isArray(extra))extra.slice(0,20).forEach(function(p){if(typeof p==='string'&&p.trim()&&p.length<240&&phrases.indexOf(p)<0)phrases=phrases.concat([p]);});
+    var index=idleController.nextPhrase(phrases.length);speech.textContent=phrases[index];visible=true;bubbleUntil=now+idleController.config.visibleMs;
+    if(!paintSpeech(now)){idleController.activity(now);return false;}
+    if(!idleController.offered(now)){hideSpeech();return false;}
+    play('help');return true;
+  }
+  function significantModal(){var list=document.querySelectorAll('dialog[open],[role=dialog][aria-modal=true],#suiteUsers:not([hidden]),#suitePasswordDialog:not([hidden])');return Array.from(list).some(function(el){return !root.contains(el)&&shown(el);});}
+  function tick(){
+    if(destroyed)return;var now=performance.now(),c=B.getContext(),key=contextKey(c),currentIdentity=sessionIdentity();
+    if(identity!==currentIdentity){if(identity){clearChat();}else cancelRequest();identity=currentIdentity;reset();}
+    if(activeRequest&&!ownsNavigation(activeRequest,key)&&activeContext!==key)cancelRequest();
+    if(signature!==key){if(wasAuth&&!c.authenticated){clearChat();chatOpen=false;chatMinimized=false;}else if(!ownsNavigation(activeRequest,key)){engineState={};clearResponseActions();}signature=key;screen=c.screen;wasAuth=c.authenticated;reset();refreshLanguage();}
+    var busy=B.getBusy()||manualBusy||significantModal();
+    if(busy!==wasBusy){reset();wasBusy=busy;}
+    paused=document.hidden;
+    var blocked=idleBlocked(c,busy);
+    if(blocked)hideSpeech();
+    if(idleController&&idleController.shouldOffer(now,blocked)){
+      if(dirty)paintLayout();
+      if(!offerIdle(now))idleController.activity(now);
+    }
+    if(visible&&now>=bubbleUntil)hideSpeech();
+    if(robotUntil&&now>robotUntil&&action!=='sleep'){robotUntil=0;action='idle';if(robot)robot.play('idle');}
+    if(dirty)paintLayout();timer=setTimeout(tick,250);
+  }
+  function refresh(){if(destroyed)return;if(timer!==null)clearTimeout(timer);timer=null;dirty=true;tick();}
+  function destroy(){if(destroyed)return;finishDrag(true,true);clearSuppressedClick();cancelRequest();destroyed=true;requestGeneration++;if(timer!==null)clearTimeout(timer);listeners.forEach(function(l){l[0].removeEventListener(l[1],l[2],l[3]);});listeners=[];if(unsubscribe)unsubscribe();if(robot)robot.destroy();B.dispose();history=[];engineState={};lastHostFocus=null;menuOpen=false;conversation.replaceChildren();input.value='';speech.textContent='';root.remove();var s=document.getElementById('ritoStyles');if(s)s.remove();}
+  window.RETAC_RITO={version:'4.3.0',openChat:openChat,closeChat:closeChat,minimizeChat:minimizeChat,clearChat:clearChat,ask:ask,play:play,hideForSession:hideForSession,restore:restore,muteComments:muteComments,setBusy:function(v){manualBusy=!!v;reset();refresh();},destroy:destroy,refresh:refresh,getState:function(){return {version:'4.3.0',screen:screen,stage:idleController?idleController.getState(performance.now()).offeredCount:0,idleMs:idleController?Math.round(idleController.getState(performance.now()).idleMs):0,idle:idleController?idleController.getState(performance.now()):null,commentsMuted:commentsMuted,actorSize:launcherSize(),visible:visible&&!speech.hidden,muted:muted,action:action,busy:wasBusy,paused:paused,chatOpen:chatOpen&&!chat.hidden,chatMinimized:chatMinimized,menuOpen:menuOpen,quickExpanded:quickExpanded,compactLayout:compactLayout,historyLength:history.length,provider:provider.mode,placement:placement,destroyed:destroyed,responding:responding,reducedMotion:motion.matches};}};
+  if(!enabled){root.hidden=true;return;}
+  robot=RitoRobot.mount(slot);
+  listen(launcher,'pointerdown',startDrag);
+  // Document capture is a fallback if the browser temporarily drops capture
+  // during DOM updates. These fixed listeners also see release/cancel outside
+  // the robot; movement never depends on hitting its small animated SVG.
+  listen(document,'pointermove',moveDrag,{capture:true,passive:false});
+  listen(document,'pointerup',function(event){
+    if(!drag||event.pointerId!==drag.id)return;
+    moveDrag(event);
+    if(!drag)return;
+    var touchTap=!drag.moved&&(event.pointerType==='touch'||drag.pointerType==='touch');finishDrag(false);
+    // Some touch browsers omit click after a completed drag. Activate a later
+    // unmoved touch gesture on pointerup, keeping mouse/keyboard native clicks.
+    if(touchTap){if(event.cancelable)event.preventDefault();suppressPointerClick=true;completedTouchClick={x:event.clientX,y:event.clientY,until:performance.now()+1000};if(suppressClickTimer!==null)clearTimeout(suppressClickTimer);suppressClickTimer=setTimeout(clearSuppressedClick,1000);openChat();}
+  },{capture:true,passive:false});
+  listen(document,'pointercancel',function(event){if(drag&&event.pointerId===drag.id)finishDrag(true);},{capture:true});
+  listen(document,'lostpointercapture',function(event){
+    if(!drag||event.pointerId!==drag.id||event.target!==drag.captureOwner)return;
+    if(!root.isConnected||root.hidden||document.hidden){finishDrag(true,true);return;}
+    // lostpointercapture is a browser lifecycle event, not a user release.
+    // Recapture on the stable overlay and retain the original drag offset.
+    captureDrag(root);
+  },{capture:true});
+  listen(launcher,'dragstart',function(event){event.preventDefault();});
+  listen(launcher,'click',function(event){if(suppressPointerClick&&event.detail!==0){event.preventDefault();event.stopPropagation();clearSuppressedClick();return;}openChat();});
+  listen(document,'pointerdown',function(){completedTouchClick=null;},{capture:true,passive:true});
+  listen(document,'click',suppressCompletedTouchClick,{capture:true});
+  listen(document.getElementById('ritoClose'),'click',closeChat);listen(document.getElementById('ritoMinimize'),'click',minimizeChat);listen(document.getElementById('ritoClear'),'click',function(){closeMenu();clearChat();if(chatOpen)input.focus({preventScroll:true});});listen(document.getElementById('ritoHide'),'click',hideForSession);listen(document.getElementById('ritoMuteComments'),'click',function(){muteComments(!commentsMuted);closeMenu();});
+  listen(more,'click',function(){menuOpen=!menuOpen;menu.hidden=!menuOpen;more.setAttribute('aria-expanded',String(menuOpen));});
+  listen(document,'pointerdown',function(e){if(menuOpen&&!menu.contains(e.target)&&!more.contains(e.target))closeMenu();},{capture:true,passive:true});
+  listen(quickToggle,'click',function(){quickExplicit=true;setQuick(!quickExpanded);dirty=true;paintLayout();});
+  listen(document.getElementById('ritoLanguage'),'click',function(){closeMenu();cancelRequest();language=language==='ar'?'en':'ar';engineState={};refreshLanguage();paintLayout();if(chatOpen)input.focus({preventScroll:true});});
+  listen(document.getElementById('ritoForm'),'submit',function(e){e.preventDefault();ask(input.value);});
+  listen(root,'keydown',function(e){if(e.key==='Escape'&&chatOpen){e.preventDefault();if(menuOpen)closeMenu(true);else{closeChat();if(!launcher.hidden)launcher.focus();}}});
+  ['pointerdown','pointermove','touchmove','keydown','input','change','compositionstart','compositionend','focusin','focusout','wheel'].forEach(function(name){listen(document,name,activity,{capture:true,passive:true});});
+  listen(window,'scroll',function(){reset();dirty=true;},{passive:true,capture:true});
+  listen(window,'resize',function(){dirty=true;refresh();},{passive:true});
+  if(window.visualViewport){listen(visualViewport,'resize',function(){dirty=true;refresh();},{passive:true});listen(visualViewport,'scroll',function(){dirty=true;refresh();},{passive:true});}
+  listen(document,'visibilitychange',function(){if(document.hidden)finishDrag(true,true);paused=document.hidden;composing=false;reset();refresh();});
+  listen(window,'blur',function(){finishDrag(true);composing=false;reset();},{passive:true});
+  listen(window,'focus',function(){reset();refresh();},{passive:true});
+  listen(window,'pageshow',function(){reset();refresh();},{passive:true});
+  listen(window,'pagehide',function(e){reset();if(!e.persisted)destroy();});
+  unsubscribe=B.subscribe(function(event){
+    if(!event)return;var name=event.name;
+    if(name==='page:changed'||name==='module:selected'){
+      if(signature!==contextKey(B.getContext())&&!ownsNavigation(activeRequest,contextKey(B.getContext()))){cancelRequest();engineState={};clearResponseActions();}
+      reset();dirty=true;
+    }
+    if(name==='ui:activity'){lastTyping=performance.now();reset();}
+    if(name==='operation:started'||name==='operation:succeeded'||name==='operation:failed'){reset();dirty=true;}
+  });
+  refreshLanguage();refresh();
+})();
+</script>

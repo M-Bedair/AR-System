@@ -1,0 +1,324 @@
+<style>
+.suite-page{width:100%;min-width:0}.suite-module-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;color:var(--text,#d8b45a)}
+.suite-module-bar button{padding:8px 14px;border-radius:8px;border:1px solid #b59550;background:#142b43;color:#f2d99c;cursor:pointer}
+.suite-frame{width:100%;height:calc(100vh - 185px);min-height:640px;border:1px solid #b5955033;border-radius:14px;background:#f4f6f9;display:block}
+.suite-status{padding:8px;color:#d8b45a}.suite-status:empty{display:none}
+@media(max-width:700px){.suite-frame{min-height:750px}}
+@media print{.suite-page:not(.hidden){display:block!important}.suite-frame{height:auto;min-height:0}}
+</style>
+<script>
+var SUITE_LOADED={},SUITE_FRAME_GENERATION={};
+function suiteOpen(module){
+ if(SUITE_LOADED[module]||!suiteAllowed(module))return;
+ var frame=document.getElementById(module+'Frame'),status=document.getElementById(module+'Status');if(!frame||!status)return;
+ var requestToken=SUITE_TOKEN,generation=SUITE_FRAME_GENERATION[module]=(Number(SUITE_FRAME_GENERATION[module])||0)+1;
+ function current(){return requestToken===SUITE_TOKEN&&suiteAllowed(module)&&frame===document.getElementById(module+'Frame')&&generation===SUITE_FRAME_GENERATION[module];}
+ var ritoRequest=null;try{if(window.RitoBridge)ritoRequest=window.RitoBridge.beginOperation(module,'suiteGetModuleHtml');}catch(ritoIgnore){}
+ function settle(outcome){try{if(requestToken===SUITE_TOKEN&&window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,outcome);}catch(ritoIgnore){}}
+ status.textContent='جاري تحميل الوحدة…';SUITE_LOADED[module]='loading';
+ google.script.run.withSuccessHandler(function(html){
+  if(!current()){settle('uncertain');return;}
+  if(typeof html!=='string'||!html.trim()){settle('failed');delete SUITE_LOADED[module];status.textContent='تعذر تحميل واجهة الوحدة وصلاحياتها. أعد التحميل.';return;}
+  settle('succeeded');frame.srcdoc=html;SUITE_LOADED[module]=true;status.textContent='';
+ }).withFailureHandler(function(e){if(!current()){settle('uncertain');return;}settle('failed');delete SUITE_LOADED[module];status.textContent=(e&&e.message||String(e))+' — اضغط إعادة تحميل.';}).suiteGetModuleHtml(module,requestToken);
+}
+function suiteReload(module){delete SUITE_LOADED[module];suiteOpen(module);}
+window.addEventListener('message',function(e){var d=e.data;
+ if(!d||d.type!=='retac-suite-rpc'||!suiteAllowed(d.module)||typeof d.id!=='string'||typeof d.method!=='string'||!Array.isArray(d.args))return;
+ var frame=document.getElementById(d.module+'Frame');if(!frame||e.source!==frame.contentWindow)return;
+ var requestToken=SUITE_TOKEN,requestWindow=e.source,generation=SUITE_FRAME_GENERATION[d.module],ritoRequest=null;
+ function current(){return requestToken===SUITE_TOKEN&&suiteAllowed(d.module)&&frame===document.getElementById(d.module+'Frame')&&requestWindow===frame.contentWindow&&generation===SUITE_FRAME_GENERATION[d.module];}
+ try{if(window.RitoBridge)ritoRequest=window.RitoBridge.beginOperation(d.module,d.method);}catch(ritoIgnore){}
+ function reply(payload,outcome){
+  var valid=current();try{if(requestToken===SUITE_TOKEN&&window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,valid?outcome:'uncertain');}catch(ritoIgnore){}
+  if(valid)requestWindow.postMessage(Object.assign({type:'retac-suite-result',id:d.id},payload),'*');
+ }
+ google.script.run.withSuccessHandler(function(result){reply({result:result},result&&(result.ok===false||result.success===false)?'failed':'succeeded');}).withFailureHandler(function(err){reply({error:err&&err.message||String(err)},'failed');}).suiteRpc(d.module,d.method,d.args,requestToken);
+});
+var suiteOriginalShowPage=showPage;
+showPage=function(page,button){suiteOriginalShowPage(page,button);if(['custody','contracts','stock'].indexOf(page)>=0){document.getElementById('pageTitle').textContent={custody:'السلف والعهد',contracts:'العقود',stock:'المخازن والصلاحيات'}[page];suiteOpen(page);}};
+</script>
+<style>
+#suiteLoginForm label{display:block;color:#b6c8da;font-size:13px;margin:15px 0}#suiteLoginForm input{display:block;width:100%;padding:13px;margin-top:7px;border-radius:9px;border:1px solid #52677d;background:#0a2136;color:white;direction:ltr}
+#arWelcome{overflow:auto}#arWelcome .aw-card h1{visibility:visible}
+.suite-overlay{position:fixed;inset:0;z-index:11500;background:radial-gradient(ellipse at center,#153953,#071a2b 75%);color:#eef3fa;display:flex;align-items:center;justify-content:center;padding:26px;overflow:auto;font-family:Tahoma,Arial;direction:rtl}.suite-overlay[hidden]{display:none!important}.suite-hub{width:min(900px,100%);text-align:center}.suite-hub h1{font-size:34px;margin-bottom:10px}.suite-hub p{color:#a9bfce}.suite-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin:30px 0}.suite-card{min-height:165px;border:1px solid #cba75766;border-radius:20px;background:#ffffff06;color:white;cursor:pointer;padding:25px;transition:.2s}.suite-card:hover{background:#d7ae5822;transform:translateY(-3px)}.suite-card b{display:block;font-size:24px;color:#e1b95f;margin:15px 0}.suite-card span{font-size:33px}.suite-controls button,.suite-overlay button.suite-small{background:#132e46;color:#e8c474;border:1px solid #a88b48;border-radius:9px;padding:10px 17px;margin:5px;cursor:pointer}
+.suite-controls{display:flex;gap:5px;padding:8px;flex-wrap:wrap}.suite-page{margin:0!important;padding:0 18px 18px!important;min-height:0!important}.suite-frame{height:calc(100vh - 130px);min-height:400px}.main:has(.suite-page:not(.hidden)) .page-heading-mobile{display:none}.suite-user-panel{width:min(800px,100%);background:#102a40;padding:25px;border-radius:18px;text-align:right}.suite-user-form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.suite-user-form label{color:#bbcede}.suite-user-form input:not([type=checkbox]),.suite-user-form select{width:100%;padding:10px;background:#061b2c;color:white;border:1px solid #60717e;border-radius:8px;margin-top:5px}.suite-perms{grid-column:1/-1;display:flex;gap:20px;flex-wrap:wrap}.suite-user-panel table{width:100%;margin:18px 0;border-collapse:collapse}.suite-user-panel td,.suite-user-panel th{padding:10px;border-bottom:1px solid #ffffff22}.suite-error{color:#ffb0a7;min-height:24px}@media(max-width:600px){.suite-cards,.suite-user-form{grid-template-columns:1fr}.suite-overlay{align-items:flex-start}.suite-hub h1{font-size:25px}}
+</style>
+<style>
+#suiteHub{padding:24px;align-items:center;background-color:#05192b;box-sizing:border-box}
+#suiteHub .suite-hub{width:min(1066px,100%);margin:auto;text-align:center}
+.suite-brand{color:#f3c678;direction:ltr}.suite-brand>div{font:46px Georgia,serif;line-height:1;letter-spacing:1px}.suite-brand svg{width:148px;height:20px;display:block;margin:auto;fill:none;stroke:#efc16d;stroke-width:2}.suite-brand small{font-size:12px;letter-spacing:3px}.suite-brand p{font-size:14px;letter-spacing:6px;color:#b7c6d4;margin:12px 0 20px}
+#suiteHub .suite-welcome{display:flex;align-items:center;justify-content:center;gap:20px;font-size:clamp(27px,3vw,46px);margin:0;line-height:1.35;flex-wrap:wrap}.suite-welcome>span{color:#f5c779}.suite-welcome>i{width:2px;height:40px;background:#e4ad50}.suite-welcome>b{font-family:Arial,Tahoma;overflow-wrap:anywhere;color:#f4f7fb}
+#suiteHub .suite-subtitle{font-size:23px;color:#b8c8d7;margin:12px 0 27px}
+#suiteHub .suite-cards{gap:22px 28px;margin:0 0 35px}
+#suiteHub .suite-card{position:relative;min-height:184px;border:1.5px solid #e5ad51;border-radius:22px;background:linear-gradient(120deg,rgba(28,66,95,.72),rgba(0,24,45,.9));box-shadow:inset 0 1px 2px #ffe5a055,0 9px 24px #0003;backdrop-filter:blur(5px);padding:26px 60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,Tahoma}
+#suiteHub .suite-card:hover{transform:translateY(-3px);border-color:#ffda94;background:linear-gradient(120deg,rgba(35,81,112,.9),rgba(0,27,49,.95));box-shadow:0 8px 28px #d5a54b22}
+.suite-card:focus-visible,.suite-small:focus-visible{outline:3px solid #fff;outline-offset:5px}
+#suiteHub .suite-card b{font-size:30px;margin:9px 0;color:#f6c575;line-height:1.2}.suite-card small{color:#e5edf6;font-size:16px;letter-spacing:.8px}
+.suite-icon{width:49px;height:49px;fill:none;stroke:#f5c371;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.suite-arrow{position:absolute;right:44px;top:calc(50% - 18px);width:35px;height:35px;display:grid;place-items:center;border:1px solid #e7b15c;border-radius:50%;color:#f8c875;font:30px Georgia}
+#suiteHub .suite-actions{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}#suiteHub button.suite-small{background:#061d30d9;border-color:#d3a451;min-height:58px;font:16px Tahoma;margin:0;padding:10px 22px;border-radius:11px;display:flex;align-items:center;gap:12px;color:#edbd66}#suiteHub button.suite-small[hidden]{display:none}#suiteHub button.suite-small span{font-size:28px}
+@media(max-width:650px){#suiteHub{padding:24px 18px;align-items:flex-start}#suiteHub .suite-cards{grid-template-columns:1fr;gap:15px;margin-bottom:24px}#suiteHub .suite-card{min-height:145px;padding:20px 48px}.suite-brand>div{font-size:36px}.suite-brand p{font-size:11px;letter-spacing:3px}.suite-welcome>i{height:28px}#suiteHub .suite-subtitle{font-size:17px}.suite-arrow{right:20px}#suiteHub .suite-card b{font-size:25px}#suiteHub .suite-actions{gap:12px}#suiteHub button.suite-small{font-size:13px;padding:9px 14px}}
+@media(prefers-reduced-motion:reduce){#suiteHub .suite-card{transition:none}}
+</style>
+<section id="suiteHub" class="suite-overlay" hidden><div class="suite-hub">
+<header class="suite-brand"><img class="suite-resort-logo" src="https://drive.google.com/thumbnail?id=1_N56wn06cahMh7vlnDBsxnrZj7hsTtzu&sz=w1000" alt="RETAC El Arish Resort"><p>FINANCE WORKSPACE</p></header>
+<h1 class="suite-welcome"><span>أهلاً</span><i></i><b id="suiteGreeting" dir="auto"></b></h1><p class="suite-subtitle">اختر النظام الذي ستعمل عليه</p>
+<div id="suiteCards" class="suite-cards"></div><footer class="suite-actions"><button class="suite-small" type="button" onclick="suitePasswordUI()">تغيير كلمة المرور</button><button class="suite-small" id="suiteManageHub" onclick="suiteUsersUI()"><span>⚙</span> إدارة المستخدمين</button><button class="suite-small" onclick="suiteLogoutUI()"><span>⇥</span> تسجيل الخروج</button></footer>
+</div></section>
+<section id="suiteUsers" class="suite-overlay" hidden><div class="suite-user-panel"><h2>إدارة المستخدمين والصلاحيات</h2><div id="suiteUsersTable"></div><form id="suiteUserForm" onsubmit="event.preventDefault();suiteSaveUserUI()"><div class="suite-user-form"><label>اسم المستخدم<input id="suUsername" required autocomplete="off"></label><label>الاسم الظاهر<input id="suName" required></label><label>كلمة المرور الجديدة<input id="suPassword" type="password" minlength="6" autocomplete="new-password" placeholder="اتركها فارغة للاحتفاظ بالحالية"></label><div><label><input id="suAdmin" type="checkbox"> أدمن — يدخل جميع السيستمات</label><br><label><input id="suEnabled" type="checkbox" checked> الحساب فعّال</label></div><div class="suite-perms"><label><input type="checkbox" name="suModule" value="ar"> AR Aging</label><label><input type="checkbox" name="suModule" value="custody"> السلف والعهد</label><label><input type="checkbox" name="suModule" value="contracts"> العقود</label><label><input type="checkbox" name="suModule" value="stock"> المخازن</label></div></div><p id="suiteUserError" class="suite-error" role="alert"></p><button class="suite-small" id="suSave" type="submit">حفظ المستخدم</button><button class="suite-small" type="button" onclick="document.getElementById('suiteUserForm').reset()">مستخدم جديد</button><button class="suite-small" type="button" onclick="document.getElementById('suiteUsers').hidden=true">إغلاق</button></form></div></section>
+<script>
+var SUITE_TOKEN='',SUITE_USER=null,SUITE_USERS=[],SUITE_AR_READY=false,SUITE_AR_LOADING=false;
+var SUITE_ICONS={ar:'<path d="M8 44V29h7v15m9 0V17h7v27m9 0V4h7v40"/>',custody:'<path d="M5 17h39m-9-9 9 9-9 9M44 33H5m9-9-9 9 9 9"/>',contracts:'<path d="M17 7h25v37H9V19h8zM17 7v12H9m12-5h13M17 26h17M17 34h17"/>',stock:'<path d="m25 4 20 11v23L25 49 5 38V15zM5 15l20 12 20-12M25 27v22"/>'};
+var SUITE_MODULES={ar:['AR Aging','حسابات العملاء','▥'],custody:['السلف والعهد','Advances & Custody','↔'],contracts:['العقود','Contracts','▤'],stock:['المخازن','Stock & Expiry','▦']};
+function suiteAllowed(m){return SUITE_USER&&(SUITE_USER.admin||SUITE_USER.modules.indexOf(m)>=0);}
+function suiteLoginUI(){
+ var form=document.getElementById('suiteLoginForm');if(!form.reportValidity())return;
+ var button=document.getElementById('awEnter');if(button.disabled)return;button.disabled=true;try{localStorage.removeItem('retac-remembered-session');}catch(e){}document.getElementById('arWelcome').dataset.state='login';document.getElementById('awStatus').textContent='جاري تسجيل الدخول…';
+ var ritoToken=SUITE_TOKEN,ritoRequest=null;try{if(window.RitoBridge)ritoRequest=window.RitoBridge.beginOperation('ar','suiteLogin');}catch(ritoIgnore){}
+ google.script.run.withSuccessHandler(function(r){try{if(ritoToken===SUITE_TOKEN&&window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,r&&(r.ok===false||r.success===false)?'failed':'succeeded');}catch(ritoIgnore){}SUITE_TOKEN=r.token;SUITE_USER=r.user;suiteRememberSession();suiteWarmup();document.getElementById('suitePassword').value='';document.getElementById('arWelcome').style.display='none';document.getElementById('arWelcome').hidden=true;button.disabled=false;suiteShowHub();var preferred=document.getElementById('suitePreferredModule');if(preferred&&preferred.value&&suiteAllowed(preferred.value))suiteSelect(preferred.value);}).withFailureHandler(function(e){try{if(ritoToken===SUITE_TOKEN&&window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,'failed');}catch(ritoIgnore){}button.disabled=false;document.getElementById('awStatus').textContent=e.message;}).suiteLogin(document.getElementById('suiteUsername').value,document.getElementById('suitePassword').value);
+}
+function suiteShowHub(){
+ if(!SUITE_USER)return;try{if(window.RetacAccount)window.RetacAccount.mount();}catch(accountIgnore){}arLockApp();document.getElementById('suiteGreeting').textContent=SUITE_USER.name;
+ var cards=document.getElementById('suiteCards');cards.replaceChildren();Object.keys(SUITE_MODULES).forEach(function(m){if(!suiteAllowed(m))return;var b=document.createElement('button');b.className='suite-card';var x=SUITE_MODULES[m];b.type='button';b.innerHTML='<svg class="suite-icon" viewBox="0 0 52 52" aria-hidden="true">'+SUITE_ICONS[m]+'</svg><b>'+x[0]+'</b><small>'+x[1]+'</small><span class="suite-arrow" aria-hidden="true">›</span>';b.onclick=function(){suiteSelect(m);};cards.appendChild(b);});if(!cards.children.length)cards.textContent='لم يتم منح حسابك صلاحية لأي سيستم. تواصل مع الأدمن.';
+ document.getElementById('suiteManageHub').hidden=!SUITE_USER.admin;document.getElementById('suiteHub').hidden=false;
+}
+function suiteSelect(m){
+ if(!suiteAllowed(m))return;
+ if(m==='ar'&&!SUITE_AR_READY){document.body.dataset.suiteModule='ar';suiteLoadAR();return;}
+ STATE.user={Display_Name:SUITE_USER.name,Email:SUITE_USER.username,Role:SUITE_USER.admin?'Admin':'User'};renderUser();document.body.dataset.suiteModule=m;
+ document.getElementById('suiteHub').hidden=true;showApp();var app=document.getElementById('app');app.inert=false;app.removeAttribute('aria-hidden');
+ suiteSyncNav();
+ document.querySelectorAll('.sidebar-divider').forEach(function(d){d.style.display='none';});
+ try{if(window.RetacAccount)window.RetacAccount.mount();}catch(accountIgnore){}
+
+ if(m==='ar'&&!SUITE_AR_READY){suiteLoadAR();return;}showPage(m==='ar'?'dashboard':m);window.scrollTo(0,0);
+}
+var SUITE_AR_DATA=null,SUITE_AR_WAITERS=[];
+function suitePrepareAR(done){if(SUITE_AR_DATA){if(done)done(null,SUITE_AR_DATA);return;}if(done)SUITE_AR_WAITERS.push(done);if(SUITE_AR_LOADING)return;SUITE_AR_LOADING=true;var token=SUITE_TOKEN,ritoRequest=null;try{if(window.RitoBridge)ritoRequest=window.RitoBridge.beginOperation('ar','getAppBootstrap');}catch(ritoIgnore){}google.script.run.withSuccessHandler(function(data){if(token!==SUITE_TOKEN)return;try{if(window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,data&&(data.ok===false||data.success===false)?'failed':'succeeded');}catch(ritoIgnore){}SUITE_AR_LOADING=false;SUITE_AR_DATA=data;var callbacks=SUITE_AR_WAITERS.splice(0);callbacks.forEach(function(f){f(null,data);});}).withFailureHandler(function(e){if(token!==SUITE_TOKEN)return;try{if(window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,'failed');}catch(ritoIgnore){}SUITE_AR_LOADING=false;var callbacks=SUITE_AR_WAITERS.splice(0);callbacks.forEach(function(f){f(e);});}).arRpc('getAppBootstrap',[],token);}
+function suiteWarmup(){if(suiteAllowed('ar'))suitePrepareAR();['custody','contracts','stock'].forEach(function(m){if(suiteAllowed(m))suiteOpen(m);});}
+function suiteLoadAR(){retacARLoad();}
+function suiteLogoutUI(message){try{if(window.RetacAccount)window.RetacAccount.unmount();}catch(accountIgnore){}suiteClosePasswordUI();try{localStorage.removeItem('retac-remembered-session');}catch(e){}var token=SUITE_TOKEN;SUITE_TOKEN='';SUITE_USER=null;SUITE_USERS=[];SUITE_AR_READY=false;SUITE_AR_LOADING=false;SUITE_AR_DATA=null;SUITE_AR_WAITERS=[];STATE={};delete document.body.dataset.suiteModule;document.getElementById('suiteHub').hidden=true;document.getElementById('suiteUsers').hidden=true;Object.keys(SUITE_LOADED).forEach(function(m){document.getElementById(m+'Frame').srcdoc='';});SUITE_LOADED={};arLockApp();hideLoader();document.querySelectorAll('.page').forEach(function(x){x.classList.add('hidden');});document.getElementById('suiteCards').replaceChildren();document.getElementById('suiteUserForm').reset();document.getElementById('suiteUsersTable').replaceChildren();var welcome=document.getElementById('arWelcome');welcome.hidden=false;welcome.style.display='';welcome.dataset.state='login';document.getElementById('suitePassword').value='';document.getElementById('awStatus').textContent=typeof message==='string'?message:'سجّل الدخول لاختيار السيستم';document.getElementById('awEnter').disabled=false;document.getElementById('awEnterLabel').textContent='Sign In';document.getElementById('suiteUsername').focus();if(token)google.script.run.withSuccessHandler(function(){}).withFailureHandler(function(){}).suiteLogout(token);}
+function suiteUsersUI(){
+ // Metadata-only pending count prevents idle comments before the native dialog opens.
+ window.RETAC_RITO_ADMIN_PENDING=(Number(window.RETAC_RITO_ADMIN_PENDING)||0)+1;
+ var ritoPending=true;function ritoSettle(){if(!ritoPending)return;ritoPending=false;window.RETAC_RITO_ADMIN_PENDING=Math.max(0,(Number(window.RETAC_RITO_ADMIN_PENDING)||0)-1);}
+ try{google.script.run.withSuccessHandler(function(users){ritoSettle();SUITE_USERS=users;suiteRenderUsers();document.getElementById('suiteUsers').hidden=false;}).withFailureHandler(function(e){ritoSettle();alert(e.message);}).suiteListUsers(SUITE_TOKEN);}catch(e){ritoSettle();throw e;}
+}
+function suiteRenderUsers(){var host=document.getElementById('suiteUsersTable');host.replaceChildren();var table=document.createElement('table');SUITE_USERS.forEach(function(u){var tr=table.insertRow();[u.username,u.name,u.admin?'أدمن':u.modules.map(function(m){return SUITE_MODULES[m][0];}).join('، '),u.enabled?'فعّال':'معطّل'].forEach(function(t){tr.insertCell().textContent=t;});var b=document.createElement('button');b.className='suite-small';b.textContent='تعديل';b.onclick=function(){document.getElementById('suUsername').value=u.username;document.getElementById('suName').value=u.name;document.getElementById('suPassword').value='';document.getElementById('suAdmin').checked=u.admin;document.getElementById('suEnabled').checked=u.enabled;document.querySelectorAll('[name=suModule]').forEach(function(c){c.checked=u.modules.indexOf(c.value)>=0;});suiteFillPermissionForm(u);};tr.insertCell().appendChild(b);});host.appendChild(table);}
+function suiteSaveUserUI(){var b=document.getElementById('suSave');b.disabled=true;document.getElementById('suiteUserError').textContent='';var p={permissions:suiteReadPermissionForm(),username:document.getElementById('suUsername').value,name:document.getElementById('suName').value,password:document.getElementById('suPassword').value,admin:document.getElementById('suAdmin').checked,enabled:document.getElementById('suEnabled').checked,modules:Array.from(document.querySelectorAll('[name=suModule]:checked')).map(function(c){return c.value;})};google.script.run.withSuccessHandler(function(users){b.disabled=false;SUITE_USERS=users;document.getElementById('suPassword').value='';suiteRenderUsers();document.getElementById('suiteUserError').textContent='تم الحفظ. المستخدم يدخل مجددًا لتطبيق التغيير.';if(p.username.trim().toLowerCase()===SUITE_USER.username)suiteLogoutUI('تم حفظ حسابك. سجّل الدخول مجددًا لتطبيق التغييرات.');else document.getElementById('suiteUserForm').reset();}).withFailureHandler(function(e){b.disabled=false;document.getElementById('suiteUserError').textContent=e.message;}).suiteSaveUser(SUITE_TOKEN,p);}
+var suitePageWithModules=showPage;showPage=function(page,button){var m=['custody','contracts','stock'].indexOf(page)>=0?page:'ar';if(!suiteAllowed(m))return;suitePageWithModules(page,button);window.scrollTo(0,0);var main=document.querySelector('.main');if(main)main.scrollTop=0;};
+</script>
+
+<style>body[data-suite-module]:not([data-suite-module="ar"]) .global-search{display:none}.suite-controls{flex-shrink:0}@media(max-width:850px){.suite-controls button{font-size:10px;padding:7px 4px}}</style>
+
+<style>
+/* Compact chooser: fit all controls into the available viewport. */
+#suiteHub{overflow:hidden;padding:0;height:100%;height:100dvh}
+#suiteHub .suite-hub{position:absolute;left:50%;top:50%;width:900px;max-width:none;margin:0;transform:translate(-50%,-50%) scale(var(--suite-fit,1));transform-origin:center;box-sizing:border-box}
+#suiteHub .suite-brand>div{font-size:36px}#suiteHub .suite-brand svg{width:120px;height:17px}#suiteHub .suite-brand small{font-size:10px}#suiteHub .suite-brand p{font-size:11px;margin:8px 0 14px;letter-spacing:4px}
+#suiteHub .suite-welcome{font-size:34px;gap:16px}#suiteHub .suite-welcome>i{height:30px}#suiteHub .suite-subtitle{font-size:18px;margin:8px 0 20px}
+#suiteHub .suite-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;margin:0 0 24px}
+#suiteHub .suite-card{min-height:0;height:148px;box-sizing:border-box;padding:15px 48px;border-radius:18px}#suiteHub .suite-icon{width:38px;height:38px}#suiteHub .suite-card b{font-size:25px;margin:8px 0}#suiteHub .suite-card small{font-size:13px}#suiteHub .suite-arrow{right:24px;width:29px;height:29px;top:calc(50% - 15px);font-size:25px}
+#suiteHub .suite-actions{gap:16px;flex-wrap:nowrap}#suiteHub button.suite-small{min-height:44px;padding:7px 18px;font-size:14px}#suiteHub button.suite-small span{font-size:23px}
+@media(max-width:650px){#suiteHub .suite-hub{width:540px}#suiteHub .suite-welcome{font-size:28px}#suiteHub .suite-card{padding:14px 24px;height:142px}#suiteHub .suite-card b{font-size:21px}#suiteHub .suite-card small{font-size:11px}#suiteHub .suite-arrow{right:10px;width:23px;height:23px;font-size:20px;top:calc(50% - 12px)}#suiteHub .suite-subtitle{font-size:17px}}
+</style>
+<script>
+function suiteFitHub(){var host=document.getElementById('suiteHub');if(!host||host.hidden)return;var panel=host.querySelector('.suite-hub');var scale=Math.min(1,(host.clientWidth-32)/panel.offsetWidth,(host.clientHeight-32)/panel.offsetHeight);panel.style.setProperty('--suite-fit',Math.max(0.01,scale));}
+(function(){var host=document.getElementById('suiteHub');var panel=host.querySelector('.suite-hub');var schedule=function(){requestAnimationFrame(suiteFitHub);};window.addEventListener('resize',schedule);if(window.visualViewport)window.visualViewport.addEventListener('resize',schedule);if(window.ResizeObserver){new ResizeObserver(schedule).observe(panel);}new MutationObserver(schedule).observe(host,{attributes:true,attributeFilter:['hidden']});if(document.fonts)document.fonts.ready.then(schedule);schedule();})();
+</script>
+<style>
+body[data-suite-module]:not([data-suite-module="ar"]){overflow:hidden}body[data-suite-module]:not([data-suite-module="ar"]) .main{height:100dvh;min-height:0;overflow:hidden}
+body[data-suite-module]:not([data-suite-module="ar"]) .suite-page{padding:0!important;margin:0!important}
+body[data-suite-module]:not([data-suite-module="ar"]) .suite-frame{border:0!important;border-radius:0!important;min-height:0!important;background:var(--navy,#061525)}
+.suite-module-bar{padding:12px 20px;border-bottom:1px solid var(--line,#1c466b);font-size:16px}.suite-module-bar button{padding:5px 12px;font-size:12px;background:transparent}
+#suiteModuleNav{display:grid;gap:7px}#suiteModuleNav[hidden]{display:none}.suite-subnav{display:flex;align-items:center;gap:12px;text-align:right;width:100%;border:1px solid transparent;border-radius:10px;padding:12px 16px;background:transparent;color:var(--muted,#98abc3);font:14px Tahoma;cursor:pointer}.suite-subnav span{font-size:21px;color:var(--gold,#d8aa48)}.suite-subnav.active{background:#d8aa4824;border-color:#b89143;color:#f0c35f}.suite-controls{padding:10px;gap:7px}.suite-controls button{font-size:12px;padding:8px 10px}
+</style>
+<script>
+var SUITE_REQUESTED_PAGE={},SUITE_SELECTION=0;
+/* One sidebar for all systems: items show by permission. AR pages need 'ar'; system items need their own module. */
+var SUITE_NAV_NAMES={ar:['حسابات العملاء','Accounts Receivable'],custody:['السلف والعهد','Advances / Imprests'],contracts:['العقود','Contracts'],stock:['المخازن والصلاحيات','Inventory & Expiry']};
+/* Sidebar labels carry their own AR/EN text so the launcher's labels (shared translation table) stay untouched. */
+function suiteNavLabels(){var en=typeof SUITE_LANGUAGE!=='undefined'&&SUITE_LANGUAGE==='en';document.querySelectorAll('#workspaceSidebar [data-nav-ar]').forEach(function(b){var t=en?b.dataset.navEn:b.dataset.navAr;if(b.textContent!==t)b.textContent=t;});}
+function suiteSyncNav(){suiteNavLabels();
+ /* One system at a time: the sidebar shows only the open system's pages; other systems are reached from "All Systems". */
+ var cur=document.body.dataset.suiteModule||'ar',modsAllowed=['ar','custody','contracts','stock'].filter(function(x){return typeof suiteAllowed==='function'&&suiteAllowed(x);});
+ document.querySelectorAll('#workspaceSidebar .nav[data-page],#workspaceSidebar .nav-group').forEach(function(b){
+  var page=b.dataset.page||'',own=['custody','contracts','stock'].indexOf(page)>=0?page:'ar';
+  var ok=typeof suiteAllowed==='function'&&suiteAllowed(own)&&own===cur;b.hidden=!ok;b.style.display=ok?'':'none';
+ });
+ var sw=document.getElementById('navAllSystems');if(sw){var show=modsAllowed.length>1;sw.hidden=!show;sw.style.display=show?'':'none';sw.onclick=function(){if(typeof suiteShowHub==='function')suiteShowHub();};}
+ var dv=document.querySelector('#workspaceSidebar .sidebar-divider');if(dv)dv.style.display='none';
+ /* highlight the active system (modules) or the visible AR page */
+ var m=document.body.dataset.suiteModule,all=document.querySelectorAll('#workspaceSidebar .nav[data-page]');
+ if(m&&m!=='ar'){all.forEach(function(b){b.classList.toggle('active',b.dataset.page===m);});}
+ else if(m==='ar'){var vis=document.querySelector('#app .page:not(.hidden)'),name=vis?vis.id.replace(/Page$/,''):'dashboard';all.forEach(function(b){b.classList.toggle('active',b.dataset.page===name);});}
+ requestAnimationFrame(function(){var a=document.querySelector('#workspaceSidebar .suite-subnav.active,#workspaceSidebar .nav.active');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'});});
+}
+var SUITE_NAV={stock:[['home','لوحة التحكم','⌂'],['review','المخازن والصلاحيات','▦'],['add','إضافة دفعة','+'],['import','استيراد الاستلامات','⇩'],['reports','التقارير','▥'],['archive','الأرشيف','▤'],['settings','الإعدادات','⚙']],contracts:[['dashboard','لوحة التحكم','⌂'],['contracts','العقود','▤'],['notifications','التنبيهات','♧'],['history','سجل التعديلات','◷']],custody:[['search','البحث عن موظف','⌕'],['custody','تسليم عهدة جديدة','↔'],['loan','سلفة جديدة','+'],['archive','الأرشيف','▤'],['audit','سجل الحركة','◷']]};
+function suiteFrameSize(){var module=document.body.dataset.suiteModule;if(!SUITE_NAV[module])return;var frame=document.getElementById(module+'Frame');frame.style.height=Math.max(120,window.innerHeight-frame.getBoundingClientRect().top)+'px';}
+function suiteContext(m){var frame=document.getElementById(m+'Frame');if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:'retac-suite-context',module:m,language:SUITE_LANGUAGE,theme:document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'},'*');}
+function suiteNavActive(m,page){var host=document.getElementById('suiteModuleNav');if(!host||host.dataset.module!==m)return;host.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',b.dataset.subpage===page);});var item=SUITE_NAV[m].find(function(x){return x[0]===page;});if(item)document.querySelector('#'+m+'Page .suite-module-bar b').textContent=(function(){var en=typeof SUITE_LANGUAGE!=='undefined'&&SUITE_LANGUAGE==='en';return (SUITE_NAV_NAMES[m]?SUITE_NAV_NAMES[m][en?1:0]:SUITE_MODULES[m][0])+' · '+(typeof suiteText==='function'?suiteText(item[1]):item[1]);})();}
+var SUITE_SUB_ICONS=(function(){function i(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}return {'⌂':i('<path d="M3 11.5 12 4l9 7.5v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),'▦':i('<path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>'),'+':i('<path d="M12 5v14M5 12h14"/>'),'⇩':i('<path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/>'),'▥':i('<path d="M4 20V10m5 10V5m6 15V8m5 12V3"/>'),'▤':i('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 13h7M9 17h7"/>'),'⚙':i('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>'),'♧':i('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>'),'◷':i('<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>'),'⌕':i('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),'↔':i('<path d="M4 8h14m0 0-3-3m3 3-3 3M20 16H6m0 0 3-3m-3 3 3 3"/>')};})();
+function suiteNav(m){var host=document.getElementById('suiteModuleNav');if(!host){host=document.createElement('nav');host.id='suiteModuleNav';host.setAttribute('aria-label','صفحات السيستم');document.querySelector('.sidebar-nav').appendChild(host);}var anchor=document.querySelector('.sidebar .nav[data-page="'+m+'"]');if(anchor&&anchor.parentNode&&anchor.nextSibling!==host)anchor.parentNode.insertBefore(host,anchor.nextSibling);host.replaceChildren();host.hidden=!SUITE_NAV[m];host.dataset.module=m;if(!SUITE_NAV[m])return;SUITE_NAV[m].forEach(function(x){var b=document.createElement('button');b.type='button';b.className='suite-subnav';b.dataset.subpage=x[0];var icon=document.createElement('span');icon.className='nav-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=SUITE_SUB_ICONS[x[2]]||SUITE_SUB_ICONS['▤'];b.appendChild(icon);b.appendChild(document.createTextNode(x[1]));b.onclick=function(){if(!suiteAllowed(m))return;SUITE_REQUESTED_PAGE[m]=x[0];document.getElementById(m+'Frame').contentWindow.postMessage({type:'retac-suite-nav',module:m,page:x[0]},'*');suiteNavActive(m,x[0]);};host.appendChild(b);});suiteNavActive(m,SUITE_REQUESTED_PAGE[m]||SUITE_NAV[m][0][0]);}
+var suiteSelectBase=suiteSelect;suiteSelect=function(m){if(!suiteAllowed(m))return;++SUITE_SELECTION;suiteSelectBase(m);suiteSyncNav();suiteNav(m);suiteContext(m);requestAnimationFrame(suiteFrameSize);};
+window.addEventListener('resize',suiteFrameSize);new MutationObserver(function(){['stock','contracts','custody'].forEach(suiteContext);}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+window.addEventListener('message',function(e){var d=e.data;if(!d||!SUITE_NAV[d.module]||!suiteAllowed(d.module))return;var frame=document.getElementById(d.module+'Frame');if(!frame||e.source!==frame.contentWindow)return;if(d.type==='retac-suite-ready'){suiteContext(d.module);suiteFrameSize();if(SUITE_REQUESTED_PAGE[d.module])frame.contentWindow.postMessage({type:'retac-suite-nav',module:d.module,page:SUITE_REQUESTED_PAGE[d.module]},'*');}if(d.type==='retac-suite-page'){SUITE_REQUESTED_PAGE[d.module]=d.page;suiteNavActive(d.module,d.page);}if(d.type==='retac-suite-theme')applyTheme(d.theme==='light'?'light':'dark',true);});
+</script>
+
+<script>var suiteHubBase=suiteShowHub;suiteShowHub=function(){SUITE_SELECTION++;document.getElementById('suiteCards').removeAttribute('aria-busy');suiteHubBase();};</script>
+
+<style>.suite-controls{display:grid!important;grid-template-columns:auto 1fr;direction:ltr;padding:10px;gap:8px}.suite-controls button{margin:0!important;padding:9px 7px!important;font:12px Tahoma!important;white-space:nowrap;min-width:0}</style>
+
+<style>#suiteHub .suite-resort-logo{width:190px;height:96px;object-fit:contain;display:block;margin:0 auto;background:transparent;border-radius:0;padding:0;box-sizing:border-box}#suiteHub .suite-brand p{margin:8px 0 14px}</style>
+
+<style>#suiteHub .suite-resort-logo{filter:url(#retacWhiteName);background:transparent}</style>
+
+<script>
+function suiteRememberSession(){try{var remember=document.getElementById('suiteRemember');if(remember&&remember.checked)localStorage.setItem('retac-remembered-session',SUITE_TOKEN);else localStorage.removeItem('retac-remembered-session');}catch(e){}}
+function suiteRestoreRemembered(){var token;try{token=localStorage.getItem('retac-remembered-session');}catch(e){return;}if(!token)return;google.script.run.withSuccessHandler(function(user){if(SUITE_TOKEN)return;try{if(localStorage.getItem('retac-remembered-session')!==token)return;}catch(e){return;}SUITE_TOKEN=token;SUITE_USER=user;suiteWarmup();document.getElementById('arWelcome').hidden=true;document.getElementById('arWelcome').style.display='none';suiteShowHub();}).withFailureHandler(function(){try{localStorage.removeItem('retac-remembered-session');}catch(e){}}).suiteResumeSession(token);}
+</script>
+
+<style>
+#retacARLoading[hidden]{display:none!important}
+#retacARLoading{position:fixed;inset:0;z-index:11900;display:grid;place-items:center;background:rgba(3,16,29,.42);backdrop-filter:blur(1px);color:#c9a665;direction:ltr}
+#retacARLoading .ral-content{text-align:center;width:min(340px,90vw)}
+#retacARLoading .ral-ring{position:relative;width:174px;height:174px;margin:0 auto 22px}
+#retacARLoading .ral-ray{position:absolute;inset:0;transform:rotate(calc(var(--i)*30deg));pointer-events:none}
+#retacARLoading .ral-ray:after{content:"";display:block;width:5px;height:19px;margin:0 auto;border-radius:4px;background:#c9a665;box-shadow:0 0 10px #c9a66555;animation:ralChase 1.2s linear infinite;animation-delay:calc(var(--i)*.1s - 1.2s)}
+#retacARLoading .ral-label{font:500 16px/1.5 "Segoe UI",Arial,sans-serif;letter-spacing:3px;margin:0}
+#retacARLoading .ral-error{color:#dce5ef;font:14px/1.7 "Segoe UI",Arial,sans-serif;margin:14px 0}
+#retacARLoading button{border:1px solid #c9a665;border-radius:9px;background:#10283c;color:#e2c58f;padding:10px 18px;cursor:pointer;font:14px "Segoe UI",Arial,sans-serif;margin:5px}
+#retacARLoading button:focus-visible{outline:2px solid #e2c58f;outline-offset:3px}
+#retacARLoading[data-state=error] .ral-ray:after{animation:none;opacity:.35;box-shadow:none}
+#retacARLoading[data-state=done]{pointer-events:none;animation:ralFade .38s ease-out forwards}
+#retacARLoading[data-state=done] .ral-ray{animation:ralBreak .36s ease-out forwards}
+#retacARLoading[data-state=done] .ral-ray:after{animation:none;opacity:1}
+#retacARLoading[data-state=done] .ral-label{opacity:0;transition:opacity .16s}
+#retacARLoading .ral-orbit{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 7px #c9a66555)}
+#retacARLoading .ral-arc{transform-origin:60px 60px;animation:ralOrbit 1.5s linear infinite}
+#retacARLoading .ral-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90px;height:60px;object-fit:contain;filter:url(#retacWhiteName)}
+#retacARLoading:not([data-state=done]) .ral-ray{display:none}
+#retacARLoading[data-state=done] .ral-orbit,#retacARLoading[data-state=done] .ral-logo{opacity:0;transition:opacity .2s}
+#retacARLoading[data-state=error] .ral-arc{animation-play-state:paused}
+@keyframes ralOrbit{to{transform:rotate(360deg)}}
+@keyframes ralChase{0%,100%{opacity:.18}20%{opacity:1;box-shadow:0 0 13px #e2c58f99}65%{opacity:.18}}
+@keyframes ralBreak{to{transform:rotate(calc(var(--i)*30deg)) translateY(-35px) scale(.55);opacity:0}}
+@keyframes ralFade{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#retacARLoading,#retacARLoading *:after,#retacARLoading *{animation:none!important;transition:none!important}}
+</style>
+<div id="retacARLoading" hidden data-state="loading" role="dialog" aria-modal="true" aria-labelledby="ralLabel" tabindex="-1">
+ <div class="ral-content">
+  <div class="ral-ring" aria-hidden="true">
+   <svg class="ral-orbit" viewBox="0 0 120 120"><defs><linearGradient id="ralGold"><stop stop-color="#a48044"/><stop offset="1" stop-color="#f1d399"/></linearGradient></defs><circle cx="60" cy="60" r="53" fill="none" stroke="#2b4c69" stroke-width="2"/><circle class="ral-arc" cx="60" cy="60" r="53" fill="none" stroke="url(#ralGold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="130 203"/></svg>
+   <img class="ral-logo" src="https://drive.google.com/thumbnail?id=1_N56wn06cahMh7vlnDBsxnrZj7hsTtzu&amp;sz=w1000" alt="">
+
+   <span class="ral-ray" style="--i:0"></span><span class="ral-ray" style="--i:1"></span><span class="ral-ray" style="--i:2"></span><span class="ral-ray" style="--i:3"></span><span class="ral-ray" style="--i:4"></span><span class="ral-ray" style="--i:5"></span><span class="ral-ray" style="--i:6"></span><span class="ral-ray" style="--i:7"></span><span class="ral-ray" style="--i:8"></span><span class="ral-ray" style="--i:9"></span><span class="ral-ray" style="--i:10"></span><span class="ral-ray" style="--i:11"></span>
+  </div>
+  <p id="ralLabel" class="ral-label" role="status">Loading…</p>
+  <div id="ralFailure" hidden>
+   <p class="ral-error" id="ralError" role="alert"></p>
+   <button id="ralRetry" type="button" onclick="suiteLoadAR()">Retry</button>
+   <button id="ralBack" type="button" onclick="suiteShowHub()">Back</button>
+  </div>
+ </div>
+</div>
+<script>
+var RETAC_AR_LOAD_RUN=0,RETAC_AR_LOAD_TIMER=null,RETAC_AR_EXIT_TIMER=null;
+function retacARLoadCancel(){
+ RETAC_AR_LOAD_RUN++;clearTimeout(RETAC_AR_LOAD_TIMER);clearTimeout(RETAC_AR_EXIT_TIMER);
+ var layer=document.getElementById('retacARLoading');if(layer)layer.hidden=true;
+ var app=document.getElementById('app');if(app)app.removeAttribute('aria-busy');var hub=document.getElementById('suiteHub');if(hub){hub.inert=false;hub.removeAttribute('aria-busy');}
+}
+function retacARLoad(){
+ retacARLoadCancel();
+ var run=RETAC_AR_LOAD_RUN,token=SUITE_TOKEN,layer=document.getElementById('retacARLoading'),app=document.getElementById('app');
+ var ar=typeof SUITE_LANGUAGE!=='undefined'&&SUITE_LANGUAGE==='ar';
+ layer.dataset.state='loading';document.getElementById('ralLabel').textContent='Loading…';document.getElementById('ralFailure').hidden=true;
+ var hub=document.getElementById('suiteHub');hub.inert=true;hub.setAttribute('aria-busy','true');
+ layer.hidden=false;app.inert=true;app.setAttribute('aria-busy','true');layer.focus();arStatus('');
+ function current(){return run===RETAC_AR_LOAD_RUN&&token===SUITE_TOKEN&&document.body.dataset.suiteModule==='ar';}
+ function failure(error){
+  if(!current())return;clearTimeout(RETAC_AR_LOAD_TIMER);layer.dataset.state='error';
+  document.getElementById('ralLabel').textContent=ar?'تعذر التحميل':'Unable to load';
+  document.getElementById('ralError').textContent=error;
+  document.getElementById('ralRetry').textContent=ar?'إعادة المحاولة':'Retry';document.getElementById('ralBack').textContent=ar?'رجوع':'Back';
+  document.getElementById('ralFailure').hidden=false;document.getElementById('ralRetry').focus();
+ }
+ RETAC_AR_LOAD_TIMER=setTimeout(function(){failure(ar?'التحميل استغرق وقتًا أطول من المتوقع. يمكنك الانتظار أو إعادة المحاولة.':'Loading is taking longer than expected. You can wait or retry.');},45000);
+ suitePrepareAR(function(error,data){
+  if(!current())return;clearTimeout(RETAC_AR_LOAD_TIMER);
+  if(error){failure(error.message||String(error));return;}
+  try{arRenderData(data);SUITE_AR_READY=true;}catch(e){SUITE_AR_READY=false;failure(e.message||String(e));return;}
+  app.inert=false;app.removeAttribute('aria-hidden');app.removeAttribute('aria-busy');arStatus('');
+  document.getElementById('ralFailure').hidden=true;layer.dataset.state='done';
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  RETAC_AR_EXIT_TIMER=setTimeout(function(){if(!current())return;layer.hidden=true;hub.inert=false;hub.removeAttribute('aria-busy');suiteSelect('ar');var heading=document.getElementById('pageTitle');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}},reduce?0:380);
+ });
+}
+(function(){
+ var hub=suiteShowHub,logout=suiteLogoutUI;
+ suiteShowHub=function(){retacARLoadCancel();return hub.apply(this,arguments);};
+ suiteLogoutUI=function(){retacARLoadCancel();return logout.apply(this,arguments);};
+ document.getElementById('retacARLoading').addEventListener('keydown',function(e){
+  if(e.key!=='Tab')return;var buttons=Array.from(this.querySelectorAll('button')).filter(function(b){return b.offsetParent!==null;});
+  if(!buttons.length){e.preventDefault();return;}
+  if(e.shiftKey&&document.activeElement===buttons[0]){e.preventDefault();buttons[buttons.length-1].focus();}
+  else if(!e.shiftKey&&document.activeElement===buttons[buttons.length-1]){e.preventDefault();buttons[0].focus();}
+ });
+})();
+</script>
+
+<style>
+#suitePasswordDialog{z-index:12000;box-sizing:border-box;padding:16px;background:#041525dd}
+#suitePasswordDialog .suite-user-panel{width:min(440px,100%);box-sizing:border-box}
+#suitePasswordDialog label{display:block;margin:16px 0;color:#bbcede}
+#suitePasswordDialog input{display:block;box-sizing:border-box;width:100%;margin-top:7px;padding:12px;border:1px solid #60717e;border-radius:8px;background:#061b2c;color:white;font-size:16px;direction:ltr}
+#suitePasswordDialog button{min-height:44px}
+</style>
+<section id="suitePasswordDialog" class="suite-overlay" role="dialog" aria-modal="true" aria-labelledby="suitePasswordTitle" hidden><div class="suite-user-panel">
+<h2 id="suitePasswordTitle">تغيير كلمة المرور</h2><p>بعد الحفظ، سجّل الدخول بكلمة المرور الجديدة.</p>
+<form id="suiteChangePasswordForm" onsubmit="event.preventDefault();suiteChangePasswordUI()">
+<label>كلمة المرور الحالية<input id="suiteCurrentPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
+<label>كلمة المرور الجديدة<input id="suiteNewPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
+<label>تأكيد كلمة المرور الجديدة<input id="suiteConfirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
+<p id="suitePasswordError" class="suite-error" role="alert"></p>
+<button id="suitePasswordSave" class="suite-small" type="submit">حفظ كلمة المرور</button><button id="suitePasswordCancel" class="suite-small" type="button" onclick="suiteClosePasswordUI()">إلغاء</button>
+</form></div></section>
+<script>
+var SUITE_PASSWORD_BUSY=false,SUITE_PASSWORD_FOCUS=null;
+function suitePasswordUI(){
+ if(!SUITE_TOKEN||!SUITE_USER)return;
+ SUITE_PASSWORD_FOCUS=document.activeElement;
+ document.getElementById('suiteChangePasswordForm').reset();
+ document.getElementById('suitePasswordError').textContent='';
+ document.getElementById('suitePasswordDialog').hidden=false;
+ document.getElementById('suiteCurrentPassword').focus();
+}
+function suiteClosePasswordUI(){
+ var dialog=document.getElementById('suitePasswordDialog');if(!dialog)return;
+ dialog.hidden=true;document.getElementById('suiteChangePasswordForm').reset();
+ if(SUITE_PASSWORD_FOCUS&&SUITE_PASSWORD_FOCUS.isConnected)SUITE_PASSWORD_FOCUS.focus();
+}
+function suiteChangePasswordUI(){
+ if(SUITE_PASSWORD_BUSY)return;
+ var form=document.getElementById('suiteChangePasswordForm'),error=document.getElementById('suitePasswordError');
+ error.textContent='';if(!form.reportValidity())return;
+ var current=document.getElementById('suiteCurrentPassword').value,next=document.getElementById('suiteNewPassword').value;
+ if(next!==document.getElementById('suiteConfirmPassword').value){error.textContent='تأكيد كلمة المرور غير مطابق';return;}
+ if(next===current){error.textContent='اختر كلمة مرور مختلفة عن الحالية';return;}
+ var token=SUITE_TOKEN;SUITE_PASSWORD_BUSY=true;
+ var ritoRequest=null;try{if(window.RitoBridge)ritoRequest=window.RitoBridge.beginOperation('ar','suiteChangePassword');}catch(ritoIgnore){}
+ function done(){SUITE_PASSWORD_BUSY=false;document.getElementById('suitePasswordSave').disabled=false;document.getElementById('suitePasswordCancel').disabled=false;}
+ document.getElementById('suitePasswordSave').disabled=true;document.getElementById('suitePasswordCancel').disabled=true;
+ google.script.run.withSuccessHandler(function(ritoResult){done();if(SUITE_TOKEN!==token)return;try{if(window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,ritoResult&&(ritoResult.ok===false||ritoResult.success===false)?'failed':'succeeded');}catch(ritoIgnore){}suiteLogoutUI('تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.');}).withFailureHandler(function(e){done();if(SUITE_TOKEN===token){try{if(window.RitoBridge)window.RitoBridge.finishOperation(ritoRequest,'failed');}catch(ritoIgnore){}error.textContent=e.message||'تعذّر تغيير كلمة المرور';}}).suiteChangePassword(token,current,next);
+}
+document.addEventListener('keydown',function(e){
+ var dialog=document.getElementById('suitePasswordDialog');if(dialog.hidden)return;
+ if(e.key==='Escape'&&!SUITE_PASSWORD_BUSY){e.preventDefault();suiteClosePasswordUI();}
+ if(e.key==='Tab'){
+  var items=dialog.querySelectorAll('input:not(:disabled),button:not(:disabled)'),first=items[0],last=items[items.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+ }
+});
+</script>

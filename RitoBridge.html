@@ -1,0 +1,277 @@
+<script>
+/* RITO 4: metadata only. No form values, customer records, RPCs or host actions. */
+(function () {
+  'use strict';
+  if (window.RitoBridge && window.RitoBridge.dispose) window.RitoBridge.dispose(true);
+  var instance=(Number.isSafeInteger(window.__RETAC_RITO_BRIDGE_INSTANCE)?window.__RETAC_RITO_BRIDGE_INSTANCE:0)+1;
+  window.__RETAC_RITO_BRIDGE_INSTANCE=instance;
+  var disposed = false, listeners = [], subscribers = [], observer = null, timer = null;
+  var active = new Map(), sequence = 0, generation = 0, previousIdentity = null, previousToken = '';
+  var expiryTimer = null, frameEpochs = new WeakMap();
+  var lastContext = '', lastModule = '', childState = null, composing = false;
+  var guideNode = null, guideTimer = null, guideTarget = null, guidedModule = '';
+  var modules = ['ar', 'custody', 'contracts', 'stock'];
+  var pages = {
+    ar: ['dashboard','import','customers','aging','invoices','followups','customerProfile','collections','deposits','desk'],
+    custody: ['search','custody','loan','archive','audit'],
+    contracts: ['dashboard','contracts','notifications','history'],
+    stock: ['home','review','archive','add','import','reports','settings']
+  };
+  var operations = {
+    ar: ['getAppBootstrap','getDashboardData','savePaymentAllocation','savePaymentBatchV61','getDeposits','applyDepositToPaid','savePaymentCustomerV44','getInvoices','saveInvoice','updateInvoiceStatus','getCustomers','saveCustomer','createCustomerFromApp','removeCustomer','getFollowUps','saveFollowUp','deleteFollowUp','getFollowUpCustomers','importARAgingRows','importBankStatementRows','getPayments','getARAgingRows','deskGetData','deskSaveRecord','deskStatement'],
+    custody: ['getSearchData','getLoanArchive','getCustodyArchive','getAuditLog','addCustody','addCustodyBatch','returnCustody','addLoan','updateLoan','acceptLoan','rejectLoan','markLoanPaid','restoreLoanFromArchive','restoreCustodyFromArchive'],
+    contracts: ['getBootstrap','markNotificationSeen','addContract','updateContract','deleteContract','uploadContractFile','removeContractAttachment'],
+    stock: ['getData','saveBatch','saveExpiry','setArchived','importRows']
+  };
+  var shared = ['suiteGetModuleHtml','suiteLogin','suiteResumeSession','suiteChangePassword','financePeriods','financeSetPeriod','financeRecords','financeAttachments','financeUpload','financeDownload','financeRemoveAttachment','periodDeposits','periodFollowups','periodSetFollowup','periodAging'];
+  var reads = ['getAppBootstrap','getDashboardData','getDeposits','getInvoices','getCustomers','getFollowUps','getFollowUpCustomers','getPayments','getARAgingRows','deskGetData','deskStatement','getSearchData','getLoanArchive','getCustodyArchive','getAuditLog','getBootstrap','getData','suiteGetModuleHtml','financePeriods','financeRecords','financeAttachments','financeDownload','periodFollowups','periodAging'];
+  var security = ['suiteLogin','suiteResumeSession','suiteChangePassword'];
+  var guideKeys = ['customerSearch','customerStatement','collectionDesk','customersPage','arModule','systems','password','login','currentPage'];
+  function enabled() { return !disposed && (!window.RETAC_RITO_CONFIG || window.RETAC_RITO_CONFIG.enabled !== false); }
+  function documentOrigin() { return typeof window.origin==='string'?window.origin:location.origin; }
+  function listen(target, name, fn, options) { target.addEventListener(name,fn,options); listeners.push([target,name,fn,options]); }
+  function shown(el) {
+    if (!el || !el.isConnected || el.hidden || el.closest('[hidden]')) return false;
+    var s=getComputedStyle(el), r=el.getBoundingClientRect();
+    return s.display!=='none' && s.visibility!=='hidden' && r.width>0 && r.height>0;
+  }
+  function usable(el) {
+    if (!shown(el) || el.disabled || el.getAttribute('aria-disabled')==='true' || el.closest('[inert],.suite-permission-denied')) return false;
+    var r=el.getBoundingClientRect();
+    return r.bottom>0 && r.right>0 && r.top<innerHeight && r.left<innerWidth;
+  }
+  function authenticated() { return !!(window.SUITE_USER && window.SUITE_USER.enabled && window.SUITE_TOKEN); }
+  function allowed(m) {
+    if (!authenticated() || modules.indexOf(m)<0 || typeof window.suiteAllowed!=='function') return false;
+    try { return !!window.suiteAllowed(m); } catch(ignore) { return false; }
+  }
+  function session() {
+    var identity=authenticated()?window.SUITE_USER:null, token=typeof window.SUITE_TOKEN==='string'?window.SUITE_TOKEN:'';
+    if (identity!==previousIdentity || token!==previousToken) {
+      previousIdentity=identity;previousToken=token; generation++; active.clear(); childState=null;
+      if(expiryTimer!==null) clearTimeout(expiryTimer);expiryTimer=null;
+      composing=false; clearGuide();
+    }
+    var pruned=false;
+    active.forEach(function(rec,id){if(rec.frame&&(!rec.frame.isConnected||rec.frame!==document.getElementById(rec.module+'Frame')||rec.epoch!==(frameEpochs.get(rec.frame)||0))){active.delete(id);pruned=true;}});
+    if(pruned)expiry();
+  }
+  function first(selector) {
+    var list=document.querySelectorAll(selector);
+    for(var i=0;i<list.length;i++) if(usable(list[i])) return list[i];
+    return null;
+  }
+  function basicContext() {
+    session();
+    var screen=shown(document.getElementById('arWelcome'))?'login':shown(document.getElementById('suiteHub'))?'hub':'app';
+    var m=screen==='app' && allowed(document.body.dataset.suiteModule)?document.body.dataset.suiteModule:'';
+    var page=screen==='login'?'login':screen==='hub'?'hub':'';
+    if(m==='ar') {
+      var list=document.querySelectorAll('#app .page:not(.hidden)');
+      for(var i=0;i<list.length;i++) if(shown(list[i])) { var name=list[i].id.replace(/Page$/,''); if(pages.ar.indexOf(name)>=0) {page=name;break;} }
+    } else if(m) {
+      page=childState && childState.module===m?childState.page:'';
+    }
+    return {authenticated:authenticated(),screen:screen,module:m,page:page,
+      availableModules:modules.filter(allowed),availableTargets:[],language:window.SUITE_LANGUAGE==='en'?'en':'ar'};
+  }
+  function target(key, c) {
+    if(guideKeys.indexOf(key)<0) return null;
+    var node=null;
+    if(key==='login') node=c.screen==='login'?first('#awEnter'):null;
+    if(key==='password') node=c.authenticated?first('#suiteHub button[onclick="suitePasswordUI()"],#suiteControls button[onclick="suitePasswordUI()"],#accountMenuToggle'):first('#arWelcome .aw-help');
+    if(key==='systems') node=first(c.screen==='login'?'#suitePreferredModule':c.screen==='hub'?'#suiteCards':'#suiteControls button[onclick="suiteShowHub()"],#accountMenuToggle');
+    if(key==='arModule' && c.availableModules.indexOf('ar')>=0) {
+      if(c.screen==='hub') {
+        var cards=document.querySelectorAll('#suiteCards .suite-card'), order=modules.filter(allowed), index=order.indexOf('ar');
+        if(index>=0 && usable(cards[index])) node=cards[index];
+      } else node=first('#suiteControls button[onclick="suiteShowHub()"],#accountMenuToggle');
+    }
+    if(c.authenticated && c.module==='ar') {
+      if(key==='customerSearch') node=first('#globalCustomerSearch,#customersPage #customerSearch');
+      if(key==='customerStatement') node=first('#financeTools button[onclick="finStatementUI()"],#deskPage button[onclick="deskSetTab(\'statement\')"]');
+      if(key==='collectionDesk') node=first('.nav[data-page="desk"]');
+      if(key==='customersPage') node=first('.nav[data-page="customers"]');
+    }
+    if(key==='currentPage') {
+      if(c.screen==='login') node=first('#arWelcome .aw-card');
+      else if(c.screen==='hub') node=first('#suiteHub .suite-hub');
+      else if(c.module==='ar') node=first('#'+c.page+'Page');
+      else if(c.module && pages[c.module].indexOf(c.page)>=0) node=first('#'+c.module+'Frame');
+    }
+    return node;
+  }
+  function getContext() {
+    var c=basicContext();
+    if(enabled()) c.availableTargets=guideKeys.filter(function(key){return !!target(key,c);});
+    return c;
+  }
+  function deliver(name,payload) {
+    var data=Object.freeze(Object.assign({},payload));
+    subscribers.slice().forEach(function(fn){try{fn({name:name,payload:data});}catch(ignore){}});
+  }
+  function plain(p, keys) {
+    if(!p || typeof p!=='object' || Array.isArray(p)) return false;
+    var proto=Object.getPrototypeOf(p); if(proto!==Object.prototype && proto!==null) return false;
+    var own=Object.keys(p); return own.length<=keys.length && own.every(function(k){return keys.indexOf(k)>=0;});
+  }
+  function validOperation(m,op) { return modules.indexOf(m)>=0 && typeof op==='string' && (shared.indexOf(op)>=0 || operations[m].indexOf(op)>=0); }
+  function category(op) { return security.indexOf(op)>=0?'security':reads.indexOf(op)>=0?'read':'financial'; }
+  function expiry() {
+    if(expiryTimer!==null) clearTimeout(expiryTimer);expiryTimer=null;
+    if(!enabled() || !active.size) return;
+    var earliest=Infinity;active.forEach(function(r){earliest=Math.min(earliest,r.deadline);});
+    expiryTimer=setTimeout(function(){
+      expiryTimer=null;session();var now=performance.now();
+      Array.from(active.keys()).forEach(function(id){var r=active.get(id);if(r && now>=r.deadline) finishOperation(id,'uncertain');});
+      expiry();
+    },Math.max(0,earliest-performance.now()));
+  }
+  function emit(name,payload) {
+    if(!enabled()) return false;
+    session();
+    if(name==='operation:started' || name==='operation:succeeded' || name==='operation:failed') {
+      if(!plain(payload,['id','module','operation','category','outcome'])) return false;
+      var rec=active.get(payload.id);
+      if(!rec || rec.generation!==generation || payload.module!==rec.module || payload.operation!==rec.operation || payload.category!==rec.category) return false;
+      if(rec.frame && (rec.frame!==document.getElementById(rec.module+'Frame') || rec.epoch!==(frameEpochs.get(rec.frame)||0))) {active.delete(payload.id);expiry();return false;}
+      if(name==='operation:started') { if(rec.started || payload.outcome!==undefined) return false; rec.started=true; }
+      else {
+        if(!rec.started || (name==='operation:succeeded' && payload.outcome!=='completed') || (name==='operation:failed' && payload.outcome!=='failed' && payload.outcome!=='uncertain')) return false;
+        active.delete(payload.id);expiry();
+      }
+      deliver(name,payload); return true;
+    }
+    if(name==='ui:activity') {
+      if(!plain(payload,['module','editing','composing','modalOpen'])) return false;
+      if(payload.module!==undefined && payload.module!==getContext().module) return false;
+      if(['editing','composing','modalOpen'].some(function(k){return payload[k]!==undefined && typeof payload[k]!=='boolean';})) return false;
+      deliver(name,payload); return true;
+    }
+    var c=getContext();
+    if(name==='page:changed') {
+      if(!plain(payload,['module','page','screen']) || payload.module!==c.module || payload.page!==c.page || payload.screen!==c.screen) return false;
+      deliver(name,payload); return true;
+    }
+    if(name==='module:selected') {
+      if(!plain(payload,['module']) || !c.authenticated || payload.module!==c.module || !allowed(payload.module)) return false;
+      deliver(name,payload); return true;
+    }
+    return false;
+  }
+  function beginOperation(m,op,kind) {
+    if(!enabled() || !validOperation(m,op)) return null;
+    session();
+    if(security.indexOf(op)<0 && !allowed(m)) return null;
+    var expected=category(op);
+    if(kind!==undefined && kind!==expected && !(kind==='general' && op==='suiteGetModuleHtml')) return null;
+    var id='rito-'+instance+'-'+generation+'-'+(++sequence);
+    var frame=m==='ar'?null:document.getElementById(m+'Frame');
+    var rec={module:m,operation:op,category:kind||expected,generation:generation,started:false,
+      deadline:performance.now()+180000,frame:frame,epoch:frame?(frameEpochs.get(frame)||0):0};
+    active.set(id,rec);
+    emit('operation:started',{id:id,module:m,operation:op,category:rec.category});
+    expiry();return id;
+  }
+  function finishOperation(id,outcome) {
+    if(!enabled()) return false;
+    session(); var rec=active.get(id); if(!rec) return false;
+    if(outcome!=='succeeded' && outcome!=='failed' && outcome!=='uncertain') return false;
+    return emit(outcome==='succeeded'?'operation:succeeded':'operation:failed',
+      {id:id,module:rec.module,operation:rec.operation,category:rec.category,outcome:outcome==='succeeded'?'completed':outcome});
+  }
+  function getBusy() {
+    if(!enabled()) return false;
+    session();
+    if(active.size || composing) return true;
+    var c=getContext(), host=c.screen==='login'?document.getElementById('arWelcome'):c.screen==='hub'?document.getElementById('suiteHub'):document.getElementById('app');
+    if(host && (host.inert || host.getAttribute('aria-busy')==='true')) return true;
+    var enter=document.getElementById('awEnter'); if(c.screen==='login' && enter && enter.disabled) return true;
+    var blocked=document.querySelectorAll('#loader,#retacARLoading,#suiteUsers,#suitePasswordDialog,.modal,dialog[open],[aria-busy=true]');
+    for(var i=0;i<blocked.length;i++) if(!blocked[i].closest('[data-rito-owned]') && shown(blocked[i])) return true;
+    return !!(childState && childState.module===c.module && (childState.editing || childState.composing || childState.modalOpen));
+  }
+  function childMessage(m,key,action) {
+    var frame=document.getElementById(m+'Frame'); if(!frame || (action!=='disable' && !allowed(m))) return;
+    var origin=documentOrigin()==='null'?'*':documentOrigin();
+    frame.contentWindow.postMessage({type:'retac-rito-guide',module:m,key:key,action:action},origin);
+  }
+  function clearGuide() {
+    if(guideTimer!==null) clearTimeout(guideTimer); guideTimer=null;
+    if(guideNode) guideNode.remove(); guideNode=null; guideTarget=null;
+    if(guidedModule) { childMessage(guidedModule,'currentPage','clear'); guidedModule=''; }
+  }
+  function positionGuide() {
+    if(!guideNode || !usable(guideTarget)) {clearGuide();return;}
+    var r=guideTarget.getBoundingClientRect(), x=Math.max(3,r.left-3), y=Math.max(3,r.top-3);
+    guideNode.style.left=x+'px'; guideNode.style.top=y+'px';
+    guideNode.style.width=Math.max(0,Math.min(innerWidth-3,r.right+3)-x)+'px';
+    guideNode.style.height=Math.max(0,Math.min(innerHeight-3,r.bottom+3)-y)+'px';
+  }
+  function guide(key) {
+    if(!enabled()) return {ok:false,reason:'disabled'};
+    var c=getContext(), node=target(key,c);
+    if(!node) return {ok:false,reason:'unavailable'};
+    if(getBusy()) return {ok:false,reason:'busy'};
+    clearGuide(); guideTarget=node;
+    guideNode=document.createElement('div'); guideNode.dataset.ritoOwned='guide';
+    guideNode.setAttribute('role','img'); guideNode.setAttribute('aria-label',c.language==='en'?'Highlighted existing control':'العنصر الموجود المشار إليه');
+    guideNode.style.cssText='position:fixed;pointer-events:none;z-index:13040;box-sizing:border-box;border:3px solid #45b6ee;border-radius:8px;background:transparent;box-shadow:0 0 0 2px #ffffffbb;';
+    document.body.appendChild(guideNode); positionGuide();
+    if(key==='currentPage' && c.module && c.module!=='ar') {guidedModule=c.module;childMessage(c.module,key,'highlight');}
+    guideTimer=setTimeout(clearGuide,5000); return {ok:true,reason:'highlighted'};
+  }
+  function subscribe(fn) {
+    if(!enabled() || typeof fn!=='function') return function(){};
+    subscribers.push(fn); var done=false;
+    return function(){if(done)return;done=true;subscribers=subscribers.filter(function(x){return x!==fn;});};
+  }
+  function refresh() {
+    timer=null; if(!enabled()) return;
+    var c=getContext(), key=[c.screen,c.module,c.page,c.authenticated,c.language,c.availableModules.join(',')].join('|');
+    if(key!==lastContext) {lastContext=key;clearGuide();emit('page:changed',{module:c.module,page:c.page,screen:c.screen});}
+    if(c.module!==lastModule) {lastModule=c.module;if(c.module) emit('module:selected',{module:c.module});}
+  }
+  function schedule() {if(enabled() && timer===null) timer=setTimeout(refresh,0);}
+  function activity(e) {
+    if(!enabled() || (e.target && e.target.closest && e.target.closest('[data-rito-owned]'))) return;
+    var edit=e.target && e.target.closest && e.target.closest('input,textarea,[contenteditable]:not([contenteditable=false])');
+    if(e.type==='compositionstart') composing=true;
+    if(e.type==='compositionend') composing=false;
+    emit('ui:activity',{editing:!!edit,composing:composing});
+  }
+  function metadata(e) {
+    if(!enabled()) return;
+    var d=e.data, keys=['type','module','page','editing','composing','modalOpen'];
+    if(!plain(d,keys) || Object.keys(d).length!==keys.length || d.type!=='retac-rito-ui' || modules.indexOf(d.module)<0 || d.module==='ar') return;
+    if(typeof d.page!=='string' || pages[d.module].indexOf(d.page)<0 || ['editing','composing','modalOpen'].some(function(k){return typeof d[k]!=='boolean';})) return;
+    var c=getContext(), frame=document.getElementById(d.module+'Frame');
+    if(!frame || e.source!==frame.contentWindow || !allowed(d.module) || c.module!==d.module || c.screen!=='app') return;
+    if(e.origin!==documentOrigin() || (e.origin==='null' && documentOrigin()!=='null')) return;
+    childState={module:d.module,page:d.page,editing:d.editing,composing:d.composing,modalOpen:d.modalOpen};
+    emit('ui:activity',{module:d.module,editing:d.editing,composing:d.composing,modalOpen:d.modalOpen});schedule();
+  }
+  function dispose(replacing) {
+    if(disposed) return; clearGuide();if(replacing!==true)modules.forEach(function(m){if(m!=='ar')childMessage(m,'currentPage','disable');});disposed=true;active.clear();subscribers=[];
+    if(observer) observer.disconnect(); if(timer!==null) clearTimeout(timer);timer=null;
+    if(expiryTimer!==null) clearTimeout(expiryTimer);expiryTimer=null;previousToken='';previousIdentity=null;
+    listeners.forEach(function(l){l[0].removeEventListener(l[1],l[2],l[3]);});listeners=[];childState=null;
+  }
+  window.RitoBridge={getContext:getContext,emit:emit,subscribe:subscribe,guide:guide,getBusy:getBusy,dispose:dispose,clearGuide:clearGuide,beginOperation:beginOperation,finishOperation:finishOperation,isEnabled:enabled};
+  if(!enabled()) {modules.forEach(function(m){if(m!=='ar')childMessage(m,'currentPage','disable');});return;}
+  listen(window,'message',metadata);listen(window,'resize',positionGuide,{passive:true});listen(window,'scroll',positionGuide,{passive:true,capture:true});
+  ['input','change','keydown','pointerdown','focusin','compositionstart','compositionend'].forEach(function(name){listen(document,name,activity,{capture:true,passive:true});});
+  listen(window,'pagehide',dispose);
+  observer=new MutationObserver(function(records){
+    records.forEach(function(r){
+      if(r.type==='attributes' && r.attributeName==='srcdoc' && r.target.tagName==='IFRAME') {
+        active.forEach(function(rec,id){if(rec.frame===r.target) active.delete(id);});expiry();
+        frameEpochs.set(r.target,(frameEpochs.get(r.target)||0)+1);childState=null;
+      }
+    });
+    if(records.some(function(r){return !r.target.closest || !r.target.closest('[data-rito-owned]');})) schedule();
+  });
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','disabled','inert','aria-busy','data-suite-module','srcdoc']});
+  refresh();
+})();
+</script>

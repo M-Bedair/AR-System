@@ -1,0 +1,119 @@
+<style>
+/* Only the bank statement table. Deposit and the existing palette are unchanged. */
+#collectionsPage{min-width:0}#collectionsPage .bank-table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#collectionsPage .payment-allocation-table{width:100%;min-width:1260px;table-layout:fixed}
+#collectionsPage .payment-allocation-table th,#collectionsPage .payment-allocation-table td{padding:10px 8px;vertical-align:top;box-sizing:border-box}
+#collectionsPage col.bank-col-customer{width:230px}#collectionsPage col.bank-col-amount{width:110px}#collectionsPage col.bank-col-status{width:190px}#collectionsPage col.bank-col-date{width:110px}#collectionsPage col.bank-col-type{width:130px}#collectionsPage col.bank-col-comments{width:246px}
+#collectionsPage .bank-col-amount,#collectionsPage .bank-col-date{white-space:nowrap}#collectionsPage td.bank-col-description,#collectionsPage td.bank-col-type{white-space:normal;overflow-wrap:anywhere}
+#collectionsPage .payment-allocation{min-width:0;width:100%;gap:6px}#collectionsPage .payment-allocation-main{gap:4px}#collectionsPage .payment-allocation-main select{width:100%;min-width:0;max-width:100%;padding-inline:7px}
+#collectionsPage .payment-split{min-width:0;padding:6px;gap:5px}#collectionsPage .payment-split input{width:100%;min-width:0;box-sizing:border-box}#collectionsPage .allocation-badge{max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+#collectionsPage .customer-picker{width:100%;min-width:0;max-width:none}#collectionsPage .customer-picker-input-row{grid-template-columns:minmax(0,1fr) 24px auto;gap:3px}
+#collectionsPage .customer-picker-menu{width:100%;max-width:100%;box-sizing:border-box}
+#collectionsPage .bank-comment-control{width:100%;min-width:0;max-width:none;display:grid;gap:5px}
+#collectionsPage .bank-comment-control textarea{width:100%;min-height:64px;max-height:180px;resize:vertical;font:inherit;line-height:1.5;box-sizing:border-box}
+.bank-comment-actions,.bank-learn-actions{display:flex;flex-wrap:wrap;gap:5px}.bank-comment-actions button,.bank-learn-actions button{font-size:11px;padding:5px 8px;min-height:30px}
+.bank-comment-status,.bank-remember-status,.bank-learn-summary{font-size:10px;line-height:1.6;color:var(--muted,#9fb2c2);white-space:normal;overflow-wrap:anywhere}
+.bank-comment-status[data-error=true],.bank-remember-status[data-error=true]{color:#f18e8e}.bank-learn-control{margin-top:5px;display:grid;gap:4px}
+.bank-learn-confirmation{display:grid;gap:5px;padding-top:5px}.bank-learn-confirmation[hidden]{display:none!important}.bank-learn-summary{margin:0}
+/* The shared phone enhancer adds m-stack to every list. Keep this dense,
+   editable bank table in its own horizontal scroller instead of card cells. */
+@media(max-width:760px){
+  #collectionsPage table.payment-allocation-table.m-stack{display:table;width:100%;min-width:1260px!important}
+  #collectionsPage .payment-allocation-table.m-stack thead{display:table-header-group}
+  #collectionsPage .payment-allocation-table.m-stack tbody{display:table-row-group;width:auto}
+  #collectionsPage .payment-allocation-table.m-stack tr{display:table-row;width:auto;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}
+  #collectionsPage .payment-allocation-table.m-stack td{display:table-cell;width:auto;padding:10px 8px!important;border-bottom:1px solid var(--line,#1c466b)!important;text-align:start!important;vertical-align:top}
+  #collectionsPage .payment-allocation-table.m-stack td::before{display:none}
+  #collectionsPage .payment-allocation-table.m-stack td select,#collectionsPage .payment-allocation-table.m-stack td input:not([type=checkbox]):not([type=radio]):not([type=file]),#collectionsPage .payment-allocation-table.m-stack td textarea{width:100%!important;max-width:100%}
+  #collectionsPage .payment-allocation-table.m-stack td.bank-col-amount,#collectionsPage .payment-allocation-table.m-stack td.bank-col-date{white-space:nowrap!important}
+  #collectionsPage .bank-comment-actions button,#collectionsPage .bank-learn-actions button{min-height:44px}
+}
+</style>
+<script>
+(function(w,d){
+  'use strict';
+  if(w.BankMetadataUI)return;
+  var drafts=new Map(),learns=new Map(),sessionToken=null;
+  var METHODS=['bankSaveComment','bankLearnCounterparty'];
+  function token(){return typeof w.SUITE_TOKEN==='string'?w.SUITE_TOKEN:'';}
+  function allowed(){try{return !!token()&&typeof w.suiteCan_==='function'&&w.suiteCan_(w.SUITE_USER,'ar','payments','edit');}catch(e){return false;}}
+  function text(value){return String(value===null||value===undefined?'':value);}
+  function esc(value){return text(value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function findRow(id){return ((w.STATE||{}).payments||[]).find(function(row){return text(row.Payment_ID)===id;});}
+  function notesUnavailable(row){return !!(row&&row.Comment_Unavailable===true);}
+  function aliasesUnavailable(row){return !!(row&&row.Counterparty_Match&&row.Counterparty_Match.status==='unavailable');}
+  function syncSession(){var current=token();if(current!==sessionToken){sessionToken=current;drafts.clear();learns.clear();Array.prototype.forEach.call(d.querySelectorAll('[data-bank-learn-confirmation]'),function(el){el.hidden=true;});}return current;}
+  function entry(row){syncSession();var id=text(row.Payment_ID),saved=text(row.Comment),item=drafts.get(id);if(!item){item={base:saved,value:saved,dirty:false,pending:false,message:'',error:false};drafts.set(id,item);}else if(!item.dirty&&!item.pending){item.base=saved;item.value=saved;}return item;}
+  function elements(attribute,id){return Array.prototype.filter.call(d.querySelectorAll('['+attribute+']'),function(el){return el.getAttribute(attribute)===id;});}
+  function updateComment(id){var item=drafts.get(id);if(!item)return;var unavailable=notesUnavailable(findRow(id)),edit=allowed()&&!unavailable;elements('data-bank-comment-id',id).forEach(function(el){if(el.value!==item.value)el.value=item.value;el.readOnly=!edit;});
+    elements('data-bank-comment-save',id).forEach(function(el){el.disabled=!edit||item.pending||!item.dirty;});
+    elements('data-bank-comment-clear',id).forEach(function(el){el.disabled=!edit||item.pending||(!item.value&&!item.base);});
+    elements('data-bank-comment-status',id).forEach(function(el){el.textContent=unavailable?'تعذّرت قراءة مخزن الملاحظات؛ الحفظ متوقف لحماية البيانات. راجع مسؤول النظام.':item.message||(item.dirty?'ملاحظات غير محفوظة':'');el.dataset.error=item.error||unavailable?'true':'false';});
+    elements('data-bank-comment-control',id).forEach(function(el){el.setAttribute('aria-busy',item.pending?'true':'false');});
+  }
+  function buildCommentControl(row){var id=text(row.Payment_ID);if(!id)return '<span class="muted">—</span>';var item=entry(row),edit=allowed()&&!notesUnavailable(row),disabled=edit?'':' disabled',readonly=edit?'':' readonly';
+    return '<div class="bank-comment-control" data-bank-comment-control="'+esc(id)+'" aria-busy="'+(item.pending?'true':'false')+'">'+
+      '<textarea data-bank-comment-id="'+esc(id)+'" maxlength="1000" rows="2" aria-label="ملاحظات العملية البنكية" dir="auto" placeholder="ملاحظات / Comments"'+readonly+'>'+esc(item.value)+'</textarea>'+
+      '<div class="bank-comment-actions"><button type="button" class="ghost" data-bank-comment-save="'+esc(id)+'"'+(disabled||item.pending||!item.dirty?' disabled':'')+'>حفظ الملاحظة</button>'+
+      '<button type="button" class="ghost" data-bank-comment-clear="'+esc(id)+'"'+(disabled||item.pending||(!item.value&&!item.base)?' disabled':'')+'>مسح وحفظ</button></div>'+
+      '<span class="bank-comment-status" data-bank-comment-status="'+esc(id)+'" role="status" data-error="'+(item.error?'true':'false')+'">'+esc(item.message||(item.dirty?'ملاحظات غير محفوظة':''))+'</span></div>';
+  }
+  function matchMessage(row){var status=row&&row.Counterparty_Match&&row.Counterparty_Match.status;return status==='unavailable'?'تعذّرت قراءة سجل أسماء المحوّلين؛ التعلّم متوقف. راجع مسؤول النظام.':status==='ambiguous'?'اسم المحوّل ملتبس؛ اختار العميل يدويًا.':status==='known'?'اسم محوّل محفوظ؛ راجع العميل قبل الحفظ المالي.':'اختيار العميل من القائمة يتعلّم اسم المحوّل الواضح للكشوف القادمة فقط.';}
+  function learnEntry(id){var item=learns.get(id);if(!item){item={generation:0,pending:false,queued:null,confirmation:null,selectedId:'',message:'',error:false};learns.set(id,item);}return item;}
+  function selectedCustomer(id){var input=d.getElementById('paymentCustomer_'+id),customerId=input&&text(input.dataset.customerId).trim();return customerId&&typeof w.findCustomerOptionById==='function'?w.findCustomerOptionById(customerId):null;}
+  function confirmationText(item){var c=item.confirmation;if(!c)return '';return 'الاسم «'+c.alias+'» مرتبط بـ '+(c.previous.join(' / ')||'ربط سابق ملتبس')+'. هل تؤكد تصحيح الربط إلى '+c.customerName+' للكشوف القادمة فقط؟ اختيار الحركة الحالية يظل محفوظًا بالطريقة المعتادة.';}
+  function updateLearn(id){var item=learns.get(id),row=findRow(id);if(!item||!row)return;var unavailable=aliasesUnavailable(row),valid=allowed()&&!unavailable,show=!!item.confirmation&&valid&&!item.pending;
+    elements('data-bank-remember-status',id).forEach(function(el){el.textContent=unavailable?matchMessage(row):item.message||matchMessage(row);el.dataset.error=item.error||unavailable?'true':'false';});
+    elements('data-bank-learn-control',id).forEach(function(el){el.setAttribute('aria-busy',item.pending||item.queued?'true':'false');});
+    elements('data-bank-learn-confirmation',id).forEach(function(el){el.hidden=!show;});
+    elements('data-bank-learn-summary',id).forEach(function(el){el.textContent=confirmationText(item);});
+    elements('data-bank-learn-confirm',id).concat(elements('data-bank-learn-cancel',id)).forEach(function(el){el.disabled=!show;});
+  }
+  // Kept as the existing rendering hook: it is now passive status plus conflict
+  // confirmation. There is no manual sender editor or extra learning button.
+  function buildRememberControl(row){syncSession();var id=text(row.Payment_ID);if(!id)return '';var item=learnEntry(id);return '<div class="bank-learn-control" data-bank-learn-control="'+esc(id)+'" aria-busy="'+(item.pending||item.queued?'true':'false')+'"><small class="bank-remember-status" data-bank-remember-status="'+esc(id)+'" role="status">'+esc(item.message||matchMessage(row))+'</small><div class="bank-learn-confirmation" data-bank-learn-confirmation="'+esc(id)+'" hidden><p class="bank-learn-summary" data-bank-learn-summary="'+esc(id)+'"></p><div class="bank-learn-actions"><button type="button" class="ghost" data-bank-learn-confirm="'+esc(id)+'" disabled>تأكيد تصحيح الربط</button><button type="button" class="ghost" data-bank-learn-cancel="'+esc(id)+'" disabled>إلغاء التصحيح</button></div></div></div>';}
+  // Typing invalidates the offered confirmation and queued work. It never
+  // teaches an alias; only an exact option click/Enter invokes customerSelected.
+  function customerChanged(id){syncSession();id=text(id);var item=learnEntry(id);item.generation++;item.queued=null;item.confirmation=null;item.selectedId='';item.message='';item.error=false;updateLearn(id);}
+  function afterRender(){syncSession();drafts.forEach(function(_,id){updateComment(id);});learns.forEach(function(item,id){var selected=selectedCustomer(id);if(item.selectedId&&(!selected||text(selected.id)!==item.selectedId)){item.generation++;item.queued=null;item.confirmation=null;item.selectedId='';item.message='';item.error=false;}updateLearn(id);});}
+  function request(method,payload,ok,fail){var requestToken=syncSession(),settled=false;if(!allowed()||METHODS.indexOf(method)<0){fail(new Error('ليس لديك صلاحية تعديل بيانات البنك.'));return;}
+    var timer=w.setTimeout(function(){if(settled)return;settled=true;if(token()===requestToken)fail(new Error('انتهت مهلة الاتصال. قد يكون الحفظ اكتمل؛ حدّث الكشف وتأكد قبل إعادة المحاولة.'));},180000);
+    function finish(fn,value){if(settled)return;settled=true;w.clearTimeout(timer);if(token()!==requestToken){syncSession();return;}fn(value);}
+    try{w.google.script.run.withSuccessHandler(function(result){if(!result||result.ok!==true){finish(fail,new Error('لم يتم تأكيد الحفظ. حدّث الكشف وتأكد من النتيجة.'));return;}finish(ok,result);}).withFailureHandler(function(error){finish(fail,error);})[method](requestToken,payload);}catch(error){finish(fail,error);}
+  }
+  function message(error){return text(error&&error.message||error||'تعذّر إتمام الطلب.').slice(0,600);}
+  function saveComment(id,clear){syncSession();id=text(id);var row=findRow(id),item=row&&entry(row);if(!item||item.pending||!allowed()||notesUnavailable(row))return;if(clear){item.value='';item.dirty=item.base!=='';}
+    if(!item.dirty){updateComment(id);return;}var submitted=item.value;item.pending=true;item.message='جاري حفظ الملاحظة...';item.error=false;updateComment(id);
+    request('bankSaveComment',{paymentId:id,comment:submitted,expectedComment:item.base},function(result){if(text(result.Payment_ID)!==id){item.pending=false;item.message='تعذّر التحقق من العملية المحفوظة. حدّث الكشف.';item.error=true;updateComment(id);return;}item.pending=false;item.base=text(result.Comment);item.dirty=item.value!==item.base;item.message=item.dirty?'تم الحفظ؛ توجد كتابة أحدث لم تُحفظ.':'تم حفظ الملاحظة.';var current=findRow(id);if(current)current.Comment=item.base;updateComment(id);},function(error){item.pending=false;item.error=true;item.message=message(error);updateComment(id);});
+  }
+  function currentSelection(id,item,job){var selected=selectedCustomer(id);return learns.get(id)===item&&item.generation===job.generation&&selected&&text(selected.id)===job.customerId;}
+  function settleLearn(id,item,job,result,error){if(learns.get(id)!==item)return;item.pending=false;
+    if(currentSelection(id,item,job)){item.confirmation=null;item.error=!!error;
+      if(error)item.message=message(error);
+      else if(!result||text(result.Payment_ID)!==id)item.message='تعذّر التحقق من العملية؛ أعد اختيار العميل.',item.error=true;
+      else if(result.status==='confirmation_required'){
+        var alias=result.aliasState;
+        if(!alias||typeof alias.key!=='string'||!alias.key||typeof alias.version!=='string'||!alias.version||typeof result.confirmationToken!=='string'||!result.confirmationToken){item.message='تعذّر التحقق من ربط الاسم؛ أعد اختيار العميل.';item.error=true;}
+        else{item.confirmation={customerId:job.customerId,customerName:job.customerName,generation:job.generation,alias:text(alias.alias||alias.key),key:alias.key,version:alias.version,confirmationToken:result.confirmationToken,previous:(Array.isArray(result.previousCustomers)?result.previousCustomers:[]).map(function(c){return text(c.Customer_Name||c.Customer_ID);})};item.message='يوجد تعارض مع ربط محفوظ؛ راجع تأكيد التصحيح أدناه.';}
+      }else if(result.status==='learned'||result.status==='unchanged'){item.message=result.status==='learned'?'تم حفظ اسم المحوّل للكشوف القادمة فقط. لم يتم حفظ أو ترحيل الحركة.':'اسم المحوّل محفوظ بالفعل للعميل المختار.';var row=findRow(id);if(row&&result.match)row.Counterparty_Match=result.match;}
+      else if(result.status==='skipped')item.message='لم يمكن استخراج اسم محوّل واحد واضح بثقة؛ لم يُنشأ ربط. اختيار العميل الحالي لم يتغير.';
+      else{item.message='لم يتم تأكيد تعلّم الاسم؛ أعد اختيار العميل عند الحاجة.';item.error=true;}
+    }
+    var queued=item.queued;item.queued=null;if(queued&&currentSelection(id,item,queued)){sendLearn(id,item,queued);return;}updateLearn(id);
+  }
+  function sendLearn(id,item,job,confirmation){if(!currentSelection(id,item,job)||!allowed()||aliasesUnavailable(findRow(id)))return;item.pending=true;item.confirmation=null;item.message=confirmation?'جاري تأكيد تصحيح الربط...':'جاري تعلّم اسم المحوّل للكشوف القادمة...';item.error=false;updateLearn(id);
+    var payload={paymentId:id,customerId:job.customerId};if(confirmation){payload.expectedAliasKey=confirmation.key;payload.expectedVersion=confirmation.version;payload.confirmationToken=confirmation.confirmationToken;payload.replaceConfirmed=true;}
+    request('bankLearnCounterparty',payload,function(result){settleLearn(id,item,job,result,null);},function(error){settleLearn(id,item,job,null,error);});
+  }
+  function customerSelected(id){syncSession();id=text(id);var row=findRow(id),selected=selectedCustomer(id);if(!row||!selected||!allowed()||aliasesUnavailable(row)||(row.Payment_Type||'Customer Collection')!=='Customer Collection')return;
+    var item=learnEntry(id);item.generation++;item.confirmation=null;item.error=false;item.selectedId=text(selected.id);var job={generation:item.generation,customerId:item.selectedId,customerName:text(selected.name)};
+    if(item.pending){item.queued=job;item.message='سيتم فحص آخر عميل اخترته بعد اكتمال الطلب الحالي.';updateLearn(id);}else sendLearn(id,item,job);
+  }
+  function confirmLearn(id){syncSession();id=text(id);var item=learns.get(id),c=item&&item.confirmation;if(!c||item.pending)return;var job={generation:c.generation,customerId:c.customerId,customerName:c.customerName};if(!currentSelection(id,item,job)){customerChanged(id);return;}sendLearn(id,item,job,c);}
+  function cancelLearn(id){syncSession();id=text(id);var item=learns.get(id);if(!item||item.pending)return;item.generation++;item.queued=null;item.confirmation=null;item.message='تم إلغاء تصحيح الربط؛ اختيار العميل الحالي لم يتغير.';item.error=false;updateLearn(id);}
+  d.addEventListener('input',function(event){syncSession();var el=event.target;if(el&&el.hasAttribute&&el.hasAttribute('data-bank-comment-id')){if(!allowed())return;var id=el.dataset.bankCommentId,row=findRow(id),item=row&&entry(row);if(item&&!notesUnavailable(row)){item.value=el.value;item.dirty=item.value!==item.base;item.message='';item.error=false;updateComment(id);}}});
+  d.addEventListener('click',function(event){syncSession();var el=event.target&&event.target.closest&&event.target.closest('button');if(!el)return;if(el.hasAttribute('data-bank-comment-save'))saveComment(el.dataset.bankCommentSave,false);else if(el.hasAttribute('data-bank-comment-clear'))saveComment(el.dataset.bankCommentClear,true);else if(el.hasAttribute('data-bank-learn-confirm'))confirmLearn(el.dataset.bankLearnConfirm);else if(el.hasAttribute('data-bank-learn-cancel'))cancelLearn(el.dataset.bankLearnCancel);});
+  if(w.MutationObserver&&d.body)new w.MutationObserver(function(){syncSession();}).observe(d.body,{attributes:true,attributeFilter:['data-suite-module']});
+  w.BankMetadataUI={buildCommentControl:buildCommentControl,buildRememberControl:buildRememberControl,afterRender:afterRender,customerChanged:customerChanged,customerSelected:customerSelected};
+})(window,document);
+</script>

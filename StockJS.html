@@ -1,0 +1,477 @@
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const WORDS= {
+  reviewPage: ['متابعة الصلاحيات', 'Expiry review'], archivePage: ['الأرشيف', 'Archive'], archiveReport: ['ريتـاك العريش — تقرير الأرشيف',
+  'Retac El Arish — Archive Report'], title: ['متابعة صلاحيات المخزون', 'Stock Expiry Review'], subtitle: ['استيراد استلامات الفندق ومتابعة تاريخ انتهاء كل دفعة',
+  'Import hotel receipts and review each batch expiry'], import: ['استيراد Excel', 'Import Excel'], add: ['إضافة دفعة', 'Add batch'],
+  valueLabel: ['قيمة الدفعات قيد المتابعة', 'Value under review'], valueHint: ['يشمل المنتهي وبدون تاريخ · جنيه مصري', 'Includes expired and undated · EGP'],
+  countLabel: ['تنتهي خلال ٣٠ يومًا', 'Expiring within 30 days'], countHint: ['من اليوم حتى ٣٠ يومًا · بدون المؤرشف', 'Today through day 30 · Excludes archived'],
+  soonLabel: ['قرب انتهاء الصلاحية', 'Expiring soon'], soonHint: ['خلال ١٠ أيام، يشمل اليوم', 'Within 10 days, including today'],
+  expiredLabel: ['منتهي الصلاحية', 'Expired'], missing: ['بدون تاريخ انتهاء', 'No expiry date'], batches: ['متابعة الدفعات',
+  'Batch review'], orderHint: ['الأقرب انتهاءً أولاً، ثم الدفعات بدون تاريخ', 'Earliest expiry first, then undated batches'],
+  refresh: ['تحديث', 'Refresh'], print: ['طباعة التقرير', 'Print report'], excel: ['تنزيل Excel', 'Export Excel'], reportTitle: ['ريتـاك العريش — تقرير الصلاحيات',
+  'Retac El Arish — Expiry Report'], footer: ['الأداة لمراجعة الصلاحية فقط · الصرف والخصم في سيستم الفندق · توقيت القاهرة',
+  'Expiry review only · Stock movements stay in the hotel system · Cairo time'], formHint: ['الدفعات المستوردة: عدّل تاريخ الانتهاء والمتابعة والملاحظات. باقي البيانات تُحدَّث بإعادة الاستيراد.',
+  'Imported batches: edit expiry, follow-up and notes. Re-import to update source fields.'], cancel: ['إلغاء', 'Cancel'],
+  save: ['حفظ', 'Save'], importHint: ['ارفع تقرير Receiving Orders. يُستبعد Invoice Number وPO number، وتُتخطّى العناوين والإجماليات. يُحتفظ بالصلاحية والمتابعة والأرشفة عند إعادة رفع نفس الاستلام.',
+  'Upload Receiving Orders. Invoice Number and PO number are excluded; headings and totals are skipped. Re-import preserves expiry, follow-up and archive state.'],
+  confirmImport: ['تأكيد الاستيراد', 'Confirm import'], search: ['ابحث بالكود أو الصنف أو رقم الاستلام…', 'Search item, code or receiving number…'],
+  allStatus: ['كل حالات الصلاحية', 'All expiry states'], allStores: ['كل المخازن', 'All stores'], allFollow: ['كل حالات المتابعة',
+  'All follow-up states'], active: ['قيد المتابعة', 'Active review'], archived: ['مؤرشف', 'Archived'], allArchive: ['الكل مع الأرشيف',
+  'Include archived'], safe: ['أكثر من ١٠ أيام', 'More than 10 days'], soon: ['خلال ١٠ أيام', 'Within 10 days'], urgent: ['١–٣ أيام',
+  '1–3 days'], today: ['ينتهي اليوم', 'Expires today'], expired: ['منتهي الصلاحية', 'Expired'], soonLegend: ['٤–١٠ أيام',
+  '4–10 days'], unreviewed: ['لم تتم المراجعة', 'Not reviewed'], notified: ['تم إبلاغ القسم', 'Department notified'], handled: ['تم التعامل',
+  'Action taken'], edit: ['تعديل / متابعة', 'Edit / Follow up'], archive: ['أرشفة', 'Archive'], restore: ['استرجاع', 'Restore'],
+  notes: ['ملاحظات', 'Notes'], followUp: ['حالة المتابعة', 'Follow-up'], archiveState: ['الأرشفة', 'Archive state'], archivedAt: ['تاريخ الأرشفة',
+  'Archived at'], expiry: ['تاريخ الانتهاء', 'Expiry date'], days: ['الأيام المتبقية', 'Days remaining'], action: ['إجراء',
+  'Action'], empty: ['لا توجد بيانات مطابقة', 'No matching records'], loading: ['جاري تحميل البيانات…', 'Loading data…'],
+  loaded: ['تم تحديث البيانات', 'Data refreshed'], error: ['تعذر إكمال العملية', 'Could not complete the operation'], todayLabel: ['تاريخ اليوم',
+  'Today'], total: ['إجمالي التقرير', 'Report total'], records: ['صف', 'rows'], archiveConfirm: ['أرشفة الدفعة وإخفاؤها من التنبيهات دون حذف بياناتها؟',
+  'Archive this batch and exclude it from alerts without deleting it?'], restoreConfirm: ['استرجاع الدفعة إلى المتابعة والتنبيهات؟',
+  'Restore this batch to review and alerts?'], libraryError: ['تعذر تحميل قارئ Excel. تحقق من الإنترنت وأعد تحميل الصفحة.',
+  'Excel reader did not load. Check your connection and reload.'], fileSize: ['الحد الأقصى ١٠ ميجابايت', 'Maximum file size is 10 MB'],
+  noRows: ['لم يتم العثور على صفوف Receiving Orders صالحة', 'No valid Receiving Orders rows found'], duplicate: ['صفوف متكررة بنفس الاستلام والصنف والمخزن والوحدة؛ راجع الملف',
+  'Duplicate receipt/item/store/unit lines; review the file'], badRow: ['بيانات غير صالحة في صف', 'Invalid data at row'],
+  preview: ['معاينة قبل الحفظ', 'Preview before saving'], missingHint: ['التواريخ الجديدة فارغة؛ أضف تاريخ الانتهاء بعد الاستيراد',
+  'New expiry dates are blank; enter them after importing'], added: ['تمت الإضافة', 'Added'], updated: ['تم التحديث', 'Updated'],
+  unchanged: ['بدون تغيير', 'Unchanged'], importing: ['جاري الاستيراد…', 'Importing…'], legendHint: ['المؤرشف خارج التنبيهات، وحالة المتابعة لا تلغي تنبيه الصلاحية',
+  'Archived batches are excluded from alerts. Follow-up state does not suppress expiry alerts.']
+};
+Object.assign(WORDS, {
+  home: ['الرئيسية', 'Home'], reports: ['التقارير', 'Reports'], settings: ['الإعدادات', 'Settings'], department: ['القسم المالي',
+  'Finance Department'], heroDescription: ['مراجعة تواريخ صلاحية الأصناف ومتابعة كل دفعة بسهولة.', 'Review stock expiry dates and follow up on every batch.'],
+  nearestTitle: ['أقرب تاريخ انتهاء', 'Nearest expiry'], totalItems: ['إجمالي الأصناف', 'Unique items'], uniqueHint: ['صنف في الدفعات غير المؤرشفة',
+  'Items in active batches'], openBatch: ['عرض الدفعة', 'View batch'], completeDates: ['استكمال التواريخ', 'Complete dates'],
+  appearanceHint: ['تفضيلات العرض محفوظة على هذا الجهاز.', 'Display preferences are saved on this device.'], languageLabel: ['اللغة',
+  'Language'], themeLabel: ['المظهر', 'Appearance'], light: ['فاتح', 'Light'], dark: ['داكن', 'Dark'], reportHint: ['التقرير يشمل الصفوف الظاهرة حسب الصفحة والفلاتر الحالية، بالقيم المحفوظة.',
+  'Reports include the current view and filters, using saved values.'], noneUpcoming: ['لا توجد دفعات بتاريخ قادم', 'No upcoming dated batches'],
+  thirty: ['خلال ٣٠ يومًا', 'Within 30 days'], attention: ['تنبيهات الصلاحية', 'Expiry alerts']
+});
+let navSection='home', nearestId=null;
+let theme='light';
+try {
+  theme=localStorage.getItem('stockTheme')==='dark'?'dark': 'light'
+} catch {
+}
+function setTheme(value) {
+  theme=value;
+  document.documentElement.dataset.theme=theme;
+  $('themeSetting').value=theme;
+  $('themeToggle').setAttribute('aria-pressed', String(theme==='dark'));
+  try {
+    localStorage.setItem('stockTheme', theme)
+  } catch {
+  }
+}
+function closeMenu() {
+  document.body.classList.remove('menu-open');
+  $('navBackdrop').hidden=true;
+  $('menuToggle').setAttribute('aria-expanded', 'false')
+}
+function dashboard(active) {
+  const now=new Date(), locale=lang==='ar'?'ar-EG': 'en-GB';
+  $('date').textContent=new Intl.DateTimeFormat(locale, {
+    timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(now);
+  $('dateEnglish').textContent=lang==='ar'?new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', dateStyle: 'medium'
+  }).format(now): '';
+  const hour=Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', hour: 'numeric', hourCycle: 'h23'
+  }).format(now));
+  $('greeting').textContent=lang==='ar'?(hour<12?'صباح الخير،': 'مساء الخير،'): (hour<12?'Good Morning,': hour<18?'Good Afternoon,': 'Good Evening,');
+  const next=active.find(r=>r.days!==null&&r.days>=0);
+  nearestId=next?.id||null;
+  $('nearestDate').textContent=next?next.expiry.split('-').reverse().join('-'): '—';
+  $('nearestName').textContent=next?next.item: t('noneUpcoming');
+  $('nearestBadge').innerHTML=next?daysBadge(next): '';
+  $('nearestQuantity').textContent=next?fieldLabel('quantity')+': '+num(next.quantity)+' '+next.unit: '';
+  $('nearestOpen').disabled=!next;
+  $('uniqueItems').textContent=new Set(active.map(r=>r.code||r.item)).size;
+  $('undatedTotal').textContent=active.filter(r=>r.days===null).length;
+  const alerts=active.filter(r=>r.days!==null&&r.days<=10).length;
+  $('alertDot').hidden=!alerts;
+  $('alertDot').textContent=alerts;
+  $('notifications').title=t('attention')+': '+alerts;
+  $('globalSearch').placeholder=t('search');
+  $('languageSetting').value=lang;
+  document.querySelectorAll('.nav-button').forEach(b=> {
+    b.title=b.textContent.trim(); b.setAttribute('aria-label', b.textContent.trim())
+  });
+}
+function filterDashboard(status) {
+  if(!data||busy||loading)return;
+  setView('active');
+  $('status').value=status;
+  render();
+  $('reviewPanel').scrollIntoView({
+    behavior: 'smooth', block: 'start'
+  });
+  closeMenu()
+}
+const SOURCE=[['receivingNumber', 'رقم الاستلام', 'Receiving number'], ['received', 'تاريخ الاستلام', 'Date'], ['receivingDescription',
+'وصف الاستلام', 'Receiving description'], ['sourceStatus', 'حالة الاستلام', 'Status'], ['code', 'كود الصنف', 'Item Number'],
+['item', 'اسم الصنف', 'Item Description'], ['store', 'المخزن', 'Store'], ['unit', 'وحدة المخزن', 'Store unit'], ['quantity',
+'الكمية', 'Qty'], ['submittedQty', 'الكمية المقدَّمة', 'Submitted qty'], ['price', 'سعر الاستلام', 'Receiving price'], ['total',
+'القيمة الإجمالية', 'Gross value']];
+const HIDDEN_TABLE_FIELDS=new Set(['receivingDescription', 'submittedQty', 'followUp']);
+const expiryDrafts=new Map();
+const FOLLOW=['لم تتم المراجعة', 'تم إبلاغ القسم', 'تم التعامل'];
+let lang='ar';
+try {
+  lang=localStorage.getItem('stockLanguage')==='en'?'en': 'ar';
+} catch {
+}
+let activeView='active';
+let data=null, visible=[], editing=null, busy=false, loading=false, importList=[];
+const t=k=>(WORDS[k]||[k, k])[lang==='en'?1: 0];
+const fieldLabel=k=> {
+  const f=SOURCE.find(r=>r[0]===k);
+  return f?f[lang==='en'?2: 1]: t(k)
+};
+const followLabel=v=>t(['unreviewed', 'notified', 'handled'][Math.max(0, FOLLOW.indexOf(v))]);
+const esc=v=>String(v??'').replace(/[&<>"']/g, c=>({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}
+[c]));
+const num=v=>Number(v).toLocaleString('en-US', {
+  maximumFractionDigits: 2, minimumFractionDigits: 2
+});
+const rpc=(name, ...args)=>new Promise((resolve, reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));
+function message(s, error=false) {
+  $('message').textContent=s;
+  $('message').classList.toggle('error', error)
+}
+function dateNow() {
+  const p=new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(new Date()).reduce((a, p)=>(a[p.type]=p.value, a), {
+  });
+  return `${p.year}-${p.month}-${p.day}`;
+}
+function rollDate() {
+  if(!data)return;
+  data.today=dateNow();
+  data.rows.forEach(r=> {
+    r.days=r.expiry?Math.round((Date.parse(r.expiry+'T00:00:00Z')-Date.parse(data.today+'T00:00:00Z'))/86400000): null; r.status=r.days===null?'missing': r.days<0?'expired': r.days===0?'today': r.days<=3?'urgent': r.days<=10?'soon': 'safe'
+  });
+  data.rows.sort((a, b)=>(a.days===null?Infinity: a.days)-(b.days===null?Infinity: b.days)||a.item.localeCompare(b.item));
+}
+function options(id, rows) {
+  const prev=$(id).value;
+  $(id).innerHTML=rows.map(([v, n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('');
+  if(rows.some(r=>r[0]===prev))$(id).value=prev;
+}
+function translate() {
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='ar'?'rtl': 'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  $('language').textContent=lang==='ar'?'English': 'العربية';
+  $('search').placeholder=t('search');
+  options('status', [['active', t('allStatus')], ...['thirty', 'attention', 'missing', 'expired', 'today', 'urgent', 'soon',
+  'safe'].map(k=>[k, t(k)])]);
+  options('followFilter', [['', t('allFollow')], ...FOLLOW.map(v=>[v, followLabel(v)])]);
+  updateStores();
+  $('legend').innerHTML=['expired', 'today', 'urgent', 'soon', 'safe', 'missing'].map(k=>`<span class="badge ${k}">${t(k==='soon'?'soonLegend':k)}</span>`).join('')+`<span>${t('legendHint')}</span>`;
+  updateView();
+  if(data)render();
+}
+function updateStores() {
+  options('store', [['', t('allStores')], ...[...new Set((data?.rows||[]).map(r=>r.store).filter(Boolean))].sort().map(s=>[s,
+  s])]);
+}
+async function refresh() {
+  if(busy||loading)return;
+  loading=true;
+  let succeeded=false;
+  $('refresh').disabled=true;
+  const previousRetry=$('stockLoadRetry');if(previousRetry)previousRetry.remove();
+  message(t('loading'));
+  if(!data){$('results').textContent=lang==='ar'?'جاري تحميل البيانات…':'Loading data…';$('rows').innerHTML='';['value','count','soon','expired','uniqueItems','undatedTotal'].forEach(id=>{if($(id))$(id).textContent='—';});}
+  try {
+    const next=await rpc('getData');
+    if(!next||!Array.isArray(next.rows)||typeof next.today!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(next.today))throw new Error(lang==='ar'?'استجابة المخزون غير مكتملة؛ أعد تحميل الوحدة.':'Incomplete stock response; reload the module.');
+    data=next;
+    updateStores();
+    render();
+    $('add').disabled=false;
+    $('quickAdd').disabled=false;
+    $('importOpen').disabled=false;
+    message(t('loaded'));
+    succeeded=true;
+  } catch(e) {
+    message(t('error')+': '+e.message, true);
+    if(!data){$('results').textContent=lang==='ar'?'البيانات غير متاحة؛ ليست نتيجة صفرية.':'Data unavailable; no row count confirmed.';$('rows').innerHTML='';}
+    const retry=document.createElement('button');retry.id='stockLoadRetry';retry.type='button';retry.textContent=lang==='ar'?'إعادة المحاولة':'Retry';retry.onclick=refresh;$('message').appendChild(document.createTextNode(' '));$('message').appendChild(retry);
+  } finally {
+    loading=false;
+    $('refresh').disabled=false;
+    // Announce only after the real data render and native controls are ready.
+    if(succeeded)window.dispatchEvent(new Event('retac-module-ready'));
+  }
+}
+
+function columns() {
+  return [...SOURCE.filter(f=>!HIDDEN_TABLE_FIELDS.has(f[0])).map(f=>[f[0], fieldLabel(f[0])]), ...['expiry', 'days', 'notes'].map(k=>[k,
+  t(k)])]
+}
+function cell(r, k) {
+  if(k==='days')return r.days===null?'—': String(r.days);
+  if(k==='followUp')return followLabel(r.followUp);
+  if(k==='archiveState')return t(r.archived?'archived': 'active');
+  if(k==='expiry')return r.expiry||t('missing');
+  if(['quantity', 'submittedQty', 'price', 'total'].includes(k))return r[k]===''?'—': num(r[k]);
+  return r[k]||'—'
+}
+function expiryEditor(r) {
+  const value=expiryDrafts.has(r.id)?expiryDrafts.get(r.id): r.expiry||'';
+  return `<div class="expiry-editor no-print"><input type="date" dir="ltr" class="inline-expiry" data-id="${esc(r.id)}" value="${esc(value)}" min="${esc(r.received)}" aria-label="${esc(t('expiry')+' — '+r.item)}"><button class="gold" data-action="save-expiry" data-id="${esc(r.id)}">${t('save')}</button></div><span class="expiry-print">${esc(r.expiry||t('missing'))}</span>`;
+}
+function daysBadge(r) {
+  let text;
+  if(r.days===null)text=t('missing');
+  else if(r.days===0)text=t('today');
+  else {
+    const n=Math.abs(r.days), digits=n.toLocaleString(lang==='ar'?'ar-EG': 'en-US');
+    const duration=lang==='ar'?(n===1?'يوم واحد': n===2?'يومان': digits+(n>=3&&n<=10?' أيام': ' يومًا')): digits+(n===1?' day': ' days');
+    text=r.days<0?(lang==='ar'?'منتهي منذ '+duration: 'Expired '+duration+' ago'): duration;
+  }
+  return `<span class="badge days-badge ${r.status}">${esc(text)}</span>`;
+}
+function updateView() {
+  const archived=activeView==='archived';
+  $('pageTitle').textContent=t(archived?'archivePage': 'batches');
+  $('reviewTab').classList.toggle('selected', !archived&&navSection==='review');
+  $('archiveTab').classList.toggle('selected', archived);
+  $('reviewTab').setAttribute('aria-pressed', String(!archived));
+  $('archiveTab').setAttribute('aria-pressed', String(archived));
+  const home=!archived&&navSection==='home';
+  document.body.dataset.stockPage=home?'home':archived?'archive':'review';
+  document.querySelector('.cards').hidden=!home;
+  $('insights').hidden=!home;
+  $('reviewPanel').hidden=home;
+  document.querySelector('.hero').hidden=archived;
+  $('homeNav').classList.toggle('selected', !archived&&navSection==='home');
+  document.querySelector('[data-i18n="reportTitle"]').textContent=t(archived?'archiveReport': 'reportTitle');
+}
+function setView(view) {
+  if(busy||loading)return;
+  closeStockDialogs();
+  activeView=view;
+  navSection=view==='active'?'review': 'archive';
+  closeMenu();
+  $('globalSearch').value='';
+  $('search').value='';
+  $('status').value='active';
+  $('store').value='';
+  $('followFilter').value='';
+  render();
+}
+function render() {
+  updateView();
+  if(!data)return;
+  rollDate();
+  const active=data.rows.filter(r=>!r.archived);
+  $('date').textContent=t('todayLabel')+': '+data.today;
+  $('value').textContent=num(active.reduce((s, r)=>s+r.total, 0));
+  $('count').textContent=active.filter(r=>r.days!==null&&r.days>=0&&r.days<=30).length;
+  $('soon').textContent=active.filter(r=>r.days!==null&&r.days>=0&&r.days<=10).length;
+  $('expired').textContent=active.filter(r=>r.days!==null&&r.days<0).length;
+  $('missingCount').textContent=t('missing')+': '+active.filter(r=>r.days===null).length;
+  const q=$('search').value.trim().toLowerCase(), status=$('status').value, store=$('store').value, follow=$('followFilter').value,
+  archive=activeView;
+  visible=data.rows.filter(r=>(!q||(r.code+' '+r.item+' '+r.receivingNumber).toLowerCase().includes(q))&&(!store||r.store===store)&&(!follow||r.followUp===follow)&&(archive==='archived'?r.archived: !r.archived)&&(status==='active'||status==='thirty'&&r.days!==null&&r.days>=0&&r.days<=30||status==='attention'&&r.days!==null&&r.days<=10||status==='soon'&&r.days!==null&&r.days>=0&&r.days<=10||status!=='soon'&&r.status===status));
+  const cols=columns();
+  $('tableHead').innerHTML='<tr>'+cols.map(c=>`<th class="col-${c[0]}">${esc(c[1])}</th>`).join('')+`<th class="no-print">${t('action')}</th></tr>`;
+  $('rows').innerHTML=visible.length?visible.map(r=>`<tr class="expiry-${r.status}${r.archived?' archived':''}">${cols.map(([k,label])=>`<td class="col-${k}" data-label="${esc(label)}">${
+    k==='expiry'?expiryEditor(r): k==='days'?daysBadge(r): esc(cell(r, k))
+  }
+  </td>`).join('')}<td class="no-print row-actions" data-label="${esc(t('action'))}"><button data-action="edit" data-id="${esc(r.id)}">${t('edit')}</button> <button data-action="${r.archived?'restore':'archive'}" data-id="${esc(r.id)}">${
+    t(r.archived?'restore': 'archive')
+  }
+  </button></td></tr>`).join(''):`<tr><td colspan="14" style="text-align:center;padding:40px">${t('empty')}</td></tr>`;
+$('results').textContent=visible.length+' '+t('records');$('filteredValue').textContent=t('total')+': '+num(visible.reduce((s,r)=>s+r.total,0));$('reportMeta').textContent=[data.today,$('status').selectedOptions[0].textContent,$('store').selectedOptions[0].textContent,$('followFilter').selectedOptions[0].textContent,t(activeView==='archived'?'archivePage':'reviewPage'),q].filter(Boolean).join(' | ');$('print').disabled=!visible.length;$('excel').disabled=!visible.length;dashboard(active);}
+function closeStockDialogs(){if(busy)return false;document.querySelectorAll('dialog[open]').forEach(function(dialog){dialog.close();});return true;}
+function showStockDialog(id){if(busy||loading)return;closeStockDialogs();$(id).showModal();}
+function openForm(row){if(busy||loading)return;closeStockDialogs();editing=row?{...row}:{id:'b-'+crypto.randomUUID(),revision:'',received:dateNow(),followUp:FOLLOW[0]};$('formTitle').textContent=t(row?'edit':'add');$('formError').textContent='';const keys=['code','item','received','quantity','price','store','unit','expiry','followUp','notes'];$('formFields').innerHTML=keys.map(k=>{let control;if(k==='followUp')control=`<select name="followUp">${
+    FOLLOW.map(v=>`<option value="${esc(v)}" ${editing[k]===v?'selected':''}>${followLabel(v)}</option>`).join('')
+  }
+  </select>`;else if(k==='notes')control=`<textarea name="notes" maxlength="1000">${esc(editing[k]||'')}</textarea>`;else control=`<input name="${k}" value="${esc(editing[k]??'')}" type="${['received','expiry'].includes(k)?'date':['quantity','price'].includes(k)?'number':'text'}" ${
+    ['code', 'item', 'received', 'quantity', 'price'].includes(k)?'required': ''
+  }
+  ${
+    ['quantity', 'price'].includes(k)?'min="0" step="any"': ''
+  }
+  ${
+    editing.importKey&&!['expiry', 'followUp', 'notes'].includes(k)?'readonly': ''
+  }
+  >`;return `<label>${
+    esc(fieldLabel(k))
+  }
+  ${
+    control
+  }
+  </label>`}).join('');showStockDialog('dialog')}
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('save').disabled=true;$('formError').textContent='';try{await rpc('saveBatch',{...editing,...Object.fromEntries(new FormData($('form')))});expiryDrafts.delete(editing.id);$('dialog').close();busy=false;await refresh()}catch(err){$('formError').textContent=t('error')+': '+err.message}finally{busy=false;$('save').disabled=false}};
+function closeForm(){if(!busy)$('dialog').close()}
+$('close').onclick=closeForm;$('cancel').onclick=closeForm;$('dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});$('add').onclick=()=>openForm();$('refresh').onclick=refresh;
+$('reviewTab').onclick=()=>setView('active');$('archiveTab').onclick=()=>setView('archived');
+$('rows').addEventListener('input',e=>{if(e.target.matches('.inline-expiry'))expiryDrafts.set(e.target.dataset.id,e.target.value)});
+async function saveInlineExpiry(row,button){
+ const input=button.closest('td').querySelector('.inline-expiry');
+ if(!input.reportValidity())return;
+ const value=input.value;busy=true;button.disabled=true;input.disabled=true;
+ try {
+   const saved=await rpc('saveExpiry',{id:row.id,revision:row.revision,expiry:value});
+   const index=data.rows.findIndex(r=>r.id===saved.id);if(index!==-1)data.rows[index]=saved;
+   expiryDrafts.delete(row.id);render();
+   message(lang==='ar'?'تم حفظ تاريخ الانتهاء وتحديث الأيام المتبقية.':'Expiry saved and days remaining updated.');
+ }catch(err){message(t('error')+': '+err.message,true)}
+ finally{busy=false;button.disabled=false;input.disabled=false;}
+}
+$('rows').onclick=async e=>{const b=e.target.closest('button[data-id]');if(!b||busy||loading)return;const row=data.rows.find(r=>r.id===b.dataset.id);if(b.dataset.action==='save-expiry'){await saveInlineExpiry(row,b);return}if(b.dataset.action==='edit'){openForm(row);return}if(!confirm(t(row.archived?'restoreConfirm':'archiveConfirm')))return;busy=true;b.disabled=true;try{await rpc('setArchived',{id:row.id,revision:row.revision,archived:!row.archived});busy=false;await refresh()}catch(err){message(t('error')+': '+err.message,true)}finally{busy=false;b.disabled=false}};
+['search','status','store','followFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));$('language').onclick=()=>{lang=lang==='ar'?'en':'ar';try{localStorage.setItem('stockLanguage',lang)}catch{}translate();message('')};$('print').onclick=()=>{render();window.print()};
+// Receiving Orders parser; only the twelve allowed columns are read or sent.
+function parseReceiving(workbook){const result=[],seen=new Set();let found=false;
+const names=['Receiving number','Date','Receiving description','Status','Item Number','Item Description','Store','Store unit','Qty','Submitted qty','Receiving price','Gross value'];
+for(const sn of workbook.SheetNames){const sheet=workbook.Sheets[sn],rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true});let map=null;
+for(let i=0;i<rows.length;i++){const row=rows[i],normalized=row.map(v=>String(v).trim().toLowerCase());if(names.every(n=>normalized.includes(n.toLowerCase()))){map=names.map(n=>normalized.indexOf(n.toLowerCase()));found=true;continue}if(!map)continue;
+const v=map.map(c=>row[c]??'');if(v[0]===''&&v[4]==='')continue;
+const r={};SOURCE.forEach((f,j)=>r[f[0]==='total'?'grossValue':f[0]]=v[j]);
+for(const k of ['receivingNumber','code']){const j=k==='receivingNumber'?0:4,c=sheet[XLSX.utils.encode_cell({r:i,c:map[j]})];if(c&&c.t==='n'&&c.w)r[k]=c.w;}
+['receivingNumber','code','item','store','unit','receivingDescription','sourceStatus'].forEach(k=>r[k]=String(r[k]??'').trim());
+if(typeof r.received==='number'){const d=XLSX.SSF.parse_date_code(r.received,{date1904:!!workbook.Workbook?.WBProps?.date1904});if(d)r.received=`${
+    d.y
+  }
+  -${
+    String(d.m).padStart(2, '0')
+  }
+  -${
+    String(d.d).padStart(2, '0')
+  }
+  `;}
+r.received=String(r.received).trim();const date=new Date(r.received+'T00:00:00Z');
+const bad=['receivingNumber','code','item','store','unit'].some(k=>!r[k])||!/^\d{4}-\d{2}-\d{2}$/.test(r.received)||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==r.received;
+if(bad)throw Error(t('badRow')+' '+(i+1)+' ('+sn+')');
+for(const k of ['quantity','submittedQty','price','grossValue']){const v=r[k];r[k]=typeof v==='number'?v:Number(String(v).replace(/,/g,'').trim());if(v===''||!Number.isFinite(r[k])||r[k]<0)throw Error(t('badRow')+' '+(i+1)+' / '+k);}
+const key=JSON.stringify([r.receivingNumber,r.code,r.store,r.unit].map(v=>v.trim().toLowerCase()));if(seen.has(key))throw Error(t('duplicate')+': '+r.receivingNumber+' / '+r.code);seen.add(key);result.push(r);
+}}
+if(!found||!result.length)throw Error(t('noRows'));if(result.length>2000)throw Error('Maximum 2000 rows / الحد الأقصى ٢٠٠٠ صف');return result;}
+$('importOpen').onclick=()=>{showStockDialog('importDialog')};$('importClose').onclick=()=>{if(!busy)$('importDialog').close()};$('importDialog').addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+$('importFile').onchange=async e=>{importList=[];$('importCommit').disabled=true;$('importPreview').innerHTML='';$('importMessage').textContent='';const file=e.target.files[0];if(!file)return;try{if(typeof XLSX==='undefined')throw Error(t('libraryError'));if(file.size>10*1024*1024)throw Error(t('fileSize'));const workbook=XLSX.read(await file.arrayBuffer(),{type:'array'});importList=parseReceiving(workbook);const gross=importList.reduce((s,r)=>s+r.grossValue,0);$('importMessage').textContent=`${
+    t('preview')
+  }
+  : ${
+    importList.length
+  }
+  ${
+    t('records')
+  }
+  · ${
+    t('total')
+  }
+  : ${
+    num(gross)
+  }.${
+    t('missingHint')
+  }
+  `;$('importPreview').innerHTML='<table><thead><tr>'+SOURCE.filter(f=>!HIDDEN_TABLE_FIELDS.has(f[0])).map(f=>`<th>${
+    esc(fieldLabel(f[0]))
+  }
+  </th>`).join('')+'</tr></thead><tbody>'+importList.map(r=>'<tr>'+SOURCE.filter(f=>!HIDDEN_TABLE_FIELDS.has(f[0])).map(f=>`<td>${esc(r[f[0]==='total'?'grossValue':f[0]])}</td>`).join('')+'</tr>').join('')+'</tbody></table>';$('importCommit').disabled=false;}catch(err){$('importMessage').textContent=err.message}};
+$('importCommit').onclick=async()=>{if(busy||!importList.length)return;busy=true;$('importCommit').disabled=true;$('importFile').disabled=true;$('importMessage').textContent=t('importing');try{const r=await rpc('importRows',{rows:importList});$('importDialog').close();importList=[];$('importFile').value='';$('importPreview').innerHTML='';busy=false;await refresh();message(`${
+    t('added')
+  }
+  : ${
+    r.added
+  }
+  · ${
+    t('updated')
+  }
+  : ${
+    r.updated
+  }
+  · ${
+    t('unchanged')
+  }
+  : ${
+    r.unchanged
+  }
+  `)}catch(err){$('importMessage').textContent=t('error')+': '+err.message;$('importCommit').disabled=false}finally{busy=false;$('importFile').disabled=false}};
+function xml(v){return String(v??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
+function col(n){let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s;}
+function makeXlsx(rows,meta){
+ const defs=[...columns(),['archivedAt',t('archivedAt')]];
+ const headings=defs.map(c=>c[1]);
+ const lastColumn=col(defs.length-1);
+ const totalRow=Array(defs.length).fill('');totalRow[0]=t('total');totalRow[defs.findIndex(c=>c[0]==='total')]=Math.round(rows.reduce((s,r)=>s+r.total,0)*100)/100;
+ const matrix=[[t(activeView==='archived'?'archiveReport':'reportTitle')],[meta],headings,...rows.map(r=>defs.map(([k])=>{
+ if(k==='days')return r.days===null?'':r.days;
+ if(k==='followUp')return followLabel(r.followUp);
+ if(k==='archiveState')return t(r.archived?'archived':'active');
+ if(k==='expiry')return r.expiry||'';
+ return r[k]??'';
+ })),totalRow];
+ const sheet=matrix.map((row,i)=>`<row r="${i+1}">${
+    row.map((v, j)=>typeof v==='number'?`<c r="${col(j)}${i+1}" s="2"><v>${v}</v></c>`: `<c r="${col(j)}${i+1}" t="inlineStr" s="${i===2?1:0}"><is><t xml:space="preserve">${xml(v)}</t></is></c>`).join('')
+  }
+  </row>`).join('');
+ const pre='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const files={
+ '[Content_Types].xml':pre+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+ '_rels/.rels':pre+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+ 'xl/workbook.xml':pre+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Expiry Report" sheetId="1" r:id="rId1"/></sheets></workbook>',
+ 'xl/_rels/workbook.xml.rels':pre+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+ 'xl/styles.xml':pre+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF132B43"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFill="1" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+ 'xl/worksheets/sheet1.xml':pre+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="${lang==='ar'?1:0}"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="18" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="${defs.length}" width="18" customWidth="1"/></cols><sheetData>${sheet}</sheetData><autoFilter ref="A3:${lastColumn}${rows.length+3}"/><mergeCells count="2"><mergeCell ref="A1:${lastColumn}1"/><mergeCell ref="A2:${lastColumn}2"/></mergeCells><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape"/></worksheet>`
+ };
+ return zip(files);
+}
+function zip(files){
+ const encoder=new TextEncoder(),chunks=[],central=[];let offset=0;
+ const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+ const crc=bytes=>{let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+ const head=(size)=>{const b=new Uint8Array(size);return [b,new DataView(b.buffer)];};
+ for(const [path,content] of Object.entries(files)){
+ const name=encoder.encode(path),bytes=encoder.encode(content),sum=crc(bytes);let [h,v]=head(30);
+ v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,33,true);v.setUint32(14,sum,true);v.setUint32(18,bytes.length,true);v.setUint32(22,bytes.length,true);v.setUint16(26,name.length,true);chunks.push(h,name,bytes);
+ let [c,d]=head(46);d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(14,33,true);d.setUint32(16,sum,true);d.setUint32(20,bytes.length,true);d.setUint32(24,bytes.length,true);d.setUint16(28,name.length,true);d.setUint32(42,offset,true);central.push(c,name);offset+=h.length+name.length+bytes.length;
+ }
+ const size=central.reduce((s,b)=>s+b.length,0),count=Object.keys(files).length;let [end,v]=head(22);v.setUint32(0,0x06054b50,true);v.setUint16(8,count,true);v.setUint16(10,count,true);v.setUint32(12,size,true);v.setUint32(16,offset,true);
+ return new Blob([...chunks,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+$('excel').onclick=()=>{try{render();const blob=makeXlsx(visible,$('reportMeta').textContent),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Stock_Expiry_'+dateNow()+'_'+lang+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){message(t('error')+': '+e.message,true)}};
+setInterval(()=>{if(data&&dateNow()!==data.today)render()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)render()});
+
+$('quickAdd').onclick=()=>openForm();
+$('homeNav').onclick=()=>{if(busy||loading)return;setView('active');navSection='home';updateView();window.scrollTo({top:0,behavior:'smooth'})};
+$('globalSearch').oninput=()=>{$('search').value=$('globalSearch').value;render()};
+$('search').addEventListener('input',()=>{$('globalSearch').value=$('search').value});
+$('notifications').onclick=()=>filterDashboard('attention');$('showUndated').onclick=()=>filterDashboard('missing');
+$('nearestOpen').onclick=()=>{const row=data?.rows.find(r=>r.id===nearestId);if(row)openForm(row)};
+for(const card of document.querySelectorAll('.metric')){card.onclick=()=>filterDashboard(card.dataset.filter);card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click()}}}
+$('menuToggle').onclick=()=>{if(window.innerWidth<=760){const open=document.body.classList.toggle('menu-open');$('navBackdrop').hidden=!open;$('menuToggle').setAttribute('aria-expanded',String(open))}else{document.body.classList.toggle('nav-compact')}};
+$('navBackdrop').onclick=closeMenu;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+$('themeToggle').onclick=()=>setTheme(theme==='light'?'dark':'light');$('themeSetting').onchange=e=>setTheme(e.target.value);
+$('languageSetting').onchange=e=>{lang=e.target.value;try{localStorage.setItem('stockLanguage',lang)}catch{}translate()};
+$('settingsNav').onclick=()=>{closeMenu();showStockDialog('settingsDialog')};
+$('reportsNav').onclick=()=>{closeMenu();if(data)render();$('reportSelection').textContent=visible.length+' '+t('records')+' · '+t(activeView==='archived'?'archivePage':'reviewPage');$('reportPrint').disabled=!visible.length;$('reportExcel').disabled=!visible.length;showStockDialog('reportsDialog')};
+$('reportPrint').onclick=()=>{$('reportsDialog').close();navSection=activeView==='archived'?'archive':'review';updateView();$('print').click()};$('reportExcel').onclick=()=>{$('reportsDialog').close();$('excel').click()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
+setTheme(theme);
+
+translate();refresh();
+
+window.suiteSetModuleLanguage=function(value){
+ var next=value==='en'?'en':'ar';
+ // Preserve unsaved field values when existing module renderers refresh labels.
+ var fields=Array.from(document.querySelectorAll('input:not([type=file]),textarea,select')).filter(function(e){return e.id;}).map(function(e){return {id:e.id,value:e.value,checked:e.checked};});
+ if(lang!==next){lang=next;try{localStorage.setItem('stockLanguage',next);}catch(e){}translate();}
+ fields.forEach(function(f){var e=document.getElementById(f.id);if(!e)return;if(e.tagName!=='SELECT'||Array.from(e.options).some(function(o){return o.value===f.value;}))e.value=f.value;if(e.type==='checkbox'||e.type==='radio')e.checked=f.checked;});
+ var languageSetting=document.getElementById('languageSetting');if(languageSetting)languageSetting.value=next;
+};
+document.getElementById('languageSetting').addEventListener('change',function(){parent.postMessage({type:'retac-suite-language',module:'stock',language:this.value},'*');});
+</script>

@@ -1,0 +1,104 @@
+<script>
+/* Workspace answers never enter Gemini: this adapter formats only authenticated read-tool results. */
+(function(global){
+  'use strict';
+  if(global.RitoData)return;
+  var tools=['search_customers','customer_debt','top_debtors','customer_statement','payments_summary','contracts_summary','stock_expiry','customer_overview','customer_payments','customer_followups','customer_aging','aging_summary','custody_summary','contracts_search','stock_search','my_permissions'];
+  var errors={
+    AUTH_REQUIRED:['سجّل الدخول مجددًا قبل قراءة البيانات.','Sign in again before reading workspace data.'],
+    ACCESS_DENIED:['ليس لديك صلاحية دخول النظام المطلوب.','You do not have access to the requested system.'],
+    INVALID_REQUEST:['حدد الطلب والفترة أو اسم العميل بوضوح.','Specify the request, period or customer clearly.'],
+    SOURCE_MISSING:['مصدر البيانات غير موجود؛ لم يتم إنشاء أي ورقة أو تعديلها.','The data source is missing; no sheet was created or changed.'],
+    SCHEMA_INVALID:['أعمدة المصدر غير متوافقة مع القراءة الآمنة؛ راجع النظام الأصلي.','The source columns do not support a safe read; review the original system.'],
+    DATA_INVALID:['توجد بيانات غير صالحة أو متعارضة؛ لا أستطيع حساب نتيجة موثوقة.','The source contains invalid or conflicting data; I cannot calculate a reliable result.'],
+    RANGE_TOO_LARGE:['المصدر أكبر من حد القراءة الآمنة؛ لم أحسب مجموعًا ناقصًا.','The source exceeds the safe read limit; no partial total was calculated.'],
+    NOT_FOUND:['لم أجد نتيجة مؤكدة في المصدر.','No confirmed result was found in the source.'],
+    OPENING_REQUIRED:['لا يوجد رصيد افتتاحي مؤكد للعميل قبل بداية الفترة. راجع كشف الحساب في النظام الأصلي؛ Reto لا يضيف أو يعدّل أرصدة.','There is no confirmed opening balance on or before this period. Review the native statement; Reto does not add or change balances.'],
+    NEED_COVERAGE:['قبل الحساب، أكد أن الفواتير والتحصيلات مكتملة منذ الرصيد الافتتاحي. اكتب «أؤكد اكتمال الفواتير والتحصيلات منذ الرصيد الافتتاحي» فقط إذا تحققت منها؛ الموافقة العادية لا تكفي.','Before calculating, confirm that invoices and collections are complete since the opening balance. Type “I confirm complete invoices and collections since the opening balance” only after checking; a simple yes is insufficient.'],
+    STATEMENT_REVIEW_REQUIRED:['لا يمكن إصدار كشف موثوق بهذه البيانات؛ راجع تصنيف التحصيلات والدفتر في النظام الأصلي.','These records cannot produce a reliable statement; review collection allocation and the ledger in the native system.'],
+    TIMEOUT:['انتهت مهلة القراءة. لم يتم تعديل أي بيانات؛ يمكنك المحاولة لاحقًا.','The read timed out. No data was changed; you can try again later.'],
+    UNAVAILABLE:['تعذرت قراءة البيانات حاليًا. لم يتم تعديل أي بيانات.','Workspace data is currently unavailable. No data was changed.']
+  };
+  function object(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+  function str(v,max){if(typeof v!=='string'||v.length>max||/[\u0000-\u001f\u007f]/.test(v))throw new Error('Invalid result');return v;}
+  function num(v){if(typeof v!=='number'||!Number.isFinite(v))throw new Error('Invalid result');return v.toLocaleString('en-US',{maximumFractionDigits:2});}
+  function integer(v){if(!Number.isInteger(v)||v<0||v>5000)throw new Error('Invalid result');return v;}
+  function date(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))throw new Error('Invalid result');return v;}
+  function list(v){if(!Array.isArray(v)||v.length>10)throw new Error('Invalid result');return v;}
+  function name(v){return str(v,160).slice(0,80);}
+  function pending(v){if(!object(v)||v.kind!=='statement')throw new Error('Invalid result');return {kind:'statement',customerId:str(v.customerId,100),from:date(v.from),to:date(v.to),openingSourceDate:date(v.openingSourceDate)};}
+  function response(tool,text,extra){return Object.assign({text:text,intent:'data',action:'respond',source:'workspace',toolId:tool},extra||{});}
+  function failure(tool,code,lang){return response(tool,(errors[code]||errors.UNAVAILABLE)[lang==='en'?1:0],{code:errors[code]?code:'UNAVAILABLE'});}
+  function format(tool,result,lang,args){
+    var ar=lang!=='en';
+    try{
+      if(!object(result)||result.tool&&result.tool!==tool)throw new Error('Invalid result');
+      if(result.ok!==true){
+        if(result.code==='AMBIGUOUS_CUSTOMER'){
+          var candidates=list(result.candidates).map(function(c){if(!object(c))throw new Error('Invalid result');return {id:str(c.id,100),name:str(c.name,160),code:str(c.code,100)};});
+          if(candidates.length<2)throw new Error('Invalid result');
+          var text=(ar?'وجدت أكثر من عميل. اختر رقمًا من القائمة:':'More than one customer matches. Choose a number:')+'\n'+candidates.map(function(c,i){return (i+1)+'. '+c.name.slice(0,80)+(c.code?' ['+c.code+']':'');}).join('\n');
+          var p={kind:'customer',toolId:tool,candidateIds:candidates.map(function(c){return c.id;})};if(args&&args.from){p.from=date(args.from);p.to=date(args.to);}
+          return response(tool,text,{code:result.code,clarification:{kind:'customer',candidates:candidates},pending:p});
+        }
+        var failed=failure(tool,result.code,lang);if(result.code==='NEED_COVERAGE'){failed.pending=pending(result.pending);failed.text=(ar?'تاريخ الرصيد الافتتاحي المؤكد: ':'Confirmed opening balance date: ')+failed.pending.openingSourceDate+'\n'+failed.text;}return failed;
+      }
+      if(result.readOnly!==true||!object(result.source)||result.source.currency!=='unspecified'||typeof result.source.readAt!=='string'||!object(result.data))throw new Error('Invalid result');
+      var d=result.data,lines=[],financial=['customer_debt','top_debtors','customer_statement','payments_summary'].indexOf(tool)>=0;
+      if(tool==='search_customers'){
+        lines.push((ar?'نتائج العملاء: ':'Customer matches: ')+integer(d.matched));
+        list(d.customers).forEach(function(c,i){lines.push((i+1)+'. '+name(c.name)+(c.code?' ['+str(c.code,100)+']':''));});
+      }else if(tool==='customer_debt')lines.push(name(d.customer.name)+(ar?' — المديونية المسجلة: ':' — recorded balance: ')+num(d.balance),(ar?'تاريخ لقطة المصدر: ':'Source snapshot: ')+date(d.asOf));
+      else if(tool==='top_debtors'){
+        lines.push(ar?'أكبر المديونيات الموجبة في لقطة AR_Aging:':'Largest positive balances in the AR_Aging snapshot:');
+        list(d.customers).forEach(function(c,i){lines.push((i+1)+'. '+name(c.name)+': '+num(c.balance)+' ('+date(c.asOf)+')');});if(!d.customers.length)lines.push(ar?'لا توجد أرصدة موجبة.':'No positive balances.');
+      }else if(tool==='payments_summary'){
+        lines.push((ar?'ملخص تحصيلات العملاء: ':'Customer collection summary: ')+date(d.from)+' → '+date(d.to),
+          (ar?'عدد التحصيلات: ':'Collection count: ')+integer(d.count),(ar?'إجمالي التحصيلات المسجلة: ':'Recorded collections total: ')+num(d.total),
+          (ar?'المصنف Paid: ':'Allocated Paid: ')+num(d.paid),(ar?'المصنف Deposit: ':'Allocated Deposit: ')+num(d.deposit),
+          (ar?'تحصيلات غير مصنفة: ':'Unallocated collections: ')+integer(d.unallocated));
+      }else if(tool==='customer_statement'){
+        if(d.coverage!=='user-confirmed')throw new Error('Invalid result');
+        lines.push((ar?'كشف مختصر للعميل: ':'Customer statement summary: ')+name(d.customer.name),date(d.from)+' → '+date(d.to),
+          (ar?'رصيد أول الفترة: ':'Period opening: ')+num(d.opening),(ar?'رصيد آخر الفترة: ':'Period closing: ')+num(d.closing),
+          (ar?'التحصيلات: ':'Collections: ')+num(d.collected),(ar?'تصنيف التحصيل الأصلي — Paid: ':'Original receipt allocation — Paid: ')+num(d.paid)+(ar?'؛ Deposit: ':'; Deposit: ')+num(d.deposit),
+          (ar?'مصدر الرصيد الافتتاحي المؤكد: ':'Confirmed opening source date: ')+date(d.openingSourceDate));
+        list(d.movements).forEach(function(r){var types={Invoice:['فاتورة','Invoice'],Payment:['تحصيل','Payment'],'Deposit allocation':['تخصيص وديعة','Deposit allocation'],'Deduction credit':['خصم معتمد','Approved deduction']};if(!types[r.type])throw new Error('Invalid result');lines.push(date(r.date)+' — '+types[r.type][ar?0:1]+'; '+(ar?'مدين ':'debit ')+num(r.debit)+'; '+(ar?'دائن ':'credit ')+num(r.credit)+'; '+(ar?'رصيد ':'balance ')+num(r.balance));});
+        lines.push((ar?'عدد الحركات الكامل: ':'Full movement count: ')+integer(d.movementCount)+(ar?'؛ المعروض أول 10 كحد أقصى. استخدام الودائع اللاحق يظهر كحركات مستقلة. الاكتمال وفق تأكيدك، وليس تدقيقًا آليًا.':'; showing at most the first 10. Later deposit use appears as separate movements. Completeness is your confirmation, not an automated audit.'));
+      }else if(tool==='contracts_summary'){
+        lines.push((ar?'العقود بتاريخ ':'Contracts as of ')+date(d.today),(ar?'الإجمالي: ':'Total: ')+integer(d.counts.total)+'; '+(ar?'سارية: ':'active: ')+integer(d.counts.active)+'; '+(ar?'قادمة: ':'upcoming: ')+integer(d.counts.upcoming)+'; '+(ar?'منتهية: ':'expired: ')+integer(d.counts.expired));
+        list(d.contracts).forEach(function(c){var labels={active:['ساري','active'],upcoming:['قادم','upcoming'],expired:['منتهي','expired']};if(!labels[c.status])throw new Error('Invalid result');lines.push(name(c.company)+' — '+str(c.number,100)+' — '+date(c.from)+' → '+date(c.to)+' ('+labels[c.status][ar?0:1]+')');});
+      }else if(tool==='stock_expiry'){
+        lines.push((ar?'المخزون غير المؤرشف بتاريخ ':'Unarchived stock as of ')+date(d.today),(ar?'منتهي: ':'Expired: ')+integer(d.counts.expired)+'; '+(ar?'ينتهي اليوم: ':'expires today: ')+integer(d.counts.today)+'; '+(ar?'خلال الفترة: ':'within period: ')+integer(d.counts.soon)+'; '+(ar?'تاريخ مفقود: ':'missing date: ')+integer(d.counts.missing));
+        list(d.batches).forEach(function(b){if(!Number.isInteger(b.days)||Math.abs(b.days)>366000)throw new Error('Invalid result');lines.push(name(b.item)+' — '+num(b.quantity)+' '+str(b.unit,80)+' — '+date(b.expiry)+' ('+(b.days<0?(ar?'منتهي':'expired'):(ar?'متبقي ':'in ')+b.days+(ar?' يوم':' days'))+')');});
+      }else if(global.RitoActions && global.RitoActions.formatData){
+        var smart=global.RitoActions.formatData(tool,d,lang);if(!smart)throw new Error('Invalid tool');
+        lines=smart.lines;financial=smart.financial;
+      }else throw new Error('Invalid tool');
+      if(tool==='my_permissions')lines.push(ar?'المصدر المحلي: صلاحيات الحساب الحالي':'Local source: current account permissions');
+      else{if(!Array.isArray(d.sheets)||d.sheets.length>12)throw new Error('Invalid result');lines.push((ar?'المصدر المحلي: ':'Local source: ')+d.sheets.map(function(s){return str(s,80);}).join(', '));}
+      if(financial)lines.push(ar?'العملة غير مسجلة في المصدر؛ القيم بوحدة المصدر دون افتراض عملة.':'Currency is not recorded in the source; values use source units without an assumed currency.');
+      var extra={};if(d.customer){extra.customerRef={id:str(d.customer.id,100),name:str(d.customer.name,160),code:str(d.customer.code,100)};extra.profileSafe=tool==='customer_overview'&&d.profileSafe===true;if(extra.profileSafe){if(!Array.isArray(d.profileAliases)||d.profileAliases.length>100)throw new Error('Invalid result');extra.profileAliases=d.profileAliases.map(function(id){return str(id,100);});}}
+      return response(tool,lines.join('\n'),extra);
+    }catch(ignore){return failure(tool,'UNAVAILABLE',lang);}
+  }
+  function request(tool,args,language){
+    var lang=language==='en'?'en':'ar',settled=false,timer=null,resolveRequest,token='',safeArgs=null;
+    var promise=new Promise(function(resolve){resolveRequest=resolve;});
+    function finish(result){if(settled)return;settled=true;if(timer!==null)global.clearTimeout(timer);timer=null;safeArgs=null;token='';resolveRequest(result);}
+    var handle={promise:promise,cancel:function(){finish({canceled:true});}};
+    try{
+      if(tools.indexOf(tool)<0||!object(args)||['ar','en'].indexOf(language)<0||Object.getOwnPropertySymbols(args).length||Object.keys(args).some(function(k){return !Object.prototype.hasOwnProperty.call(Object.getOwnPropertyDescriptor(args,k),'value');}))throw new Error('Invalid request');
+      safeArgs=JSON.parse(JSON.stringify(args));if(JSON.stringify(safeArgs).length>1000)throw new Error('Invalid request');
+      token=typeof global.SUITE_TOKEN==='string'?global.SUITE_TOKEN:'';
+      if(!token||token.length>100){finish(failure(tool,'AUTH_REQUIRED',lang));return handle;}
+      if(!global.google||!global.google.script||!global.google.script.run){finish(failure(tool,'UNAVAILABLE',lang));return handle;}
+      timer=global.setTimeout(function(){finish(failure(tool,'TIMEOUT',lang));},12000);
+      global.google.script.run.withSuccessHandler(function(result){if(settled)return;if(global.SUITE_TOKEN!==token){finish({canceled:true});return;}finish(format(tool,result,lang,safeArgs));})
+        .withFailureHandler(function(){finish(failure(tool,'UNAVAILABLE',lang));}).ritoWorkspaceRead(token,{tool:tool,args:safeArgs,language:lang});
+    }catch(ignore){finish(failure(tool,'INVALID_REQUEST',lang));}
+    return handle;
+  }
+  global.RitoData={request:request,format:format,tools:Object.freeze(tools.slice())};
+})(window);
+</script>

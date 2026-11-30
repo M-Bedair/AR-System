@@ -1,0 +1,225 @@
+<script>
+/* Practical workspace requests. Only this local registry can choose tools or
+   destinations. User text and business values never enter a model prompt. */
+(function(global){
+  'use strict';
+  if(global.RitoActions)return;
+  var ttl=180000;
+  var modules={customer_overview:'ar',customer_payments:'ar',customer_followups:'ar',customer_aging:'ar',aging_summary:'ar',custody_summary:'custody',contracts_search:'contracts',stock_search:'stock',my_permissions:''};
+  function norm(v){return global.RitoLocalEngine.normalize(v);}
+  function message(ar,en,lang,extra){return Object.assign({text:lang==='en'?en:ar,intent:'workspace',action:'respond',animation:'think'},extra||{});}
+  function key(c){return (c.authenticated?'1':'0')+'|'+(c.availableModules||[]).slice().sort().join(',');}
+  function clean(v){return String(v||'').replace(/^(?:العميل|عميل|للعميل|customer|client)\s+/i,'').replace(/\s+(?:لو سمحت|من فضلك|please)$/i,'').trim();}
+  function validQuery(v){return !!v&&v.length<=80&&!/[<>\x00-\x1f]/.test(v)&&!/^\d+$/.test(v)&&!/(?:^|\s)(?:ايا|ايه|كام|كم|عليه|عليها|حسابه|مدفوعاته|مدفوعاتها|then|it|him|her|what|how|all|the)(?:\s|$)/i.test(v);}
+  function plan(raw,c,state,lang){
+    var text=norm(raw).replace(/^(?:(?:يا )?(?:ريتو|rito|reto) )/,'').replace(/^(?:من فضلك|لو سمحت|please) /,''),s=state.smart;
+    if(s&&(s.expiresAt<Date.now()||s.signature!==key(c)))s=state.smart=null;
+    if(s&&s.choice){
+      var pick=text.match(/^(?:(?:رقم|number|choice) )?(\d{1,2})$/);
+      if(pick){var id=s.choice.ids[Number(pick[1])-1];if(!id)return message('اختار رقم عميل من القائمة يا ريس.','Choose a customer number from the list.',lang);var chosen=Object.assign({},s.choice.plan,{args:Object.assign({},s.choice.plan.args,{customerId:id})});delete chosen.args.query;s.choice=null;return chosen;}
+    }
+    if(/^(?:اطبع(?:لي)?|print)(?:\s+(?:تقرير|report|the))?\s+(?:ar aging|aging(?: report)?|اعمار (?:ال)?ديون)(?:\s+(?:report|لو سمحت|please))?$/.test(text))return guard({action:'workspace',operation:'printAging',toolId:'aging_summary',args:{},intent:'workspace',animation:'wait'},c,lang);
+    // How-to requests retain the existing local expert, including its permissions.
+    if(/^(?:ازاي|كيف|اشرح|how (?:do|can|to)|where|فين)/.test(text))return null;
+    function clarify(){return message('حدد طلب واحد واسم العميل أو الموظف أو الصنف يا ريس، عشان ما أوسّعش البحث وأعرض نتيجة مختلفة عن طلبك.','Specify one request and the customer, employee, or item name so I can apply the intended filter.',lang);}
+    var tool='',q='',destination='',compound=[],open=text.match(/^(?:افتح(?:لي)?|وديني|ودني|open|take me to)\s+(.+)$/);
+    var isCustody=/(?:السلف|سلف|سلفه|العهد|عهد|عهده|\badvances?\b|\bloans?\b|\bcustody\b)/.test(text),isContracts=/(?:العقود|عقود|\bcontracts?\b)/.test(text),isStock=/(?:المخزون|مخزون|المخزن|المخازن|\bstock\b|\binventory\b)/.test(text);
+    var payments=/(?:مدفوع|تحصيل|دفعوا|دفع|\bpayments?\b|\bcollections?\b|\breceipts?\b)/.test(text),followups=/(?:متابع|\bfollow ?ups?\b)/.test(text),aging=/(?:اعمار|\baging\b)/.test(text),debt=/(?:مديوني|رصيد|عليها|عليه|عليهم|\bdebt\b|\bbalance\b|\bowes?\b|\bowe\b|\bowing\b)/.test(text),statement=/(?:كشف (?:ال)?حساب|\bstatement\b)/.test(text);
+    if(!open&&(Number(isCustody)+Number(isContracts)+Number(isStock)+Number(payments||followups||aging||debt||statement)>1))return clarify();
+    if(/^(?:صلاحياتي|ايه صلاحياتي|وريني صلاحياتي|اعرض صلاحياتي|my permissions|show my permissions|what are my permissions)$/.test(text))tool='my_permissions';
+    else if(!open&&(isCustody||isContracts||isStock)){
+      var body=text.replace(/^(?:(?:ملخص|اجمالي|وضع|حاله|اعرض(?:لي)?|هات(?:لي)?|وريني|ابحث(?: عن)?|summary(?: of)?|show(?: me)?|find|search(?: for)?|total|status)\s+)+/,'');
+      var head=isCustody?/^(?:(?:ال)?سلف(?:ه)?(?:\s+و(?:ال)?عهد)?|(?:ال)?عهد(?:ه)?|advances?|loans?|custody)\b\s*/:isContracts?/^(?:العقود|عقود|contracts?)\s*/:/^(?:المخزون|مخزون|المخزن|المخازن|stock|inventory)\s*/;
+      // Arabic has no JS word boundary, so use explicit space/end delimiters.
+      if(isCustody)head=/^(?:(?:ال)?سلف(?:ه)?(?:\s+و(?:ال)?عهد)?|(?:ال)?عهد(?:ه)?|advances?|loans?|custody)(?:\s+|$)/;
+      if(!head.test(body))return clarify();
+      q=body.replace(head,'').replace(/^(?:summary|status|ملخص|اجمالي)(?:\s+|$)/,'').replace(/^(?:(?:للموظف|للموظفه|للمستخدم|الموظف|الموظفه|للعميل|العميل|عميل|صنف|الصنف|item|for|of|employee|user|customer|client)\s+)+/,'').trim();
+      if(q&&!validQuery(q))return clarify();
+      tool=isCustody?'custody_summary':isContracts?'contracts_search':'stock_search';
+    }else if(!open&&/^(?:(?:ملخص|اعرض|هات|وريني|show|summary|summari[sz]e)\s+)(?:تقرير )?(?:ar aging|aging(?: summary)?|اعمار (?:ال)?ديون)$/.test(text))tool='aging_summary';
+    if(tool){var moduleArgs={};if(q)moduleArgs.query=q;return guard({action:'workspace',operation:'read',toolId:tool,args:moduleArgs,intent:'workspace',animation:'wait'},c,lang);}
+    if(statement&&/\d{4}-\d{2}-\d{2}/.test(raw))return null; // Preserve the explicit statement coverage flow.
+    var range=String(raw).match(/\s+(?:من|from)\s+(\d{4}-\d{2}-\d{2})\s+(?:إلى|الى|الي|to)\s+(\d{4}-\d{2}-\d{2})\s*$/i);
+    if(range)text=text.slice(0,text.lastIndexOf(norm(range[0]))).trim();
+    if(open){
+      q=open[1].replace(/\s+(?:و(?:وريني|اعرض|هات|قول(?:لي)?)|and (?:show|give|tell))(?:\s|$).*$/,'').trim();
+      var statementOpen=q.match(/^(?:كشف (?:ال)?حساب(?: (?:العميل|عميل))?|(?:customer |client )?statement(?: for| of)?)\s+(.+)$/);
+      if(statementOpen){q=clean(statementOpen[1]);destination='statement';}
+      else{
+        if(/(?:حسابات العملاء|اعمار|aging|مخزون|مخازن|stock|inventory|عقود|contracts?|سلف|عهد|custody|loan|advance|الرئيسيه|الانظمه|home|الفواتير|invoices|عملاء|customers|clients|المتابعات|followups|التحصيلات|collections|deposits|الدفعات|استيراد|import|سجل|history|اعدادات|settings|reports|تقارير|كشف|statement)/i.test(q))return null;
+        q=clean(q);destination='profile';
+      }
+    }else if(payments||followups||aging||debt||statement){
+      var metric='(?:مديونيه|رصيد|مدفوعات|تحصيلات|متابعات|متابعه|كشف (?:ال)?حساب|balance|debt|payments?|collections?|follow ?ups?|statement)';
+      var body2=text.replace(/^(?:هات(?:لي)?|اعرض(?:لي)?|وريني|show(?: me)?|give me)\s+/,'');
+      var qm=body2.match(/^(.+?)\s+(?:عليها|عليه|عليهم)\s+(?:كام|كم|قد ايه)$/)||body2.match(/^(?:how much (?:does|do) )?(.+?)\s+(?:owe|owes|owing)(?:\s+how much)?$/)||body2.match(new RegExp('^(?:what(?: s| is) )?(.+?)\\s+'+metric+'(?:\\s+and\\s+'+metric+')*(?:\\s+please)?$'))||body2.match(new RegExp('^(?:(?:customer|client) )?'+metric+'(?:\\s+(?:و\\s*|and\\s+)'+metric+')*\\s+(?:(?:for|of|العميل|عميل)\\s+)?(.+)$'));
+      q=qm?clean(qm[1]):'';
+      if(q)q=q.replace(new RegExp('\\s+(?:و\\s*|and\\s+)'+metric+'(?:ه|ها)?(?:\\s+(?:و\\s*|and\\s+)'+metric+'(?:ه|ها)?)*$'),'').trim();
+      if(q&&/^(?:العميل|العميل ده|هو|هي|له|لها|بتاعه|بتاعها|it|him|her|this customer)$/.test(q))q='';
+      if(statement)destination='statement';
+    }else if(s&&s.customerId&&/^(?:افتحه|افتحها|افتح حسابه|افتح حسابها|open it|open (?:his|her|their) account)$/.test(text))destination='profile';
+    else if(s&&s.customerId&&/^(?:وبعدين|وبعدين اعمل ايه|اعمل ايه بعد كده|and then|what next)$/.test(text))return message('تحب تشوف مدفوعاته، متابعته، ولا تفتح كشف حسابه؟ قولّي المطلوب وأنا أجيب بياناته المسجلة.','Would you like payments, follow-ups, or the statement screen for this customer?',lang);
+    else return null;
+    var args2={};if(q&&validQuery(q))args2.query=q;else if(s&&s.customerId&&!q)args2.customerId=s.customerId;else if(q)return clarify();else if(range)return null;else return message('قولّي اسم العميل يا ريس، عشان أجيب بياناته الصح.','Tell me the customer name so I can retrieve the correct records.',lang);
+    if(payments)compound.push('customer_payments');if(followups)compound.push('customer_followups');if(debt||aging)compound.push('customer_aging');
+    tool=destination||compound.length!==1?'customer_overview':compound[0];
+    if(range){if(tool!=='customer_payments')return clarify();args2.from=range[1];args2.to=range[2];}
+    return guard({action:'workspace',operation:'read',toolId:tool,args:args2,destination:destination,compound:compound,intent:'workspace',animation:'wait'},c,lang);
+  }
+  function guard(p,c,lang){if(!c.authenticated)return message('سجّل الدخول الأول عشان أقرأ البيانات المسموح لك بها.','Sign in before reading authorized workspace data.',lang,{action:'refuse'});var m=modules[p.toolId];if(m&&(c.availableModules||[]).indexOf(m)<0)return message('النظام ده غير متاح بصلاحياتك الحالية.','This system is unavailable with your current permissions.',lang,{action:'refuse'});return p;}
+  function string(v,max){if(typeof v!=='string'||v.length>(max||2000)||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v))throw Error('Invalid');return v;}
+  function number(v){if(typeof v!=='number'||!Number.isFinite(v))throw Error('Invalid');return v.toLocaleString('en-US',{maximumFractionDigits:2});}
+  function count(v){if(!Number.isInteger(v)||v<0||v>5000)throw Error('Invalid');return v;}
+  function list(v){if(!Array.isArray(v)||v.length>10)throw Error('Invalid');return v;}
+  function date(v,optional){if(optional&&v==='')return '—';if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))throw Error('Invalid');return v;}
+  function formatData(tool,d,lang){
+    if(!Object.prototype.hasOwnProperty.call(modules,tool))return null;
+    var ar=lang!=='en',lines=[],financial=false;
+    function line(a,b,value){lines.push((ar?a:b)+value);}
+    function unavailable(label,v){if(v&&v.available===false){line(label+' غير متاح: ',label+' unavailable: ',string(v.code,80));return true;}return false;}
+    function debt(v){financial=true;line('المديونية المسجلة: ','Recorded balance: ',number(v.balance));line('تاريخ المصدر: ','Source date: ',date(v.asOf));}
+    function pays(v){financial=true;if(v.from&&v.to)lines.push(date(v.from)+' → '+date(v.to));line('التحصيلات المسجلة: ','Recorded collections: ',count(v.count)+' — '+number(v.total));line('Paid: ','Paid: ',number(v.paid));line('Deposit: ','Deposit: ',number(v.deposit));line('غير مصنف: ','Unallocated: ',count(v.unallocated));if(v.count>v.rows.length)line('عرض أحدث ','Showing latest ',v.rows.length+(ar?' من ':' of ')+count(v.count));list(v.rows).forEach(function(r){lines.push(date(r.date)+' — '+number(r.amount)+' — '+string(r.status,80));});}
+    function follows(v){line('عدد المتابعات: ','Follow-up count: ',count(v.count));if(v.count>v.rows.length)line('عرض أحدث ','Showing latest ',v.rows.length+(ar?' من ':' of ')+count(v.count));list(v.rows).forEach(function(r){lines.push(date(r.date)+' — '+string(r.method,100)+' — '+string(r.response,2000)+'\n'+(ar?'التالي: ':'Next: ')+string(r.nextAction,1000)+' — '+date(r.nextDate,true)+'; '+(ar?'المتوقع: ':'Expected: ')+(r.expectedPayment===null?(ar?'غير مسجل':'not recorded'):number(r.expectedPayment)));});}
+    function buckets(v){var b=v.buckets;['onHold','month1','month2','month3','month4','month5Plus'].forEach(function(k,i){line(['معلق: ','شهر 1: ','شهر 2: ','شهر 3: ','شهر 4: ','أكثر من 5 أشهر: '][i],['On hold: ','Month 1: ','Month 2: ','Month 3: ','Month 4: ','Month 5+: '][i],number(b[k]));});}
+    if(d.customer)line('العميل: ','Customer: ',string(d.customer.name,160)+(d.customer.code?' ['+string(d.customer.code,100)+']':''));
+    if(tool==='customer_overview'){
+      var sec=d.sections;if(!sec||typeof sec!=='object')throw Error('Invalid');
+      if(!unavailable(ar?'المديونية':'Balance',sec.debt))debt(sec.debt);
+      if(!unavailable(ar?'التحصيلات':'Collections',sec.payments))pays(sec.payments);
+      if(!unavailable(ar?'المتابعات':'Follow-ups',sec.followups))follows(sec.followups);
+      if(!unavailable(ar?'أعمار الديون':'Aging',sec.aging))buckets(sec.aging);
+    }else if(tool==='customer_payments')pays(d);
+    else if(tool==='customer_followups')follows(d);
+    else if(tool==='customer_aging'){debt(d);buckets(d);line('الحالة: ','Status: ',string(d.status,100));}
+    else if(tool==='aging_summary'){financial=true;line('تاريخ التقرير: ','Report date: ',(d.asOf===null&&d.count===0?(ar?'لا توجد سجلات':'no records'):date(d.asOf)));line('العملاء: ','Customers: ',count(d.count));line('إجمالي الرصيد: ','Total balance: ',number(d.total));buckets(d);list(d.customers).forEach(function(r){lines.push(string(r.name,160)+': '+number(r.balance));});}
+    else if(tool==='custody_summary'){
+      financial=true;if(d.amountBasis!=='active-sheet-records-not-outstanding')throw Error('Invalid');line('عدد السلف المسجلة: ','Recorded advances: ',count(d.loans.count));line('إجمالي أصل السلف في الورقة النشطة (ليس المتبقي للسداد): ','Recorded advance principal in the active sheet (not outstanding debt): ',number(d.loans.total));
+      list(d.loans.rows).forEach(function(r){lines.push(string(r.name,160)+' — '+number(r.amount)+' — '+string(r.status,100)+' — '+date(r.startDate,true)+' → '+date(r.endDate,true));});
+      line('عدد العهد: ','Custody records: ',count(d.custody.count));list(d.custody.rows).forEach(function(r){lines.push(string(r.name,160)+' — '+string(r.item,160)+' — '+string(r.status,100)+' — '+date(r.receivedDate,true)+' → '+date(r.deliveredDate,true));});
+    }else if(tool==='contracts_search'){
+      line('العقود المطابقة: ','Matching contracts: ',count(d.counts.total));line('سارية / قادمة / منتهية: ','Active / upcoming / expired: ',count(d.counts.active)+' / '+count(d.counts.upcoming)+' / '+count(d.counts.expired));
+      list(d.contracts).forEach(function(r){lines.push(string(r.company,160)+' — '+string(r.number,100)+' — '+date(r.from)+' → '+date(r.to)+' — '+string(r.status,100));});
+    }else if(tool==='stock_search'){
+      line('دفعات المخزون المطابقة: ','Matching stock batches: ',count(d.matched));list(d.batches).forEach(function(r){lines.push(string(r.item,160)+' — '+number(r.quantity)+' '+string(r.unit,80)+' — '+string(r.store,160)+' — '+string(r.status,100)+' — '+date(r.expiry,true));});
+    }else if(tool==='my_permissions'){
+      if(typeof d.admin!=='boolean'||!Array.isArray(d.modules)||d.modules.length>4||!d.permissions||typeof d.permissions!=='object'||Array.isArray(d.permissions)||Object.keys(d.permissions).length>4)throw Error('Invalid');line('مسؤول: ','Administrator: ',d.admin?(ar?'نعم':'yes'):(ar?'لا':'no'));line('الأنظمة المتاحة: ','Available systems: ',d.modules.map(function(m){if(['ar','contracts','stock','custody'].indexOf(m)<0)throw Error('Invalid');return m;}).join(', '));Object.keys(d.permissions).forEach(function(m){if(d.modules.indexOf(m)<0||!d.permissions[m]||typeof d.permissions[m]!=='object'||Array.isArray(d.permissions[m])||Object.keys(d.permissions[m]).length>30)throw Error('Invalid');Object.keys(d.permissions[m]).forEach(function(section){var actions=d.permissions[m][section];if(!Array.isArray(actions)||actions.length>20)throw Error('Invalid');lines.push(m+' / '+string(section,80)+': '+(actions.length?actions.map(function(a){return string(a,80);}).join(', '):(ar?'عرض فقط':'view only')));});});
+    }
+    return {lines:lines,financial:financial};
+  }
+  function request(plan,c,state,language){
+    var lang=language==='en'?'en':'ar',token=global.SUITE_TOKEN,user=global.SUITE_USER,done=false,child=null,timer=null,printWait=null,resolve,blank=null,owned=false;
+    var promise=new Promise(function(r){resolve=r;});
+    var handle={promise:promise,action:'workspace',get allowsNavigation(){return owned;},navigationContext:'',cancel:function(){if(child&&child.cancel)child.cancel();finish({canceled:true,text:''});}};
+    function current(){return !done&&token&&global.SUITE_TOKEN===token&&global.SUITE_USER===user&&user&&user.enabled===true;}
+    function closeBlank(){try{if(blank&&!blank.closed)blank.close();}catch(ignore){}blank=null;}
+    function finish(r,keepWindow){if(done)return;done=true;if(timer!==null)global.clearTimeout(timer);if(printWait!==null)global.clearTimeout(printWait);printWait=null;if(!keepWindow)closeBlank();owned=false;resolve(r);}
+    function fail(code){return message(code==='ACCESS_DENIED'?'ليس لديك إذن طباعة هذا التقرير.':'تعذّر إتمام الطلب بالجلسة الحالية. لم أعدّل أي بيانات.',code==='ACCESS_DENIED'?'You do not have permission to print this report.':'The request could not be completed with the current session. No data was changed.',lang,{code:code});}
+    if(!current()){finish(fail('AUTH_REQUIRED'));return handle;}
+    timer=global.setTimeout(function(){if(child&&child.cancel)child.cancel();finish(message('انتهت مهلة الانتظار. تجاهلت أي رد متأخر؛ جرّب الطلب مرة أخرى.','The request timed out. Late replies are ignored; try again.',lang,{code:'TIMEOUT'}));},25000);
+    function navigationContext(){var n=global.RitoBridge&&global.RitoBridge.getContext?global.RitoBridge.getContext():c;return [n.authenticated,n.screen,n.module,n.page,(n.availableModules||[]).join(',')].join('|');}
+    function navigate(route){owned=true;child=global.RitoNavigator.request(route,lang);return child.promise.then(function(r){if(r&&r.navigationSucceeded)handle.navigationContext=navigationContext();owned=false;return r;});}
+    function remember(ref){state.smart={customerId:ref.id,signature:key(c),expiresAt:Date.now()+ttl};}
+    function openCustomer(result){
+      var ref=result.customerRef;
+      return navigate(plan.destination==='statement'?'customerStatement':'arAging').then(function(nav){
+        if(!current())return {canceled:true,text:''};
+        if(!nav||nav.navigationSucceeded!==true)return Object.assign({},result,{text:result.text+'\n'+(nav&&nav.text||fail('UNAVAILABLE').text)});
+        var opened=false;
+        if(plan.destination==='profile'&&result.profileSafe===true&&global.STATE&&Array.isArray(global.STATE.agingRows)&&typeof global.openCustomerProfile==='function'){
+          var rows=global.STATE.agingRows.filter(function(r){return String(r.Customer_ID)===ref.id;});
+          var sameName=global.STATE.agingRows.filter(function(r){return norm(r.Customer_Name)===norm(ref.name);});
+          var aliases=result.profileAliases||[ref.id],pays=global.STATE.payments||[],safePays=pays.every(function(p){return String(p.Payment_Type||'').trim()!=='Customer Collection'||norm(p.Customer_Name)!==norm(ref.name)||aliases.indexOf(String(p.Customer_ID||''))>=0;});
+          if(rows.length===1&&sameName.length===1&&norm(rows[0].Customer_Name)===norm(ref.name)&&safePays){owned=true;global.openCustomerProfile(ref.id);owned=false;opened=global.STATE.activeCustomerId===ref.id;if(opened)handle.navigationContext=navigationContext();}
+        }
+        if(plan.destination==='statement'&&global.DESK&&global.DESK.data&&Array.isArray(global.DESK.data.clients)){
+          var clients=global.DESK.data.clients.filter(function(r){return String(r.id)===ref.id;});
+          var select=global.document.getElementById('deskSoaCustomer');
+          if(clients.length===1&&select&&Array.from(select.options).some(function(o){return o.value===clients[0].key;})){select.value=clients[0].key;select.dispatchEvent(new global.Event('change',{bubbles:true}));opened=true;handle.navigationContext=navigationContext();}
+        }
+        result.text+='\n'+(opened?(lang==='ar'?(plan.destination==='statement'?'فتحت كشف الحساب وحددت العميل. اختار الفترة وراجع اكتمال البيانات قبل إنشاء الكشف.':'تمام يا ريس، فتحت صفحة العميل المؤكد.'):plan.destination==='statement'?'Opened the statement and selected the customer. Choose dates and review source coverage before generating it.':'Opened the confirmed customer profile.'):(lang==='ar'?'فتحت شاشة النظام. تعذر ربط ملف العميل بأمان؛ استخدم المعرّف المعروض لاختياره.':'Opened the native screen. The customer profile could not be linked safely; use the displayed identifier to select it.'));
+        result.navigationSucceeded=opened;return result;
+      });
+    }
+    if(plan.operation==='printAging'){
+      // Reserve a blank window in the original submit/click user gesture.
+      try{blank=global.open('','_blank','width=1200,height=850');if(blank)blank.document.title=lang==='ar'?'تجهيز الطباعة':'Preparing print';}catch(ignore){blank=null;}
+      var popupBlocked=!blank;
+      function changedReport(){return message('اتغيرت شاشة التقرير أو الفترة أثناء التجهيز. لم أطبع النسخة السابقة؛ راجع الفترة واطلب الطباعة مجددًا.','The report screen or period changed while preparing it. Nothing was printed; review the period and request print again.',lang,{code:'REPORT_CHANGED'});}
+      function prepareNativeReport(){
+        // PeriodViews renders asynchronously after the page becomes visible. Observe
+        // that native run; never fetch another report or print the unrelated cache.
+        var period=global.PV;
+        // A lazily initialized AR view may not have prepared its native period yet.
+        // Initialize it once through the existing renderer; never duplicate a running load.
+        if(period&&(!period.seq||!Number.isInteger(period.seq.aging)||period.seq.aging<1)){
+          if(typeof global.renderAging!=='function'){finish(fail('UNAVAILABLE'));return;}
+          try{var rendering=global.renderAging();if(rendering&&typeof rendering.catch==='function')rendering.catch(function(){if(current())finish(fail('UNAVAILABLE'));});}catch(ignore){finish(fail('UNAVAILABLE'));return;}
+        }
+        var range=period&&period.ranges&&period.ranges.aging;
+        var expected={context:navigationContext(),selection:Number(global.SUITE_SELECTION)||0,period:period,seq:period&&period.seq&&period.seq.aging,from:range&&range.from,to:range&&range.to,data:null};
+        if(period&&(!range||!Number.isInteger(expected.seq)||expected.seq<1||!/^\d{4}-\d{2}-\d{2}$/.test(expected.from)||!/^\d{4}-\d{2}-\d{2}$/.test(expected.to)||expected.from>expected.to)){finish(fail('UNAVAILABLE'));return;}
+        function unchanged(withData){
+          if(navigationContext()!==expected.context||(Number(global.SUITE_SELECTION)||0)!==expected.selection)return false;
+          if(!period)return global.PV===expected.period;
+          var r=period.ranges&&period.ranges.aging;
+          return global.PV===period&&period.seq&&period.seq.aging===expected.seq&&r&&r.from===expected.from&&r.to===expected.to&&(!withData||period.aging===expected.data);
+        }
+        function printReady(){
+          // Recheck the actual print permission after navigation/data loading.
+          try{global.google.script.run.withSuccessHandler(function(a){
+            if(!current()){finish({canceled:true,text:''});return;}
+            if(!unchanged(true)){finish(changedReport());return;}
+            if(!a||a.ok!==true||a.report!=='arAging'){finish(fail(a&&['ACCESS_DENIED','AUTH_OR_PERMISSION_REQUIRED'].indexOf(a.code)>=0?'ACCESS_DENIED':'UNAVAILABLE'));return;}
+            if(!blank||blank.closed){finish(message('اتقفلت نافذة الطباعة قبل تجهيز التقرير. اطلب الطباعة مرة أخرى عند الحاجة.','The print window was closed before the report was ready. Request print again when needed.',lang,{code:'PRINT_CANCELED'}));return;}
+            var result;try{result=global.printARAgingReport(blank);}catch(ignore){finish(fail('UNAVAILABLE'));return;}
+            if(result&&result.ok===true){finish(message('جهزت تقرير AR Aging وطلبت فتح مربع طباعة المتصفح. أكمل الطباعة أو حفظ PDF من المتصفح.','Prepared the native AR Aging report and requested the browser print dialog. Complete printing or Save as PDF in your browser.',lang,{code:'PRINT_DIALOG_REQUESTED'}),true);}
+            else finish(message('لا توجد بيانات تقرير جاهزة للطباعة. افتح أعمار الديون وتأكد من تحميلها.','No report data is ready to print. Open AR aging and check that it has loaded.',lang,{code:result&&result.code||'NO_DATA'}));
+          }).withFailureHandler(function(){finish(fail('UNAVAILABLE'));}).ritoWorkspacePrintAuthorize(token,{report:'arAging'});}catch(ignore){finish(fail('UNAVAILABLE'));}
+        }
+        function ready(){
+          printWait=null;if(!current()){finish({canceled:true,text:''});return;}
+          if(!unchanged(false)){finish(changedReport());return;}
+          if(period&&!period.aging){printWait=global.setTimeout(ready,100);return;}
+          if(period&&!Array.isArray(period.aging.rows)){finish(fail('UNAVAILABLE'));return;}
+          expected.data=period&&period.aging;printReady();
+        }
+        ready();
+      }
+      try{
+        global.google.script.run.withSuccessHandler(function(a){
+          if(!current()){finish({canceled:true,text:''});return;}
+          if(!a||a.ok!==true||a.report!=='arAging'){finish(fail(a&&['ACCESS_DENIED','AUTH_OR_PERMISSION_REQUIRED'].indexOf(a.code)>=0?'ACCESS_DENIED':'UNAVAILABLE'));return;}
+          navigate('arAging').then(function(nav){
+            if(!current()){finish({canceled:true,text:''});return;}
+            if(!nav||nav.navigationSucceeded!==true){finish(nav||fail('UNAVAILABLE'));return;}
+            if(popupBlocked||!blank||blank.closed){finish(message('المتصفح منع نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم اضغط «فتح الطباعة».','The browser blocked the print window. Allow pop-ups, then choose “Open print”.',lang,{retryAction:'printAging',code:'POPUP_BLOCKED'}));return;}
+            prepareNativeReport();
+          }).catch(function(){finish(fail('UNAVAILABLE'));});
+        }).withFailureHandler(function(){finish(fail('UNAVAILABLE'));}).ritoWorkspacePrintAuthorize(token,{report:'arAging'});
+      }catch(ignore){finish(fail('UNAVAILABLE'));}
+      return handle;
+    }
+    var languageHandle=null;
+    if(plan.compound&&plan.compound.length>1&&global.RitoLanguage&&typeof global.RitoLanguage.request==='function')languageHandle=global.RitoLanguage.request(plan.compound.slice(),lang);
+    child=global.RitoData.request(plan.toolId,plan.args,lang);
+    child.promise.then(function(result){
+      if(!current()){finish({canceled:true,text:''});return;}
+      if(result&&result.clarification&&result.clarification.kind==='customer'){
+        var ids=result.clarification.candidates.map(function(r){return r.id;});var safePlan=Object.assign({},plan,{args:Object.assign({},plan.args)});delete safePlan.args.query;
+        state.smart={choice:{ids:ids,plan:safePlan},signature:key(c),expiresAt:Date.now()+ttl};finish(result);return;
+      }
+      if(!result||result.canceled){finish(result||fail('UNAVAILABLE'));return;}
+      if(result.customerRef)remember(result.customerRef);
+      var completed=plan.destination&&result.customerRef?openCustomer(result):Promise.resolve(result);
+      completed.then(function(finalResult){
+        if(!current()){finish({canceled:true,text:''});return;}
+        if(languageHandle){languageHandle.promise.then(function(style){if(!current()){finish({canceled:true,text:''});return;}if(style&&style.ok===true&&['summary','details','found'].indexOf(style.intro)>=0&&!finalResult.code){var intros={summary:['ده ملخص البيانات المسجلة:','Here is the recorded-data summary:'],details:['دي التفاصيل من السيستم:','Here are the details from the workspace:'],found:['لقيت البيانات دي في السيستم:','I found these records in the workspace:']};finalResult.text=intros[style.intro][lang==='en'?1:0]+'\n'+finalResult.text;}finish(finalResult);},function(){finish(finalResult);});}
+        else finish(finalResult);
+      }).catch(function(){finish(fail('UNAVAILABLE'));});
+    },function(){finish(fail('UNAVAILABLE'));});
+    var cancel=handle.cancel;handle.cancel=function(){if(languageHandle&&languageHandle.cancel)languageHandle.cancel();cancel();};
+    return handle;
+  }
+  global.RitoActions={plan:plan,request:request,formatData:formatData};
+})(window);
+</script>

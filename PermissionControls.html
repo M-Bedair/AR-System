@@ -1,0 +1,27 @@
+<style>.suite-permission-denied{display:none!important}</style>
+<script>
+(function(){
+ function user(){return typeof SUITE_VIEWER!=='undefined'?SUITE_VIEWER:(typeof SUITE_USER!=='undefined'?SUITE_USER:null);}
+ function module(){return document.documentElement.dataset.suiteEmbedded||'ar';}
+ var rules={
+ ar:{openCustomerModal:function(args){return ['customers',args&&args[0]?'edit':'add'];},editCustomerEncoded:['customers','edit'],openFollowUpModal:['followups','add'],submitFollowUp:['followups','add'],openInvoiceModal:function(args){return ['invoices',args&&args[0]?'edit':'add'];},changeInvoiceStatus:['invoices','edit'],saveAllPaymentChanges:['payments','edit'],applyDepositClient:['deposits','edit'],handleARAgingImport:['aging','import'],handleBankImport:['payments','import'],exportARAgingToExcel:['aging','export'],exportDepositsToExcel:['deposits','export'],printARAgingReport:['aging','print'],printARManagementReport:['aging','print'],printAgingCollectionReport:['aging','print'],printOverdueFollowUpReport:['followups','print'],printTopCollectionsReport:['payments','print'],printDepositsReport:['deposits','print'],printFollowUpsReport:['followups','print'],deskExportStatement:['collection','export'],deskPrintCurrent:['collection','print'],deskOpenForm:function(args){return ['collection',args&&args[1]?'edit':'add'];},deskNewFor:['collection','add'],deskEditRecord:['collection','edit']},
+ custody:{submitCustody:['custody','add'],submitLoan:['loans','add'],openEditLoan:['loans','edit'],saveLoanEdit:['loans','edit'],returnCustody:['custody','archive'],acceptLoan:['loans','approve'],rejectLoan:['loans','archive'],markPaid:['loans','archive'],restoreArchived:['loans','restore'],restoreCustodyArchived:['custody','restore'],printReceiptCustody:['custody','print'],printLastCustody:['custody','print'],printReceiptLoan:['loans','print'],printCurrentLoan:['loans','print']},
+ contracts:{openContractModal:function(args){return args&&args[0]?null:['contracts','add'];},renderContractEditForm:function(args){return ['contracts',args&&args[0]?'edit':'add'];},deleteContractRow:['contracts','delete']},stock:{}}
+ var ids={stock:{add:['stock','add'],quickAdd:['stock','add'],nearestOpen:['stock','edit'],importOpen:['stock','import'],importCommit:['stock','import'],excel:['stock','export'],reportExcel:['stock','export'],print:['stock','print'],reportPrint:['stock','print']},contracts:{addContractBtn:['contracts','add'],editContractBtn:['contracts','edit'],deleteBtn:['contracts','delete'],printContractBtn:['contracts','print']}};
+ function allowed(m,op){return !op||suiteCan_(user(),m,op[0],op[1]);}
+ function elementOp(el){var m=module(),op=(ids[m]||{})[el.id];if(op)return op;
+  if(m==='stock'&&el.dataset.action){return {edit:['stock','edit'],'save-expiry':['stock','edit'],archive:['stock','archive'],restore:['stock','restore']}[el.dataset.action];}
+  var code=el.getAttribute('onclick')||'',match=code.match(/^\s*([\w]+)\s*\((.*)/),rule=match&&(rules[m]||{})[match[1]];
+  if(rule){return typeof rule==='function'?rule([match[2].replace(/[\s)'";]/g,'')]):rule;}
+  if(!document.documentElement.dataset.suiteEmbedded&&el.dataset.subpage){var mod=el.closest('[data-module]');mod=mod&&mod.dataset.module;if(mod==='stock')return {add:['stock','add'],import:['stock','import']}[el.dataset.subpage]?['@stock',el.dataset.subpage==='add'?'add':'import']:null;if(mod==='custody')return {custody:['@custody','custody'],loan:['@custody','loans']}[el.dataset.subpage];}
+  return null;
+ }
+ function elementAllowed(el){var op=elementOp(el);if(op&&op[0]==='@stock')return suiteCan_(user(),'stock','stock',op[1]);if(op&&op[0]==='@custody')return suiteCan_(user(),'custody',op[1],'add');return allowed(module(),op);}
+ function apply(){document.querySelectorAll('button,[role=button],input[type=submit]').forEach(function(el){var denied=!elementAllowed(el);if(el.classList.contains('suite-permission-denied')!==denied)el.classList.toggle('suite-permission-denied',denied);});}
+ document.addEventListener('click',function(e){var el=e.target.closest('button,[role=button],input[type=submit]');if(el&&!elementAllowed(el)){e.preventDefault();e.stopImmediatePropagation();}},true);
+ function wrap(){var m=module();Object.keys(rules[m]||{}).forEach(function(name){var fn=window[name];if(typeof fn!=='function'||fn.suiteGuarded)return;var rule=rules[m][name],guard=function(){var op=typeof rule==='function'?rule(arguments):rule;if(!allowed(m,op)){alert('ليس لديك صلاحية تنفيذ هذه العملية / Permission denied');return;}return fn.apply(this,arguments);};guard.suiteGuarded=true;window[name]=guard;});apply();}
+ var scheduled=false;function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;wrap();});}
+ window.addEventListener('load',function(){wrap();new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-suite-module','data-subpage','onclick','data-action']});});
+ window.suiteApplyPermissions=wrap;
+})();
+</script>

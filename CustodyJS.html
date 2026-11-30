@@ -1,0 +1,1979 @@
+<script>
+// =====================================================
+// RETAC EL-ARISH - Finance App
+// Cleaned/refactored version - public server function names preserved
+// =====================================================
+
+var currentUser = null;
+var searchCache = { custody: [], loans: [] };
+var searchDataLoaded = false;
+var searchLoading = false;
+var searchTimer = null;
+var employeeMap = {}; // كود الموظف -> { name, dept }
+
+// الأرشيف: السلف + العدة
+var archiveCache = { loans: [], custody: [] };
+var archiveDataLoaded = false;
+var archiveLoading = false;
+var archiveTimer = null;
+
+// =====================================================
+// شاشة التحميل العامة (Overlay)
+// =====================================================
+// تُستخدم مع أي عملية اتصال بالسيرفر (إضافة/استرجاع/تعديل/سداد/
+// استرجاع من الأرشيف...) حتى يشعر المستخدم أن النظام يعمل ولا
+// يظنه متوقفًا. showGlobalLoading(text) تُظهرها بنص مخصص،
+// و hideGlobalLoading() تُخفيها دائمًا (حتى لو حدث خطأ).
+var globalLoadingCount = 0;
+
+function showGlobalLoading(text) {
+  globalLoadingCount++;
+  var overlay = document.getElementById('globalLoadingOverlay');
+  var textEl = document.getElementById('globalLoadingText');
+  if (textEl) textEl.textContent = text || (currentLang === 'ar' ? 'جاري التحميل...' : 'Loading...');
+  if (overlay) overlay.classList.add('show');
+}
+
+function hideGlobalLoading() {
+  globalLoadingCount = Math.max(0, globalLoadingCount - 1);
+  if (globalLoadingCount > 0) return; // لسه فيه عمليات تانية شغالة، متقفلش الشاشة لحد ما كلهم يخلصوا
+  var overlay = document.getElementById('globalLoadingOverlay');
+  if (overlay) overlay.classList.remove('show');
+}
+
+// =====================================================
+// نظام تعدد اللغات (عربي / إنجليزي)
+// =====================================================
+var currentLang = 'ar';
+
+var I18N = {
+  ar: {
+    loginTitle: 'العهدة والسلف — الإدارة المالية',
+    username: 'اسم المستخدم',
+    usernamePh: 'أدخل اسم المستخدم',
+    password: 'كلمة المرور',
+    passwordPh: 'أدخل كلمة المرور',
+    loginBtn: 'دخول',
+    loginLoading: 'جاري الدخول...',
+    loginFeatureFastTitle: 'سريع', loginFeatureFastText: 'أداء عالي والاستجابة فورية',
+    loginFeatureEasyTitle: 'سهل الاستخدام', loginFeatureEasyText: 'واجهة بسيطة وواضحة لتجربة أفضل',
+    loginFeatureProTitle: 'تصميم احترافي', loginFeatureProText: 'تصميم عصري يعكس الهوية والاحترافية',
+    loginFeatureSecureTitle: 'أمان', loginFeatureSecureText: 'حماية بياناتك بأعلى معايير الأمان',
+    loginFooterNote: 'تم تحسين التصميم ليكون أكثر احترافية، بساطة، وسهولة في الاستخدام مع الحفاظ على الطابع الفاخر.',
+    headerSub: 'العهدة والسلف - الإدارة المالية',
+    welcomePrefix: 'مرحباً، ',
+    logout: 'تسجيل خروج',
+    tabSearch: 'البحث',
+    tabCustody: 'تسليم عهده جديدة',
+    tabLoan: 'سلفة جديدة',
+    tabArchive: 'الأرشيف',
+    tabUsers: 'المستخدمين',
+    tabAudit: 'سجل الحركة',
+    usersTitle: 'إدارة المستخدمين والصلاحيات', usersCount: 'صلاحيات', editUserBtn: 'تعديل', deleteUserBtn: 'حذف', noUsers: 'لا يوجد مستخدمون', editUserPermissions: 'تعديل صلاحيات المستخدم', userLoadedForEdit: 'تم تحميل بيانات المستخدم للتعديل', userUsername: 'اسم المستخدم', userPassword: 'كلمة المرور', userDisplayName: 'الاسم الظاهر', permissionsTitle: 'الصلاحيات', saveUser: 'حفظ المستخدم', usersListTitle: 'المستخدمون الحاليون', auditTitle: 'سجل الحركة', auditSearchPh: 'ابحث بالمستخدم أو العملية أو التفاصيل', refresh: 'تحديث',
+    searchLabel: 'ابحث بكود الموظف أو الاسم',
+    searchPh: 'مثال: 105 أو محمد',
+    searchBtn: 'بحث',
+    custodyTitle: 'تسجيل عهده لموظف',
+    empCode: 'كود الموظف',
+    empName: 'اسم الموظف',
+    dept: 'القسم',
+    deptPh: 'مثال: هندسة',
+    itemName: 'اسم العهده',
+    itemPh: 'مثال: شنيور',
+    receivedDate: 'تاريخ الاستلام',
+    datePh: 'يوم/شهر/سنة',
+    notes: 'ملاحظات',
+    custodySubmit: 'تسجيل العهدة',
+    loanTitle: 'تسجيل سلفة جديدة',
+    borrowerCode: 'كود الموظف (المقترض)',
+    borrowerName: 'اسم الموظف (المقترض)',
+    amount: 'المبلغ',
+    startDate: 'تاريخ ابتداء السلفة',
+    endDate: 'تاريخ الانتهاء',
+    guarantor1: 'الضامن الأول',
+    guarantor2: 'الضامن الثاني',
+    guarantorCode: 'كود الضامن',
+    guarantorName: 'اسم الضامن',
+    loanSubmit: 'تسجيل السلفة',
+    installmentMonths: 'عدد شهور السداد', monthlyInstallment: 'القسط الشهري', guarantorDept: 'قسم الضامن الأول', guarantorDept2: 'قسم الضامن الثاني', printLoanBtn: '🖨️ طباعة السلفة', acceptLoanBtn: '✅ قبول السلفة', printCustodyBtn: '🖨️ طباعة إيصال العهدة', rejectLoanBtn: '❌ رفض السلفة', guarantor1Signature: 'توقيع الضامن الأول', guarantor2Signature: 'توقيع الضامن الثاني', departmentManagerSignature: 'توقيع مدير القسم', financeSignature: 'توقيع المسؤول المالي', hrSignature: 'توقيع مدير الموارد البشرية', generalManagerSignature: 'توقيع المدير العام',
+    archiveSearchLabel: 'ابحث في الأرشيف بكود الموظف أو الاسم (السلف المسددة أو العهد المسترجعة)',
+    archiveSearchPh: 'مثال: 105 أو محمد - أو اتركه فارغ لعرض الكل',
+    editLoanTitle: 'تعديل بيانات السلفة',
+    borrowerCode2: 'كود المقترض',
+    borrowerName2: 'اسم المقترض',
+    guarantorCode1: 'كود الضامن الأول',
+    guarantorName1: 'اسم الضامن الأول',
+    guarantorCode2: 'كود الضامن الثاني',
+    guarantorName2: 'اسم الضامن الثاني',
+    cancel: 'إلغاء',
+    saveEdit: '💾 حفظ التعديل',
+    today: 'اليوم',
+    // ديناميكي
+    sectionCustody: 'عهده',
+    sectionLoansBorrower: 'السلف (كمقترض)',
+    sectionLoansGuarantor: 'السلف (كضامن)',
+    emptyCustody: 'لا توجد نتائج عهده لهذا الموظف',
+    emptyBorrower: 'لا يوجد سلف مسجلة على هذا الموظف',
+    emptyGuarantor: 'هذا الموظف ليس ضامناً لأي سلفة',
+    emptyArchive: 'لا توجد سلف في الأرشيف تطابق البحث',
+    code: 'كود',
+    theCustody: 'العهدة',
+    theReceivedDate: 'تاريخ الاستلام',
+    theDeliveredDate: 'تاريخ التسليم',
+    returnCustodyBtn: 'تسجيل استرجاع',
+    printBtn: '🖨️ طباعة',
+    receiptCustodyTitle: 'إيصال تسليم عهدة',
+    receiptLoanTitle: 'إيصال سلفة',
+    employeeSignature: 'توقيع الموظف',
+    financeSignature: 'توقيع المسؤول المالي',
+    guarantorSignature: 'توقيع الضامن',
+    printedOn: 'تاريخ الطباعة',
+    receiptNotFound: 'تعذر العثور على البيانات للطباعة',
+    notesLabel: 'ملاحظات',
+    recordedBy: 'تم التسجيل بواسطة',
+    returnedBy: 'استرجعت بواسطة',
+    paidBy: 'تم السداد بواسطة',
+    editedByLabel: 'تم التعديل بواسطة',
+    archivedDateLabel: 'تاريخ الأرشفة',
+    egp: 'جنيه',
+    from: 'من',
+    to: 'إلى',
+    guarantor1Label: 'الضامن الأول',
+    guarantor2Label: 'الضامن الثاني',
+    editBtn: '✏️ تعديل',
+    markPaidBtn: 'تحديد كمسددة', rejectLoanBtn: '❌ رفض السلفة',
+    markPaidLoading: 'جاري تسجيل السداد...',
+    guarantorSlot: 'ضامن رقم',
+    guarantorFor: 'ضامن للموظف',
+    loanAmountLabel: 'مبلغ السلفة',
+    archiveResultsCount: 'نتائج الأرشيف',
+    archiveLoansTitle: 'أرشيف السلف',
+    archiveCustodyTitle: 'أرشيف العدة',
+    restoreBtn: '↩️ استرجاع من الأرشيف',
+    statusActiveCustody: 'عهدة سارية',
+    statusDoneCustody: 'تم التسليم',
+    statusActiveLoan: 'سارية', statusPendingLoan: 'معلقة',
+    statusDoneLoan: 'تم السداد',
+    archivedBadgeDefault: 'مؤرشفة',
+    loadingSearch: 'جاري تحميل بيانات البحث...',
+    loadErrSearch: 'تعذر تحميل بيانات البحث',
+    loadingArchive: 'جاري تحميل الأرشيف...',
+    loadErrArchive: 'تعذر تحميل الأرشيف',
+    department: 'القسم',
+    item: 'العهدة',
+    deliveredDate: 'تاريخ التسليم',
+    savingCustody: 'جاري تسجيل العهدة...',
+    savingLoan: 'جاري تسجيل السلفة...',
+    savingReturn: 'جاري تسجيل الاسترجاع...',
+    savingEdit: 'جاري حفظ التعديل...',
+    savingRestore: 'جاري الاسترجاع من الأرشيف...',
+    savingUser: 'جاري حفظ المستخدم...',
+    deletingUser: 'جاري حذف المستخدم...'
+  },
+  en: {
+    usersCount: 'permissions', editUserBtn: 'Edit', deleteUserBtn: 'Delete', noUsers: 'No users found', editUserPermissions: 'Edit User Permissions', userLoadedForEdit: 'User data loaded for editing',
+    loginTitle: 'Custody & Advances — Finance Admin',
+    username: 'Username',
+    usernamePh: 'Enter username',
+    password: 'Password',
+    passwordPh: 'Enter password',
+    loginBtn: 'Login',
+    loginLoading: 'Logging in...',
+    headerSub: 'Custody & Advances - Finance Admin',
+    welcomePrefix: 'Welcome, ',
+    logout: 'Logout',
+    tabSearch: 'Search',
+    tabCustody: 'New Custody',
+    tabLoan: 'New Advance',
+    tabArchive: 'Archive',
+    tabUsers: 'Users',
+    tabAudit: 'Audit Log',
+    usersTitle: 'User & Permissions Management', userUsername: 'Username', userPassword: 'Password', userDisplayName: 'Display Name', permissionsTitle: 'Permissions', saveUser: 'Save User', usersListTitle: 'Current Users', auditTitle: 'Audit Log', auditSearchPh: 'Search user, action or details', refresh: 'Refresh',
+    searchLabel: 'Search by employee code or name',
+    searchPh: 'e.g. 105 or Mohamed',
+    searchBtn: 'Search',
+    custodyTitle: 'Register Custody for Employee',
+    empCode: 'Employee Code',
+    empName: 'Employee Name',
+    dept: 'Department',
+    deptPh: 'e.g. Engineering',
+    itemName: 'Item Name',
+    itemPh: 'e.g. Drill',
+    receivedDate: 'Received Date',
+    datePh: 'dd/mm/yyyy',
+    notes: 'Notes',
+    custodySubmit: 'Register Custody',
+    loanTitle: 'Register New Advance',
+    borrowerCode: 'Employee Code (Borrower)',
+    borrowerName: 'Employee Name (Borrower)',
+    amount: 'Amount',
+    startDate: 'Advance Start Date',
+    endDate: 'End Date',
+    guarantor1: 'First Guarantor',
+    guarantor2: 'Second Guarantor',
+    guarantorCode: 'Guarantor Code',
+    guarantorName: 'Guarantor Name',
+    loanSubmit: 'Register Advance',
+    installmentMonths: 'Repayment Months', monthlyInstallment: 'Monthly Installment', guarantorDept: 'First Guarantor Department', guarantorDept2: 'Second Guarantor Department', printLoanBtn: '🖨️ Print Advance', acceptLoanBtn: '✅ Accept Advance', printCustodyBtn: '🖨️ Print Custody Receipt', rejectLoanBtn: '❌ Reject Advance', guarantor1Signature: 'First Guarantor Signature', guarantor2Signature: 'Second Guarantor Signature', departmentManagerSignature: 'Department Manager Signature', financeSignature: 'Finance Signature', hrSignature: 'HR Manager Signature', generalManagerSignature: 'General Manager Signature',
+    archiveSearchLabel: 'Search the archive by employee code or name (paid advances or returned custody)',
+    archiveSearchPh: 'e.g. 105 or Mohamed - or leave empty to show all',
+    editLoanTitle: 'Edit Advance Details',
+    borrowerCode2: 'Borrower Code',
+    borrowerName2: 'Borrower Name',
+    guarantorCode1: 'First Guarantor Code',
+    guarantorName1: 'First Guarantor Name',
+    guarantorCode2: 'Second Guarantor Code',
+    guarantorName2: 'Second Guarantor Name',
+    cancel: 'Cancel',
+    saveEdit: '💾 Save Changes',
+    today: 'Today',
+    sectionCustody: 'Custody',
+    sectionLoansBorrower: 'Advances (as Borrower)',
+    sectionLoansGuarantor: 'Advances (as Guarantor)',
+    emptyCustody: 'No custody records found for this employee',
+    emptyBorrower: 'No advances registered for this employee',
+    emptyGuarantor: 'This employee is not a guarantor for any advance',
+    emptyArchive: 'No archived advances match the search',
+    code: 'Code',
+    theCustody: 'Item',
+    theReceivedDate: 'Received',
+    theDeliveredDate: 'Delivered',
+    returnCustodyBtn: 'Record Delivery',
+    printBtn: '🖨️ Print',
+    receiptCustodyTitle: 'Custody Receipt',
+    receiptLoanTitle: 'Advance Receipt',
+    employeeSignature: 'Employee Signature',
+    financeSignature: 'Finance Signature',
+    guarantorSignature: 'Guarantor Signature',
+    printedOn: 'Printed on',
+    receiptNotFound: 'Could not find the data to print',
+    notesLabel: 'Notes',
+    recordedBy: 'Recorded by',
+    returnedBy: 'Returned by',
+    paidBy: 'Paid by',
+    editedByLabel: 'Edited by',
+    archivedDateLabel: 'Archived on',
+    egp: 'EGP',
+    from: 'From',
+    to: 'To',
+    guarantor1Label: 'First Guarantor',
+    guarantor2Label: 'Second Guarantor',
+    editBtn: '✏️ Edit',
+    markPaidBtn: 'Mark as Paid', rejectLoanBtn: '❌ Reject Advance',
+    markPaidLoading: 'Saving payment...',
+    guarantorSlot: 'Guarantor #',
+    guarantorFor: 'Guarantor for',
+    loanAmountLabel: 'Advance Amount',
+    archiveResultsCount: 'Archive Results',
+    archiveLoansTitle: 'Advance Archive',
+    archiveCustodyTitle: 'Custody Archive',
+    restoreBtn: '↩️ Restore from Archive',
+    statusActiveCustody: 'Active Custody',
+    statusDoneCustody: 'Delivered',
+    statusActiveLoan: 'Active', statusPendingLoan: 'Pending',
+    statusDoneLoan: 'Paid',
+    archivedBadgeDefault: 'Archived',
+    loadingSearch: 'Loading search data...',
+    loadErrSearch: 'Failed to load search data',
+    loadingArchive: 'Loading archive...',
+    loadErrArchive: 'Failed to load archive',
+    department: 'Department',
+    item: 'Item',
+    deliveredDate: 'Delivered',
+    savingCustody: 'Saving custody...',
+    savingLoan: 'Saving advance...',
+    savingReturn: 'Saving return...',
+    savingEdit: 'Saving changes...',
+    savingRestore: 'Restoring from archive...',
+    savingUser: 'Saving user...',
+    deletingUser: 'Deleting user...'
+  }
+};
+
+function T(key) {
+  return (I18N[currentLang] && I18N[currentLang][key] != null) ? I18N[currentLang][key] : (I18N.ar[key] || key);
+}
+
+function toggleLang() {
+  setLanguage(currentLang === 'ar' ? 'en' : 'ar');
+}
+
+function setLanguage(lang) {
+  currentLang = (lang === 'en') ? 'en' : 'ar';
+  var dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+
+  document.documentElement.setAttribute('lang', currentLang);
+  document.documentElement.setAttribute('dir', dir);
+  document.body.setAttribute('dir', dir);
+  document.body.classList.toggle('ltr', currentLang === 'en');
+
+  var btnLabel = currentLang === 'ar' ? 'EN' : 'AR';
+  var loginToggle = document.getElementById('langToggleLogin');
+  var appToggle = document.getElementById('langToggleApp');
+  if (loginToggle) loginToggle.textContent = btnLabel;
+  if (appToggle) appToggle.textContent = btnLabel;
+
+  document.querySelectorAll('[data-i18n]').forEach(function (el) {
+    var key = el.getAttribute('data-i18n');
+    if (key === 'welcome') return; // معالج خاص تحت
+    el.textContent = T(key);
+  });
+
+  document.querySelectorAll('[data-i18n-ph]').forEach(function (el) {
+    el.placeholder = T(el.getAttribute('data-i18n-ph'));
+  });
+
+  var welcomeSpan = document.querySelector('[data-i18n="welcome"]');
+  if (welcomeSpan) {
+    var b = document.getElementById('currentUserLabel');
+    var name = b ? b.textContent : '';
+    welcomeSpan.innerHTML = T('welcomePrefix') + '<b id="currentUserLabel">' + name + '</b>';
+  }
+
+  var loginBtnText = document.getElementById('loginBtnText');
+  if (loginBtnText && loginBtnText.querySelector('.spinner')) {
+    loginBtnText.innerHTML = T('loginLoading') + '<span class="spinner"></span>';
+  }
+
+  // إعادة رسم النتائج الديناميكية باللغة الحالية
+  if (searchDataLoaded) {
+    var q = document.getElementById('searchInput').value.trim();
+    if (q) doSearch();
+  }
+  if (archiveDataLoaded) {
+    doArchiveSearch();
+  }
+  if (usersCache && usersCache.length) loadUsers();
+
+  // تحديث التقويم لو مفتوح
+  if (calState.input) renderCalendar();
+}
+
+function buildEmployeeMap() {
+  employeeMap = {};
+  (searchCache.custody || []).forEach(function (r) {
+    var k = String(r.code || '').trim();
+    if (k) employeeMap[k] = { name: r.name || '', dept: r.dept || '' };
+  });
+  (searchCache.loans || []).forEach(function (r) {
+    var bk = String(r.borrowerCode || '').trim();
+    if (bk && !employeeMap[bk]) employeeMap[bk] = { name: r.borrowerName || '', dept: '' };
+    var g1k = String(r.g1Code || '').trim();
+    if (g1k && !employeeMap[g1k]) employeeMap[g1k] = { name: r.g1Name || '', dept: '' };
+    var g2k = String(r.g2Code || '').trim();
+    if (g2k && !employeeMap[g2k]) employeeMap[g2k] = { name: r.g2Name || '', dept: '' };
+  });
+  // شيت الموظفين هو المصدر الأساسي والأدق - بياناته تطغى على أي مصدر تاني
+  (searchCache.employees || []).forEach(function (r) {
+    var k = String(r.code || '').trim();
+    if (k) employeeMap[k] = { name: r.name || '', dept: r.dept || '' };
+  });
+}
+
+// =====================================================
+// اقتراحات كود الموظف (Autocomplete) - دوال عامة
+// تُستخدم في حقول الكود (عهدة/سلفة/ضامنين) وأيضاً في حقلي البحث والأرشيف
+// =====================================================
+
+// أقصى عدد نتائج تظهر افتراضيًا في قائمة الاقتراحات
+var AUTOCOMPLETE_MAX_RESULTS = 30;
+
+// يرجع مصفوفة أكواد الموظفين المطابقة للبحث
+// matchName=true: يبحث في الكود والاسم معاً (يُستخدم في حقول البحث/الأرشيف)
+// matchName=false (افتراضي): يبحث بالكود من أوله فقط (يُستخدم في حقول تسجيل العهدة/السلفة)
+// لو الحقل فاضي: بترجع كل الموظفين (مرتبين بالكود) بدل ما تنتظر رقمين
+function getEmployeeMatches(query, opts) {
+  opts = opts || {};
+  var limit = opts.limit || AUTOCOMPLETE_MAX_RESULTS;
+  var q = (query || '').trim();
+  var qLower = q.toLowerCase();
+  var codes = Object.keys(employeeMap);
+
+  var matches;
+  if (!q) {
+    matches = codes.slice();
+  } else if (opts.matchName) {
+    matches = codes.filter(function (code) {
+      var emp = employeeMap[code] || {};
+      return code.toLowerCase().indexOf(qLower) !== -1 || String(emp.name || '').toLowerCase().indexOf(qLower) !== -1;
+    });
+  } else {
+    matches = codes.filter(function (code) { return code.indexOf(q) === 0; });
+  }
+
+  matches.sort(function (a, b) {
+    var na = parseInt(a, 10), nb = parseInt(b, 10);
+    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+    return a.localeCompare(b);
+  });
+
+  return matches.slice(0, limit);
+}
+
+// يرسم قائمة الاقتراحات جوه listBox، ويربط الضغط على كل عنصر بدالة onSelect(code)
+function renderEmployeeDropdown(listBox, matches, onSelect) {
+  if (!listBox) return;
+  if (!matches || matches.length === 0) {
+    listBox.style.display = 'none';
+    listBox.innerHTML = '';
+    return;
+  }
+
+  listBox.innerHTML = matches.map(function (code) {
+    var emp = employeeMap[code] || {};
+    return '<div class="autocomplete-item" data-code="' + escapeHtml(code) + '">' +
+      '<b>' + escapeHtml(code) + '</b> - ' + escapeHtml(emp.name || '') +
+      (emp.dept ? '<small>' + escapeHtml(emp.dept) + '</small>' : '') +
+      '</div>';
+  }).join('');
+
+  listBox.style.display = 'block';
+
+  listBox.querySelectorAll('.autocomplete-item').forEach(function (item) {
+    item.addEventListener('click', function () {
+      var code = item.getAttribute('data-code');
+      onSelect(code);
+    });
+  });
+}
+
+// اقتراحات لحقول الكود في نماذج تسجيل العهدة/السلفة (يملى الاسم والقسم أوتوماتيك)
+// بتشتغل من غير كتابة رقمين: أول ما تدوس على الحقل الفاضي بتظهر كل الموظفين
+function onEmployeeCodeInput(codeId, nameId, deptId) {
+  var code = document.getElementById(codeId).value.trim();
+  var emp = employeeMap[code];
+  if (emp) {
+    document.getElementById(nameId).value = emp.name;
+    if (deptId && emp.dept) document.getElementById(deptId).value = emp.dept;
+  }
+  showEmployeeSuggestions(codeId, nameId, deptId);
+}
+
+function showEmployeeSuggestions(codeId, nameId, deptId) {
+  var input = document.getElementById(codeId);
+  var listBox = document.getElementById(codeId + '_list');
+  if (!listBox) return;
+
+  var matches = getEmployeeMatches(input.value, { limit: 1000 });
+
+  renderEmployeeDropdown(listBox, matches, function (code) {
+    var emp = employeeMap[code];
+    document.getElementById(codeId).value = code;
+    if (nameId) document.getElementById(nameId).value = emp.name || '';
+    if (deptId && emp.dept) document.getElementById(deptId).value = emp.dept;
+    listBox.style.display = 'none';
+    listBox.innerHTML = '';
+  });
+}
+
+// اقتراحات لحقلي البحث الرئيسي وبحث الأرشيف: تبحث بالكود أو الاسم معاً،
+// وتظهر كل الموظفين لو الحقل فاضي (عند التركيز عليه)، والاختيار بينفذ onSelect المُمرر في opts
+function showFieldSuggestions(inputId, opts) {
+  opts = opts || {};
+  var input = document.getElementById(inputId);
+  var listBox = document.getElementById(inputId + '_list');
+  if (!input || !listBox) return;
+
+  var matches = getEmployeeMatches(input.value, { limit: 1000, matchName: !!opts.matchName });
+
+  renderEmployeeDropdown(listBox, matches, function (code) {
+    listBox.style.display = 'none';
+    listBox.innerHTML = '';
+    if (typeof opts.onSelect === 'function') opts.onSelect(code);
+  });
+}
+
+// إخفاء القوائم لو ضغطت في أي مكان تاني بالصفحة
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('.autocomplete-dropdown').forEach(function (box) {
+    var relatedInput = document.getElementById(box.id.replace('_list', ''));
+    if (box.style.display === 'none') return;
+    if (!box.contains(e.target) && e.target !== relatedInput) {
+      box.style.display = 'none';
+    }
+  });
+});
+
+// =====================================================
+// حقل التاريخ المخصص: تنسيق تلقائي + تحقق + تقويم
+// =====================================================
+
+var MONTH_NAMES_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var WEEKDAYS_AR = ['س','ح','ن','ث','ر','خ','ج']; // سبت -> جمعة (بداية الأسبوع المصري)
+var MONTH_NAMES_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var WEEKDAYS_EN = ['Sa','Su','Mo','Tu','We','Th','Fr'];
+
+function monthNames() { return currentLang === 'ar' ? MONTH_NAMES_AR : MONTH_NAMES_EN; }
+function weekdayNames() { return currentLang === 'ar' ? WEEKDAYS_AR : WEEKDAYS_EN; }
+
+var calState = { input: null, year: 0, month: 0 };
+
+// تحويل dd/mm/yyyy -> yyyy-mm-dd (للإرسال للسيرفر)
+function dateToISO(displayStr) {
+  if (!displayStr) return '';
+  var m = displayStr.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return '';
+  var d = m[1].padStart(2, '0');
+  var mo = m[2].padStart(2, '0');
+  var y = m[3];
+  return y + '-' + mo + '-' + d;
+}
+
+// تنسيق تلقائي أثناء الكتابة: أرقام فقط + إدراج / تلقائي
+function attachDateMask(input) {
+  input.addEventListener('input', function () {
+    var digits = input.value.replace(/\D/g, '').slice(0, 8);
+    var out = '';
+    if (digits.length > 0) out += digits.slice(0, 2);
+    if (digits.length >= 3) out += '/' + digits.slice(2, 4);
+    if (digits.length >= 5) out += '/' + digits.slice(4, 8);
+    input.value = out;
+    input.classList.remove('date-invalid');
+  });
+  input.addEventListener('blur', function () {
+    validateDateField(input);
+  });
+  input.addEventListener('focus', function () {
+    openCalendar(input);
+  });
+}
+
+function validateDateField(input) {
+  var v = input.value.trim();
+  if (!v) { input.classList.remove('date-invalid'); return true; }
+  var m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  var valid = false;
+  if (m) {
+    var d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y >= 1900 && y <= 2100) valid = true;
+  }
+  input.classList.toggle('date-invalid', !valid);
+  return valid;
+}
+
+// تهيئة كل حقول التاريخ الموجودة في الصفحة
+document.querySelectorAll('.date-field').forEach(attachDateMask);
+
+// ---------------- التقويم ----------------
+
+function positionCalendarPopup() {
+  var popup = document.getElementById('dateCalendarPopup');
+  var input = calState.input;
+
+  if (!popup || !input || popup.style.display === 'none') return;
+
+  var rect = input.getBoundingClientRect();
+  var popupWidth = popup.offsetWidth || 260;
+  var popupHeight = popup.offsetHeight || 320;
+  var gap = 6;
+  var viewportPadding = 6;
+
+  // محاذاة أفقية مع الحقل مع إبقاء التقويم بالكامل داخل الشاشة.
+  var left = rect.left;
+  var maxLeft = window.innerWidth - popupWidth - viewportPadding;
+  left = Math.min(left, maxLeft);
+  left = Math.max(left, viewportPadding);
+
+  // افتح تحت الحقل لو فيه مساحة كافية، وإلا افتحه فوقه.
+  var spaceBelow = window.innerHeight - rect.bottom;
+  var spaceAbove = rect.top;
+
+  var top;
+  if (spaceBelow >= popupHeight + gap || spaceBelow >= spaceAbove) {
+    top = rect.bottom + gap;
+  } else {
+    top = rect.top - popupHeight - gap;
+  }
+
+  // حماية إضافية: لو الحقل قريب جدًا من أعلى/أسفل الشاشة،
+  // حرّك الـ popup داخل الـ viewport بدل ما يخرج برّه.
+  top = Math.max(viewportPadding, top);
+  top = Math.min(top, window.innerHeight - popupHeight - viewportPadding);
+
+  popup.style.top = top + 'px';
+  popup.style.left = left + 'px';
+}
+
+function openCalendar(input) {
+  calState.input = input;
+  var today = new Date();
+  var current = input.value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (current) {
+    calState.year = parseInt(current[3], 10);
+    calState.month = parseInt(current[2], 10) - 1;
+  } else {
+    calState.year = today.getFullYear();
+    calState.month = today.getMonth();
+  }
+
+  renderCalendar();
+
+  var popup = document.getElementById('dateCalendarPopup');
+  popup.style.display = 'block';
+
+  // بعد إظهار الـ popup نقدر نقرأ أبعاده الحقيقية.
+  positionCalendarPopup();
+}
+
+function closeCalendar() {
+  document.getElementById('dateCalendarPopup').style.display = 'none';
+  calState.input = null;
+}
+
+// يفضل التقويم ملتصقًا بالحقل أثناء السكرول وتغيير حجم الشاشة.
+window.addEventListener('scroll', positionCalendarPopup, true);
+window.addEventListener('resize', positionCalendarPopup);
+
+function calNav(dir) {
+  calState.month += dir;
+  if (calState.month < 0) { calState.month = 11; calState.year--; }
+  if (calState.month > 11) { calState.month = 0; calState.year++; }
+  renderCalendar();
+}
+
+function calGoToday() {
+  var today = new Date();
+  calState.year = today.getFullYear();
+  calState.month = today.getMonth();
+  renderCalendar();
+  selectCalendarDay(today.getDate());
+}
+
+function renderCalendar() {
+  document.getElementById('calTitle').textContent = monthNames()[calState.month] + ' ' + calState.year;
+
+  var wkBox = document.getElementById('calWeekdays');
+  wkBox.innerHTML = weekdayNames().map(function (d) { return '<div>' + d + '</div>'; }).join('');
+
+  var firstOfMonth = new Date(calState.year, calState.month, 1);
+  // الأسبوع يبدأ سبت (6=Sat في getDay القياسي حيث 0=Sunday)
+  var jsDay = firstOfMonth.getDay(); // 0=Sun..6=Sat
+  var offset = (jsDay + 1) % 7; // تحويل بحيث Sat=0
+
+  var daysInMonth = new Date(calState.year, calState.month + 1, 0).getDate();
+  var prevMonthDays = new Date(calState.year, calState.month, 0).getDate();
+
+  var selected = calState.input ? calState.input.value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/) : null;
+  var today = new Date();
+
+  var cells = [];
+  for (var i = 0; i < offset; i++) {
+    cells.push({ day: prevMonthDays - offset + i + 1, other: true });
+  }
+  for (var d = 1; d <= daysInMonth; d++) {
+    cells.push({ day: d, other: false });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push({ day: cells.length - offset - daysInMonth + 1, other: true });
+  }
+
+  var html = '';
+  cells.forEach(function (c) {
+    var classes = ['cal-day'];
+    if (c.other) classes.push('other-month');
+    var isToday = !c.other && c.day === today.getDate() && calState.month === today.getMonth() && calState.year === today.getFullYear();
+    if (isToday) classes.push('today');
+    var isSelected = !c.other && selected && parseInt(selected[1], 10) === c.day && parseInt(selected[2], 10) === calState.month + 1 && parseInt(selected[3], 10) === calState.year;
+    if (isSelected) classes.push('selected');
+    var onclick = c.other ? '' : 'onclick="selectCalendarDay(' + c.day + ')"';
+    html += '<div class="' + classes.join(' ') + '" ' + onclick + '>' + c.day + '</div>';
+  });
+
+  document.getElementById('calDays').innerHTML = html;
+}
+
+function selectCalendarDay(day) {
+  if (!calState.input) return;
+  var dd = String(day).padStart(2, '0');
+  var mm = String(calState.month + 1).padStart(2, '0');
+  var yyyy = calState.year;
+  calState.input.value = dd + '/' + mm + '/' + yyyy;
+  calState.input.classList.remove('date-invalid');
+  if (calState.input.id === 'l_startdate') {
+    calculateLoanDates();
+  }
+  closeCalendar();
+}
+
+// إغلاق التقويم عند الضغط خارجه
+document.addEventListener('click', function (e) {
+  var popup = document.getElementById('dateCalendarPopup');
+  if (!popup || popup.style.display === 'none') return;
+  var isInsidePopup = popup.contains(e.target);
+  var isDateField = e.target.classList && e.target.classList.contains('date-field');
+  var isDateIcon = e.target.classList && e.target.classList.contains('date-icon');
+  if (!isInsidePopup && !isDateField && !isDateIcon) {
+    closeCalendar();
+  }
+});
+
+// =====================================================
+// تسجيل الدخول مع مؤشر تحميل
+// =====================================================
+
+function setLoginLoading(isLoading) {
+  var btn = document.getElementById('loginBtn');
+  var btnText = document.getElementById('loginBtnText');
+  var userField = document.getElementById('loginUser');
+  var passField = document.getElementById('loginPass');
+
+  btn.disabled = isLoading;
+  userField.disabled = isLoading;
+  passField.disabled = isLoading;
+
+  if (isLoading) {
+    btnText.innerHTML = T('loginLoading') + '<span class="spinner"></span>';
+  } else {
+    btnText.textContent = T('loginBtn');
+  }
+}
+
+function doLogin(){return;} 
+
+function doLogout(){return;} 
+
+document.querySelectorAll('.tab').forEach(function (tab) {
+  tab.addEventListener('click', function () {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    if (tab.dataset.page === 'archive' && !archiveDataLoaded) {
+      loadArchiveData();
+    }
+  });
+});
+
+/* =====================================================
+   نظام الإشعارات والتأكيدات الداخلي
+   يستبدل alert / confirm / prompt الأصلية بنافذة من تصميم السيستم.
+   ===================================================== */
+var appDialogQueue = [];
+var appDialogBusy = false;
+var appDialogCurrent = null;
+
+function showAppAlert(message) {
+  return openAppDialog('alert', String(message == null ? '' : message));
+}
+
+function showAppConfirm(message) {
+  return openAppDialog('confirm', String(message == null ? '' : message));
+}
+
+function showAppPrompt(message, defaultValue) {
+  return openAppDialog('prompt', String(message == null ? '' : message), defaultValue == null ? '' : String(defaultValue));
+}
+
+function openAppDialog(type, message, defaultValue) {
+  return new Promise(function(resolve) {
+    appDialogQueue.push({ type: type, message: message, defaultValue: defaultValue || '', resolve: resolve });
+    processAppDialogQueue();
+  });
+}
+
+function processAppDialogQueue() {
+  if (appDialogBusy || !appDialogQueue.length) return;
+  appDialogBusy = true;
+  appDialogCurrent = appDialogQueue.shift();
+
+  var overlay = document.getElementById('appDialog');
+  var title = document.getElementById('appDialogTitle');
+  var message = document.getElementById('appDialogMessage');
+  var icon = document.getElementById('appDialogIcon');
+  var input = document.getElementById('appDialogInput');
+  var cancel = document.getElementById('appDialogCancel');
+  var confirmBtn = document.getElementById('appDialogConfirm');
+  if (!overlay || !title || !message || !icon || !input || !cancel || !confirmBtn) {
+    var fallback = appDialogCurrent;
+    appDialogCurrent = null;
+    appDialogBusy = false;
+    fallback.resolve(fallback.type === 'confirm' ? false : (fallback.type === 'prompt' ? null : undefined));
+    processAppDialogQueue();
+    return;
+  }
+
+  var ar = currentLang !== 'en';
+  overlay.style.display = 'flex';
+  overlay.setAttribute('aria-hidden', 'false');
+  document.body.classList.toggle('dialog-open', true);
+  title.textContent = appDialogCurrent.type === 'confirm' ? (ar ? 'تأكيد العملية' : 'Confirm action') :
+                      appDialogCurrent.type === 'prompt' ? (ar ? 'إدخال البيانات' : 'Enter data') :
+                      (ar ? 'تنبيه' : 'Notice');
+  message.textContent = appDialogCurrent.message;
+  icon.textContent = appDialogCurrent.type === 'confirm' ? '?' : (appDialogCurrent.type === 'prompt' ? '✎' : '✓');
+  input.style.display = appDialogCurrent.type === 'prompt' ? 'block' : 'none';
+  input.value = appDialogCurrent.defaultValue || '';
+  input.placeholder = ar ? 'أدخل القيمة هنا' : 'Enter value here';
+  cancel.style.display = appDialogCurrent.type === 'alert' ? 'none' : 'block';
+  cancel.textContent = ar ? 'إلغاء' : 'Cancel';
+  confirmBtn.textContent = appDialogCurrent.type === 'prompt' ? (ar ? 'تأكيد' : 'Confirm') : (ar ? 'حسنًا' : 'OK');
+  confirmBtn.className = 'app-dialog-confirm' + (appDialogCurrent.type === 'confirm' && /رفض|حذف|delete|reject/i.test(appDialogCurrent.message) ? ' app-dialog-danger' : '');
+
+  setTimeout(function(){
+    if (appDialogCurrent && appDialogCurrent.type === 'prompt') input.focus();
+    else confirmBtn.focus();
+  }, 20);
+}
+
+function finishAppDialog(result) {
+  if (!appDialogCurrent) return;
+  var current = appDialogCurrent;
+  appDialogCurrent = null;
+  var overlay = document.getElementById('appDialog');
+  if (overlay) {
+    overlay.style.display = 'none';
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+  document.body.classList.remove('dialog-open');
+  appDialogBusy = false;
+  current.resolve(result);
+  setTimeout(processAppDialogQueue, 0);
+}
+
+function closeAppDialogConfirm() { finishAppDialog(false); }
+function confirmAppDialog() {
+  if (!appDialogCurrent) return;
+  if (appDialogCurrent.type === 'prompt') finishAppDialog(document.getElementById('appDialogInput').value);
+  else finishAppDialog(true);
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  var cancel = document.getElementById('appDialogCancel');
+  var confirmBtn = document.getElementById('appDialogConfirm');
+  var overlay = document.getElementById('appDialog');
+  var input = document.getElementById('appDialogInput');
+  if (cancel) cancel.addEventListener('click', closeAppDialogConfirm);
+  if (confirmBtn) confirmBtn.addEventListener('click', confirmAppDialog);
+  if (overlay) overlay.addEventListener('click', function(e){ if (e.target === overlay && appDialogCurrent && appDialogCurrent.type !== 'alert') closeAppDialogConfirm(); });
+  if (input) input.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); confirmAppDialog(); } });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && appDialogCurrent) closeAppDialogConfirm();
+  });
+});
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(function () { t.style.display = 'none'; }, 2500);
+}
+
+function loadSearchData() {
+  if (searchLoading) return;
+  searchLoading = true;
+  google.script.run.withSuccessHandler(function(data) {
+    searchCache = data || { custody: [], loans: [] };
+    searchDataLoaded = true;
+    searchLoading = false;
+    buildEmployeeMap();
+    var q = document.getElementById('searchInput').value.trim();
+    if (q) doSearch();
+  }).withFailureHandler(function(err) {
+    searchLoading = false;
+    console.error(err);
+    document.getElementById('searchResults').innerHTML = '<div class="empty">' + T('loadErrSearch') + '</div>';
+  }).getSearchData();
+}
+
+function onSearchInput() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(doSearch, 150);
+  showFieldSuggestions('searchInput', { matchName: true, onSelect: function (code) {
+    document.getElementById('searchInput').value = code;
+    doSearch();
+  }});
+}
+
+function doSearch() {
+  var q = document.getElementById('searchInput').value.trim().toLowerCase();
+  var box = document.getElementById('searchResults');
+  if (!q) { box.innerHTML = ''; return; }
+  if (!searchDataLoaded) {
+    box.innerHTML = '<div class="loading">' + T('loadingSearch') + '</div>';
+    loadSearchData();
+    return;
+  }
+  var custodyResults = searchCache.custody.filter(function (r) {
+    return String(r.code || '').toLowerCase().includes(q) || String(r.name || '').toLowerCase().includes(q);
+  });
+  var borrowerResults = [];
+  var guarantorResults = [];
+  searchCache.loans.forEach(function (r) {
+    var borrowerMatch = String(r.borrowerCode || '').toLowerCase().includes(q) || String(r.borrowerName || '').toLowerCase().includes(q);
+    if (borrowerMatch) borrowerResults.push(r);
+    var g1Match = String(r.g1Code || '').toLowerCase().includes(q) || String(r.g1Name || '').toLowerCase().includes(q);
+    if (g1Match) guarantorResults.push(Object.assign({ guarantorSlot: 1 }, r));
+    var g2Match = String(r.g2Code || '').toLowerCase().includes(q) || String(r.g2Name || '').toLowerCase().includes(q);
+    if (g2Match) guarantorResults.push(Object.assign({ guarantorSlot: 2 }, r));
+  });
+  renderResults({ custody: custodyResults, loansAsBorrower: borrowerResults, loansAsGuarantor: guarantorResults });
+}
+
+function currentUserName() { return currentUser ? currentUser.displayName : ''; }
+function currentUsername() { return currentUser ? currentUser.username : ''; }
+
+function can(permission){
+ var map={addCustody:['custody','add'],returnCustody:['custody','archive'],addLoan:['loans','add'],editLoan:['loans','edit'],acceptLoan:['loans','approve'],rejectLoan:['loans','archive'],payLoan:['loans','archive']};
+ if(permission==='manageUsers')return false;if(permission==='printReceipt'||permission==='restoreArchive'){var action=permission==='printReceipt'?'print':'restore';return suiteCan_(SUITE_VIEWER,'custody','custody',action)||suiteCan_(SUITE_VIEWER,'custody','loans',action);}var op=map[permission];return op?suiteCan_(SUITE_VIEWER,'custody',op[0],op[1]):true;
+}
+
+function applyPermissions() {
+  document.querySelectorAll('[data-permission]').forEach(function(el){
+    el.style.display = can(el.getAttribute('data-permission')) ? '' : 'none';
+  });
+  if (can('manageUsers')) loadUsers();
+  if (can('viewAudit')) loadAudit();
+}
+
+function canEditLoans() { return can('editLoan'); }
+
+function statusLabel(kind, raw) {
+  // kind: 'custody' | 'loan'
+  if (kind === 'custody') {
+    if (raw === 'عهدة سارية') return T('statusActiveCustody');
+    return T('statusDoneCustody');
+  }
+  if (raw === 'متأخرة') return currentLang==='ar'?'متأخرة — غير مسددة':'Overdue — unpaid';
+  if(raw==='مرفوضة')return currentLang==='ar'?'مرفوضة':'Rejected';
+  if (raw === 'سارية') return T('statusActiveLoan');
+  if (raw === 'معلقة') return T('statusPendingLoan');
+  return T('statusDoneLoan');
+}
+
+function translateDepartment(value) {
+  if (!value) return '';
+  var v = String(value).trim();
+  if (currentLang === 'ar') return v;
+  var map = {
+    'الحسابات': 'Accounts',
+    'المالية': 'Finance',
+    'الموارد البشرية': 'Human Resources',
+    'المخازن': 'Warehouse',
+    'المشتريات': 'Purchasing',
+    'المبيعات': 'Sales',
+    'الصيانة': 'Maintenance',
+    'التشغيل': 'Operations',
+    'الإدارة': 'Administration',
+    'هندسة': 'Engineering',
+    'الهندسة': 'Engineering',
+    'IT': 'IT',
+    'تكنولوجيا المعلومات': 'Information Technology'
+  };
+  return map[v] || v;
+}
+
+function renderResults(data) {
+  var box = document.getElementById('searchResults');
+  var html = '';
+  html += '<div class="section-title">' + T('sectionCustody') + '</div>';
+  if (data.custody.length === 0) {
+    html += '<div class="empty">' + T('emptyCustody') + '</div>';
+  } else {
+    var custodyGroups = {};
+    data.custody.forEach(function (r) {
+      var key = r.operationId || ('LEGACY-' + r.rowIndex);
+      if (!custodyGroups[key]) custodyGroups[key] = [];
+      custodyGroups[key].push(r);
+    });
+    Object.keys(custodyGroups).sort(function(a,b){
+      return Number(custodyGroups[b][0].rowIndex) - Number(custodyGroups[a][0].rowIndex);
+    }).forEach(function (key) {
+      var group = custodyGroups[key];
+      var first = group[0];
+      html += '<div class="custody-operation">' +
+        '<div class="custody-operation-head"><b>' + escapeHtml(first.name) + '</b><span class="badge guarantor">' + group.length + ' ' + (currentLang === 'ar' ? 'عهدة' : 'items') + '</span></div>' +
+        '<div>' + T('code') + ': ' + escapeHtml(first.code) + ' - ' + escapeHtml(translateDepartment(first.dept || '')) + '</div>' +
+        '<div class="custody-operation-items">';
+      group.forEach(function (r) {
+        var isActive = r.status === 'عهدة سارية';
+        html += '<div class="custody-operation-item">' +
+          '<div class="custody-item-name"><b>' + escapeHtml(r.item) + '</b><br><small>' + T('theReceivedDate') + ': ' + escapeHtml(r.receivedDate) + (r.deliveredDate ? ' | ' + T('theDeliveredDate') + ': ' + escapeHtml(r.deliveredDate) : '') + '</small></div>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+          '<span class="badge ' + (isActive ? 'active' : 'done') + '">' + statusLabel('custody', r.status) + '</span>' +
+          (isActive && can('returnCustody') ? '<button class="small" onclick="returnCustody(' + r.rowIndex + ')">' + T('returnCustodyBtn') + '</button>' : '') +
+          (can('printReceipt') ? '<button class="small" onclick="printReceiptCustody(' + r.rowIndex + ')">' + T('printBtn') + '</button>' : '') +
+          '</div></div>';
+      });
+      html += '</div>' +
+        (first.notes ? '<small>' + T('notesLabel') + ': ' + escapeHtml(first.notes) + '</small>' : '') +
+        '</div>';
+    });
+  }
+  html += '<div class="section-title">' + T('sectionLoansBorrower') + '</div>';
+  if (data.loansAsBorrower.length === 0) {
+    html += '<div class="empty">' + T('emptyBorrower') + '</div>';
+  } else {
+    data.loansAsBorrower.forEach(function (r) {
+      var isActive = (r.status === 'سارية' || r.status === 'متأخرة');
+      html += '<div class="result-item" id="loan-result-' + r.rowIndex + '"><b>' + escapeHtml(r.borrowerName) + '</b> (' + T('code') + ': ' + escapeHtml(r.borrowerCode) + ')<br>' +
+        T('amount') + ': <b>' + escapeHtml(r.amount) + ' ' + T('egp') + '</b><br>' +
+        T('from') + ': ' + escapeHtml(r.startDate) + (r.endDate ? ' | ' + T('to') + ': ' + escapeHtml(r.endDate) : '') + '<br>' +
+        (r.guarantor1 ? T('guarantor1Label') + ': ' + escapeHtml(r.guarantor1) + '<br>' : '') +
+        (r.guarantor2 ? T('guarantor2Label') + ': ' + escapeHtml(r.guarantor2) + '<br>' : '') +
+        '<span class="badge ' + (isActive ? 'active' : 'done') + '">' + statusLabel('loan', r.status) + '</span> ' +
+        (canEditLoans() ? '<button class="small" style="margin-right:8px" onclick="openEditLoan(' + r.rowIndex + ')">' + T('editBtn') + '</button>' : '') +
+        (r.status === 'معلقة' && can('acceptLoan') ? '<button class="small" style="margin-right:8px" onclick="acceptLoan(' + r.rowIndex + ')">' + T('acceptLoanBtn') + '</button>' : '') +
+        (isActive && can('payLoan') ? '<button class="small danger-btn js-mark-paid" data-row-index="' + r.rowIndex + '" style="margin-right:8px" onclick="markPaid(' + r.rowIndex + ')">' + T('markPaidBtn') + '</button>' : '') +
+        (r.status === 'معلقة' && can('rejectLoan') ? '<button class="small danger-btn" style="margin-right:8px" onclick="rejectLoan(' + r.rowIndex + ')">' + T('rejectLoanBtn') + '</button>' : '') +
+        (can('printReceipt') ? '<button class="small" style="margin-right:8px" onclick="printReceiptLoan(' + r.rowIndex + ')">' + T('printBtn') + '</button>' : '') +
+        '<div class="signature-line">' + (r.recordedBy ? T('recordedBy') + ': ' + escapeHtml(r.recordedBy) + ' ' : '') + (r.paidBy ? '| ' + T('paidBy') + ': ' + escapeHtml(r.paidBy) : '') + '</div></div>';
+    });
+  }
+  html += '<div class="section-title">' + T('sectionLoansGuarantor') + '</div>';
+  if (data.loansAsGuarantor.length === 0) {
+    html += '<div class="empty">' + T('emptyGuarantor') + '</div>';
+  } else {
+    data.loansAsGuarantor.forEach(function (r) {
+      html += '<div class="result-item"><span class="badge guarantor">' + T('guarantorSlot') + ' ' + r.guarantorSlot + '</span><br>' +
+        T('guarantorFor') + ': <b>' + escapeHtml(r.borrowerName) + '</b> (' + T('code') + ': ' + escapeHtml(r.borrowerCode) + ')<br>' +
+        T('loanAmountLabel') + ': ' + escapeHtml(r.amount) + ' ' + T('egp') + ' | ' + T('from') + ': ' + escapeHtml(r.startDate) + (r.endDate ? ' ' + T('to') + ' ' + escapeHtml(r.endDate) : '') + '<br>' +
+        '<span class="badge ' + ((r.status === 'سارية' || r.status === 'متأخرة') ? 'active' : 'done') + '">' + statusLabel('loan', r.status) + '</span></div>';
+    });
+  }
+  box.innerHTML = html;
+}
+
+async function acceptLoan(rowIndex) {
+  if (!can('acceptLoan')) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية قبول السلف' : 'You do not have permission to accept advances');
+    return;
+  }
+  var msg = currentLang === 'ar'
+    ? 'هل أنت متأكد من قبول هذه السلفة؟\nستتحول السلفة إلى سارية.'
+    : 'Are you sure you want to accept this advance?\nIt will become active.';
+  if (!(await showAppConfirm(msg))) return;
+  showGlobalLoading(currentLang === 'ar' ? 'جاري قبول السلفة...' : 'Accepting advance...');
+  google.script.run.withSuccessHandler(function (result) {
+    hideGlobalLoading();
+    showToast(result || (currentLang === 'ar' ? 'تم قبول السلفة' : 'Advance accepted'));
+    searchDataLoaded = false;
+    loadSearchData();
+  }).withFailureHandler(function (err) {
+    hideGlobalLoading();
+    showAppAlert((currentLang === 'ar' ? 'حدث خطأ: ' : 'Error: ') + err.message);
+  }).acceptLoan(rowIndex, currentUsername());
+}
+
+async function rejectLoan(rowIndex) {
+  if (!can('rejectLoan')) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية رفض السلف' : 'You do not have permission to reject advances');
+    return;
+  }
+  var msg = currentLang === 'ar'
+    ? 'هل أنت متأكد من رفض هذه السلفة؟\nسيتم حذفها نهائيًا من السلف ولن تنتقل إلى الأرشيف.'
+    : 'Are you sure you want to reject this advance?\nIt will be permanently deleted and will not be archived.';
+  if (!(await showAppConfirm(msg))) return;
+  showGlobalLoading(currentLang === 'ar' ? 'جاري رفض السلفة...' : 'Rejecting advance...');
+  google.script.run.withSuccessHandler(function (result) {
+    hideGlobalLoading();
+    showToast(result || (currentLang === 'ar' ? 'تم رفض السلفة وحذفها نهائيًا' : 'Advance rejected and permanently deleted'));
+    searchDataLoaded = false;
+    loadSearchData();
+  }).withFailureHandler(function (err) {
+    hideGlobalLoading();
+    showAppAlert((currentLang === 'ar' ? 'حدث خطأ: ' : 'Error: ') + err.message);
+  }).rejectLoan(rowIndex, currentUsername());
+}
+
+async function returnCustody(rowIndex) {
+  if (!can('returnCustody')) { showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية استرجاع العهدة' : 'You do not have permission to return custody'); return; }
+  var today = new Date();
+  var todayDisplay = String(today.getDate()).padStart(2, '0') + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + today.getFullYear();
+  var promptMsg = currentLang === 'ar' ? 'تاريخ التسليم (استرجاع العهده) - بصيغة يوم/شهر/سنة:' : 'Return date (dd/mm/yyyy):';
+  var dateStr = await showAppPrompt(promptMsg, todayDisplay);
+  if (dateStr === null) return;
+  var iso = dateToISO(dateStr.trim());
+  if (!iso) { showAppAlert(currentLang === 'ar' ? 'صيغة التاريخ غير صحيحة، من فضلك اكتبها بالشكل: يوم/شهر/سنة مثل 19/08/2026' : 'Invalid date format, please use dd/mm/yyyy e.g. 19/08/2026'); return; }
+  showGlobalLoading(T('savingReturn'));
+  google.script.run.withSuccessHandler(function (msg) {
+    hideGlobalLoading();
+    showToast(msg);
+    // بعد تسليم أي صنف: نعيد تحميل العهد السارية والأرشيف فورًا.
+    // لذلك يظل باقي أصناف العملية ظاهرًا حتى يتم تسليم آخر صنف.
+    searchDataLoaded = false;
+    archiveDataLoaded = false;
+    loadSearchData();
+    if (typeof loadArchiveData === 'function') loadArchiveData();
+  }).withFailureHandler(function (err) {
+    hideGlobalLoading();
+    showAppAlert((currentLang === 'ar' ? 'حدث خطأ: ' : 'Error: ') + err.message);
+  }).returnCustody(rowIndex, iso, currentUserName(), currentUsername());
+}
+
+async function markPaid(rowIndex) {
+  if (!can('payLoan')) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية تسجيل السداد' : 'You do not have permission to mark an advance paid');
+    return;
+  }
+
+  var card = document.getElementById('loan-result-' + rowIndex);
+  var btn = card ? card.querySelector('.js-mark-paid') : null;
+
+  // منع الضغط مرتين أثناء تنفيذ العملية
+  if (btn && btn.disabled) return;
+
+  var confirmMsg = currentLang === 'ar'
+    ? 'تأكيد أن السلفة اتسددت بالكامل؟ (هتتنقل تلقائي للأرشيف)'
+    : 'Confirm this advance is fully paid? (will move to archive automatically)';
+
+  if (!(await showAppConfirm(confirmMsg))) return;
+
+  // Loading واضح على نفس كارت السلفة فقط، بدون تعطيل الصفحة كلها
+  if (card) {
+    card.querySelectorAll('button').forEach(function (b) {
+      b.disabled = true;
+      b.classList.add('action-loading');
+    });
+  }
+  if (btn) {
+    btn.innerHTML = '<span class="spinner"></span>' + T('markPaidLoading');
+  }
+  showGlobalLoading(T('markPaidLoading'));
+
+  google.script.run
+    .withSuccessHandler(function (msg) {
+      hideGlobalLoading();
+      // تحديث الكاش محليًا بدل إعادة تحميل getSearchData بالكامل
+      searchCache.loans = (searchCache.loans || []).filter(function (r) {
+        return Number(r.rowIndex) !== Number(rowIndex);
+      });
+
+      // الأرشيف سيُعاد تحميله فقط عند فتح تبويب الأرشيف
+      archiveDataLoaded = false;
+
+      // إزالة كارت السلفة فقط بعد تأكيد نجاح السيرفر
+      if (card) {
+        card.classList.add('loan-removing');
+        setTimeout(function () {
+          if (card && card.parentNode) card.parentNode.removeChild(card);
+        }, 230);
+      }
+
+      showToast(msg || (currentLang === 'ar' ? 'تم السداد ونقل السلفة للأرشيف' : 'Payment saved and advance archived'));
+    })
+    .withFailureHandler(function (err) {
+      hideGlobalLoading();
+      // لو حصل خطأ، الكارت يفضل مكانه ويرجع الزر لحالته الطبيعية
+      if (card) {
+        card.querySelectorAll('button').forEach(function (b) {
+          b.disabled = false;
+          b.classList.remove('action-loading');
+        });
+      }
+      if (btn) btn.innerHTML = T('markPaidBtn');
+
+      showAppAlert((currentLang === 'ar' ? 'حدث خطأ: ' : 'Error: ') + (err && err.message ? err.message : err));
+    })
+    .markLoanPaid(rowIndex, currentUserName(), currentUsername());
+}
+function openEditLoan(rowIndex) {
+  if (!canEditLoans()) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية تعديل السلف' : 'You do not have permission to edit advances');
+    return;
+  }
+
+  var loan = searchCache.loans.find(function (r) { return Number(r.rowIndex) === Number(rowIndex); });
+  if (!loan) { showAppAlert(currentLang === 'ar' ? 'لم يتم العثور على بيانات السلفة' : 'Advance data not found'); return; }
+  document.getElementById('edit_rowIndex').value = loan.rowIndex;
+  document.getElementById('edit_bcode').value = loan.borrowerCode || '';
+  document.getElementById('edit_bname').value = loan.borrowerName || '';
+  document.getElementById('edit_amount').value = loan.amount || '';
+  document.getElementById('edit_months').value=loan.months||'';
+  document.getElementById('edit_monthly').value=loan.monthlyInstallment||'';
+  // startDate / endDate القادمة من السيرفر أصلاً بصيغة يوم/شهر/سنة
+  document.getElementById('edit_startdate').value = loan.startDate || '';
+  document.getElementById('edit_enddate').value = loan.endDate || '';
+  document.getElementById('edit_g1code').value = loan.g1Code || '';
+  document.getElementById('edit_g1name').value = loan.g1Name || '';
+  document.getElementById('edit_g2code').value = loan.g2Code || '';
+  document.getElementById('edit_g2name').value = loan.g2Name || '';
+  document.getElementById('edit_notes').value = loan.notes || '';
+  document.getElementById('editLoanModal').style.display = 'flex';
+}
+
+function closeEditLoan() {
+  document.getElementById('editLoanModal').style.display = 'none';
+}
+
+function saveLoanEdit() {
+  if (!canEditLoans()) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية تعديل السلف' : 'You do not have permission to edit advances');
+    return;
+  }
+
+  var startInput = document.getElementById('edit_startdate');
+  var endInput = document.getElementById('edit_enddate');
+  var monthsInput=document.getElementById('edit_months');
+  var monthlyInput=document.getElementById('edit_monthly');
+
+  if (startInput.value.trim() && !validateDateField(startInput)) {
+    showAppAlert(currentLang === 'ar' ? 'صيغة تاريخ الابتداء غير صحيحة، اكتبها بالشكل: يوم/شهر/سنة' : 'Invalid start date format, use dd/mm/yyyy');
+    return;
+  }
+  if (!monthsInput.value || Number(monthsInput.value) < 1) { showAppAlert(currentLang === 'ar' ? 'من فضلك أدخل عدد شهور السداد' : 'Please enter the number of repayment months'); return; }
+  if (endInput.value.trim() && !validateDateField(endInput)) {
+    showAppAlert(currentLang === 'ar' ? 'صيغة تاريخ الانتهاء غير صحيحة، اكتبها بالشكل: يوم/شهر/سنة' : 'Invalid end date format, use dd/mm/yyyy');
+    return;
+  }
+
+  var data = {
+    rowIndex: document.getElementById('edit_rowIndex').value,
+    borrowerCode: document.getElementById('edit_bcode').value.trim(),
+    borrowerName: document.getElementById('edit_bname').value.trim(),
+    amount: document.getElementById('edit_amount').value,
+    startDate: dateToISO(startInput.value.trim()),
+    endDate: dateToISO(endInput.value.trim()),
+    months: Number(monthsInput.value),
+    monthlyInstallment: Number(monthlyInput.value || 0),
+    g1Dept: document.getElementById('l_g1dept').value,
+    g2Dept: document.getElementById('l_g2dept').value,
+    g1Code: document.getElementById('edit_g1code').value.trim(),
+    g1Name: document.getElementById('edit_g1name').value.trim(),
+    g2Code: document.getElementById('edit_g2code').value.trim(),
+    g2Name: document.getElementById('edit_g2name').value.trim(),
+    notes: document.getElementById('edit_notes').value,
+    editedBy: currentUserName()
+  };
+  if (!data.borrowerCode || !data.borrowerName || !data.amount) { showAppAlert(currentLang === 'ar' ? 'من فضلك أدخل كود واسم المقترض والمبلغ' : 'Please enter borrower code, name and amount'); return; }
+  showGlobalLoading(T('savingEdit'));
+  google.script.run.withSuccessHandler(function (msg) {
+    hideGlobalLoading();
+    showToast(msg);
+    closeEditLoan();
+    searchDataLoaded = false;
+    archiveDataLoaded = false;
+    loadSearchData();
+  }).withFailureHandler(function (err) {
+    hideGlobalLoading();
+    showAppAlert((currentLang === 'ar' ? 'حدث خطأ أثناء التعديل: ' : 'Error while editing: ') + err.message);
+  }).updateLoan(data, currentUsername());
+}
+
+function addCustodyItem() {
+  var container = document.getElementById('custodyItemsContainer');
+  if (!container) return;
+  var row = document.createElement('div');
+  row.className = 'custody-item-row';
+  row.innerHTML = '<input class="custody-item-input" data-i18n-ph="itemPh" placeholder="' + escapeHtml(T('itemPh')) + '">' +
+    '<button type="button" class="custody-remove-btn" onclick="this.parentNode.remove()" title="' + (currentLang === 'ar' ? 'حذف' : 'Remove') + '">−</button>';
+  container.appendChild(row);
+  var input = row.querySelector('input');
+  if (input) input.focus();
+}
+
+function getCustodyItems() {
+  return Array.prototype.slice.call(document.querySelectorAll('#custodyItemsContainer .custody-item-input'))
+    .map(function(el){ return el.value.trim(); }).filter(Boolean);
+}
+
+function resetCustodyItems() {
+  var container = document.getElementById('custodyItemsContainer');
+  if (!container) return;
+  container.innerHTML = '<div class="custody-item-row">' +
+    '<input id="c_item" class="custody-item-input" data-i18n-ph="itemPh" placeholder="' + escapeHtml(T('itemPh')) + '">' +
+    '<button type="button" class="custody-add-btn" onclick="addCustodyItem()" title="' + (currentLang === 'ar' ? 'إضافة عُهدة' : 'Add custody') + '">+</button>' +
+    '</div>';
+}
+
+var lastCustodyPrintData = null;
+
+function submitCustody() {
+  if (!can('addCustody')) { showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية إضافة عهدة' : 'You do not have permission to add custody'); return; }
+  var items = getCustodyItems();
+  var dateInput = document.getElementById('c_date');
+  if (dateInput.value.trim() && !validateDateField(dateInput)) {
+    showAppAlert(currentLang === 'ar' ? 'صيغة تاريخ الاستلام غير صحيحة، اكتبها بالشكل: يوم/شهر/سنة مثل 19/08/2026' : 'Invalid received date format, use dd/mm/yyyy e.g. 19/08/2026');
+    return;
+  }
+  var data = {
+    code: document.getElementById('c_code').value.trim(),
+    name: document.getElementById('c_name').value.trim(),
+    dept: document.getElementById('c_dept').value.trim(),
+    items: items,
+    receivedDate: dateToISO(dateInput.value.trim()),
+    notes: document.getElementById('c_notes').value,
+    signedBy: currentUserName()
+  };
+  if (!data.code || !data.name || !items.length) {
+    showAppAlert(currentLang === 'ar' ? 'من فضلك أدخل الكود والاسم وعهدة واحدة على الأقل' : 'Please enter the employee code, name and at least one custody item');
+    return;
+  }
+  var btn = document.querySelector('#page-custody button.gold');
+  if (btn) btn.disabled = true;
+  showGlobalLoading(T('savingCustody'));
+  google.script.run.withSuccessHandler(function (msg) {
+    if (btn) btn.disabled = false;
+    hideGlobalLoading();
+    showToast(msg);
+    lastCustodyPrintData = JSON.parse(JSON.stringify(data));
+    var custodyPrintBtn = document.getElementById('custodyPrintBtn');
+    if (custodyPrintBtn) custodyPrintBtn.disabled = false;
+    resetCustodyItems();
+    ['c_code','c_name','c_dept','c_date','c_notes'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
+    searchDataLoaded = false;
+    archiveDataLoaded = false;
+    loadSearchData();
+  }).withFailureHandler(function (err) {
+    if (btn) btn.disabled = false;
+    hideGlobalLoading();
+    showAppAlert((currentLang === 'ar' ? 'حدث خطأ: ' : 'Error: ') + err.message);
+  }).addCustodyBatch(data, currentUsername());
+}
+
+function printLastCustody() {
+  if (!can('printReceipt')) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية طباعة الإيصالات' : 'You do not have permission to print receipts');
+    return;
+  }
+  // يسمح بالطباعة أثناء التسجيل أيضًا، باستخدام البيانات الحالية في النموذج،
+  // وإذا كانت العهدة قد سُجلت بالفعل نستخدم آخر عملية محفوظة.
+  var items = getCustodyItems();
+  var currentData = {
+    code: document.getElementById('c_code').value.trim(),
+    name: document.getElementById('c_name').value.trim(),
+    dept: document.getElementById('c_dept').value.trim(),
+    items: items,
+    receivedDate: dateToISO(document.getElementById('c_date').value.trim()),
+    notes: document.getElementById('c_notes').value || '',
+    signedBy: currentUserName()
+  };
+  if (currentData.code && currentData.name && currentData.items.length) {
+    printCustodyData(currentData, false);
+    return;
+  }
+  if (lastCustodyPrintData) {
+    printCustodyData(lastCustodyPrintData, true);
+    return;
+  }
+  showAppAlert(currentLang === 'ar' ? 'من فضلك أدخل بيانات الموظف وعهدة واحدة على الأقل قبل الطباعة' : 'Please enter employee data and at least one custody item before printing');
+}
+
+function parseDisplayDate(s) {
+  var m=String(s||'').trim().match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  if(!m) return null;
+  var d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));
+  if(d.getFullYear()!=Number(m[3])||d.getMonth()!=Number(m[2])-1||d.getDate()!=Number(m[1])) return null;
+  return d;
+}
+function formatDisplayDate(d){
+  if(!d) return '';
+  return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+}
+function calculateLoanDates(){
+  var start=document.getElementById('l_startdate');
+  var months=document.getElementById('l_months');
+  var end=document.getElementById('l_enddate');
+  var amount=document.getElementById('l_amount');
+  var monthly=document.getElementById('l_monthly');
+
+  var d=parseDisplayDate(start && start.value);
+  var n=parseInt(months && months.value,10);
+  var a=parseFloat(amount && amount.value);
+
+  if (d && n > 0) {
+    var day=d.getDate();
+    var targetMonth=d.getMonth()+n;
+    var e=new Date(d.getFullYear(), targetMonth, 1);
+    var lastDay=new Date(e.getFullYear(), e.getMonth()+1, 0).getDate();
+    e.setDate(Math.min(day,lastDay));
+    if (end) end.value=formatDisplayDate(e);
+  } else {
+    if (end) end.value='';
+  }
+
+  if (monthly) {
+    monthly.value=(isFinite(a) && n>0) ? (a/n).toFixed(2) : '';
+  }
+}
+function syncLoanEmployeeDept(codeId,nameId,deptId){
+  var code=(document.getElementById(codeId)||{}).value||'';
+  var name=(document.getElementById(nameId)||{}).value||'';
+  var list=(searchCache && searchCache.employees)||[];
+  var emp=list.find(function(e){return String(e.code||'').trim()===String(code).trim() || (name && String(e.name||'').trim()===String(name).trim());});
+  var dept=document.getElementById(deptId); if(dept) dept.value=emp && emp.dept ? emp.dept : '';
+}
+
+var PRINT_LOGO_DATA = 'https://drive.google.com/thumbnail?id=1_N56wn06cahMh7vlnDBsxnrZj7hsTtzu&sz=w1000';
+
+function printCurrentLoan(){
+  if(!can('printReceipt')) { showAppAlert(currentLang==='ar'?'ليس لديك صلاحية طباعة الإيصالات':'You do not have permission to print receipts'); return; }
+
+  var borrowerName = document.getElementById('l_bname').value || '-';
+  var borrowerCode = document.getElementById('l_bcode').value || '-';
+  var borrowerDept = document.getElementById('l_bdept').value || '-';
+  var amount = document.getElementById('l_amount').value || '-';
+  var months = document.getElementById('l_months').value || '-';
+  var monthsDisplay = months === '-' ? '-' : (currentLang === 'ar' ? months + ' شهور' : months + ' months');
+  var monthly = document.getElementById('l_monthly').value || '-';
+  var startDate = document.getElementById('l_startdate').value || '-';
+  var endDate = document.getElementById('l_enddate').value || '-';
+  var g1Code = document.getElementById('l_g1code').value || '-';
+  var g1Name = document.getElementById('l_g1name').value || '-';
+  var g1Dept = document.getElementById('l_g1dept').value || '';
+  var g2Code = document.getElementById('l_g2code').value || '-';
+  var g2Name = document.getElementById('l_g2name').value || '-';
+  var g2Dept = document.getElementById('l_g2dept').value || '';
+  var notes = document.getElementById('l_notes').value || '-';
+  var isLtr = currentLang !== 'ar';
+
+  var cell = function(label, value){
+    return '<div class="pr-info-row"><div class="pr-label">'+escapeHtml(label)+'</div><div class="pr-value">'+escapeHtml(value || '-')+'</div></div>';
+  };
+  var g1Text = g1Name + (g1Code !== '-' ? ' (' + g1Code + ')' : '') + (g1Dept ? ' - ' + g1Dept : '');
+  var g2Text = g2Name + (g2Code !== '-' ? ' (' + g2Code + ')' : '') + (g2Dept ? ' - ' + g2Dept : '');
+
+  var sig =
+    '<div class="signature-row top">'+
+      '<div class="pr-signature"><div class="signature-label">'+T('employeeSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('guarantor1Signature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('guarantor2Signature')+'</div><div class="signature-line"></div></div>'+
+    '</div>'+
+    '<div class="signature-row bottom">'+
+      '<div class="pr-signature"><div class="signature-label">'+T('departmentManagerSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('hrSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('financeSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('generalManagerSignature')+'</div><div class="signature-line"></div></div>'+
+    '</div>';
+
+  var declaration = currentLang === 'ar'
+    ? 'أقر أنا المقترض والضامنان بما ورد أعلاه وأتعهد بسداد المبلغ المذكور وفقاً للشروط المتفق عليها.'
+    : 'I, the borrower, and the guarantors acknowledge the above and undertake to repay the stated amount according to the agreed terms.';
+
+  document.getElementById('printArea').innerHTML =
+    '<div class="print-receipt'+(isLtr?' ltr':'')+'">'+
+      '<div class="pr-header">'+
+        '<img class="pr-logo" src="'+PRINT_LOGO_DATA+'">'+
+        '<div class="pr-ornament"><span></span></div>'+
+        '<p class="pr-title">'+T('receiptLoanTitle')+'</p>'+
+      '</div>'+
+
+      '<div class="pr-info-card">'+
+        '<div class="pr-info-col">'+
+          cell(T('borrowerName2'), borrowerName)+
+          cell(T('borrowerCode2'), borrowerCode)+
+          cell(T('department'), borrowerDept)+
+          cell(T('amount'), amount+' '+T('egp'))+
+          cell(T('installmentMonths'), monthsDisplay)+
+          cell(T('monthlyInstallment'), monthly+' '+T('egp'))+
+        '</div>'+ 
+        '<div class="pr-info-col">'+
+          cell(T('startDate'), startDate)+
+          cell(T('endDate'), endDate)+
+          cell(T('guarantor1Label'), g1Text)+
+          cell(T('guarantor2Label'), g2Text)+
+          cell(T('notesLabel'), notes)+
+        '</div>'+ 
+      '</div>'+ 
+      '<div class="loan-print-flow">'+
+        '<div class="pr-declaration"><div class="pr-shield">✓</div><div>'+escapeHtml(declaration)+'</div></div>'+
+        '<div class="pr-signatures loan-signatures">'+sig+'</div>'+
+      '</div>'+
+    '</div>';
+
+  setTimeout(function(){window.print();},60);
+}
+function submitLoan() {
+  if (!can('addLoan')) { showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية تسجيل سلفة' : 'You do not have permission to add advances'); return; }
+  var startInput = document.getElementById('l_startdate');
+  var endInput = document.getElementById('l_enddate');
+  calculateLoanDates();
+  var monthsInput = document.getElementById('l_months');
+  var monthlyInput = document.getElementById('l_monthly');
+
+  if (startInput.value.trim() && !validateDateField(startInput)) {
+    showAppAlert(currentLang === 'ar' ? 'صيغة تاريخ الابتداء غير صحيحة، اكتبها بالشكل: يوم/شهر/سنة' : 'Invalid start date format, use dd/mm/yyyy');
+    return;
+  }
+  if (!monthsInput.value || Number(monthsInput.value) < 1) { showAppAlert(currentLang === 'ar' ? 'من فضلك أدخل عدد شهور السداد' : 'Please enter the number of repayment months'); return; }
+  if (endInput.value.trim() && !validateDateField(endInput)) {
+    showAppAlert(currentLang === 'ar' ? 'صيغة تاريخ الانتهاء غير صحيحة، اكتبها بالشكل: يوم/شهر/سنة' : 'Invalid end date format, use dd/mm/yyyy');
+    return;
+  }
+
+  var data = {
+    borrowerCode: document.getElementById('l_bcode').value,
+    borrowerName: document.getElementById('l_bname').value,
+    borrowerDept: document.getElementById('l_bdept').value,
+    amount: document.getElementById('l_amount').value,
+    startDate: dateToISO(startInput.value.trim()),
+    endDate: dateToISO(endInput.value.trim()),
+    months: Number(monthsInput.value),
+    monthlyInstallment: Number(monthlyInput.value || 0),
+    g1Dept: document.getElementById('l_g1dept').value,
+    g2Dept: document.getElementById('l_g2dept').value,
+    g1Code: document.getElementById('l_g1code').value,
+    g1Name: document.getElementById('l_g1name').value,
+    g2Code: document.getElementById('l_g2code').value,
+    g2Name: document.getElementById('l_g2name').value,
+    notes: document.getElementById('l_notes').value,
+    signedBy: currentUserName()
+  };
+  if (!data.borrowerCode || !data.borrowerName || !data.amount) { showAppAlert(currentLang === 'ar' ? 'من فضلك أدخل كود واسم المقترض والمبلغ على الأقل' : 'Please enter at least borrower code, name and amount'); return; }
+  showGlobalLoading(T('savingLoan'));
+  google.script.run.withSuccessHandler(function (msg) {
+    hideGlobalLoading();
+    showToast(msg);
+    ['l_bcode','l_bname','l_bdept','l_amount','l_months','l_monthly','l_startdate','l_enddate','l_g1code','l_g1name','l_g1dept','l_g2code','l_g2name','l_g2dept','l_notes'].forEach(id => document.getElementById(id).value = '');
+    searchDataLoaded = false;
+    loadSearchData();
+  }).withFailureHandler(function (err) {
+    hideGlobalLoading();
+    showAppAlert((currentLang === 'ar' ? 'حدث خطأ: ' : 'Error: ') + err.message);
+  }).addLoan(data, currentUsername());
+}
+
+// =====================================================
+// أرشيف السلف
+// =====================================================
+
+function loadArchiveData() {
+  if (archiveLoading) return;
+  archiveLoading = true;
+  document.getElementById('archiveResults').innerHTML = '<div class="loading">' + T('loadingArchive') + '</div>';
+
+  // تحميل أرشيف السلف وأرشيف العدة معًا
+  var loansLoaded = false;
+  var custodyLoaded = false;
+  var failed = false;
+
+  function finish() {
+    if (failed || !loansLoaded || !custodyLoaded) return;
+    archiveDataLoaded = true;
+    archiveLoading = false;
+    doArchiveSearch();
+  }
+
+  google.script.run.withSuccessHandler(function (data) {
+    archiveCache.loans = data || [];
+    loansLoaded = true;
+    finish();
+  }).withFailureHandler(function (err) {
+    failed = true;
+    archiveLoading = false;
+    console.error(err);
+    document.getElementById('archiveResults').innerHTML = '<div class="empty">' + T('loadErrArchive') + '</div>';
+  }).getLoanArchive();
+
+  google.script.run.withSuccessHandler(function (data) {
+    archiveCache.custody = data || [];
+    custodyLoaded = true;
+    finish();
+  }).withFailureHandler(function (err) {
+    failed = true;
+    archiveLoading = false;
+    console.error(err);
+    document.getElementById('archiveResults').innerHTML = '<div class="empty">' + T('loadErrArchive') + '</div>';
+  }).getCustodyArchive();
+}
+
+function onArchiveSearchInput() {
+  clearTimeout(archiveTimer);
+  archiveTimer = setTimeout(doArchiveSearch, 150);
+  showFieldSuggestions('archiveSearchInput', { matchName: true, onSelect: function (code) {
+    document.getElementById('archiveSearchInput').value = code;
+    doArchiveSearch();
+  }});
+}
+
+function doArchiveSearch() {
+  if (!archiveDataLoaded) { loadArchiveData(); return; }
+
+  var q = document.getElementById('archiveSearchInput').value.trim().toLowerCase();
+  var loans = archiveCache.loans || [];
+  var custody = archiveCache.custody || [];
+
+  if (q) {
+    loans = loans.filter(function (r) {
+      return String(r.borrowerCode || '').toLowerCase().includes(q) ||
+             String(r.borrowerName || '').toLowerCase().includes(q) ||
+             String(r.g1Code || '').toLowerCase().includes(q) ||
+             String(r.g1Name || '').toLowerCase().includes(q) ||
+             String(r.g2Code || '').toLowerCase().includes(q) ||
+             String(r.g2Name || '').toLowerCase().includes(q);
+    });
+
+    custody = custody.filter(function (r) {
+      return String(r.code || '').toLowerCase().includes(q) ||
+             String(r.name || '').toLowerCase().includes(q) ||
+             String(r.dept || '').toLowerCase().includes(q) ||
+             String(r.item || '').toLowerCase().includes(q) ||
+             String(r.notes || '').toLowerCase().includes(q);
+    });
+  }
+
+  renderArchiveResults({ loans: loans, custody: custody });
+}
+
+function renderArchiveResults(data) {
+  var box = document.getElementById('archiveResults');
+  var loans = (data && data.loans) || [];
+  var custody = (data && data.custody) || [];
+
+  if (loans.length === 0 && custody.length === 0) {
+    box.innerHTML = '<div class="empty">' + T('emptyArchive') + '</div>';
+    return;
+  }
+
+  var html = '';
+
+  // ---------------- أرشيف السلف ----------------
+  if (loans.length) {
+    var sortedLoans = loans.slice().sort(function (a, b) {
+      return Number(b.rowIndex) - Number(a.rowIndex);
+    });
+
+    html += '<div class="section-title"> ' + T('archiveLoansTitle') + ' (' + sortedLoans.length + ')</div>';
+
+    sortedLoans.forEach(function (r) {
+      html += '<div class="result-item"><b>' + escapeHtml(r.borrowerName) + '</b> (' + T('code') + ': ' + escapeHtml(r.borrowerCode) + ')<br>' +
+        T('amount') + ': <b>' + escapeHtml(r.amount) + ' ' + T('egp') + '</b><br>' +
+        T('from') + ': ' + escapeHtml(r.startDate) + (r.endDate ? ' | ' + T('to') + ': ' + escapeHtml(r.endDate) : '') + '<br>' +
+        (r.guarantor1 ? T('guarantor1Label') + ': ' + escapeHtml(r.guarantor1) + '<br>' : '') +
+        (r.guarantor2 ? T('guarantor2Label') + ': ' + escapeHtml(r.guarantor2) + '<br>' : '') +
+        '<span class="badge done">' + T('statusDoneLoan') + '</span> ' +
+        (can('restoreArchive') ? '<button class="small" style="margin-right:8px" onclick="restoreArchived(' + r.rowIndex + ')">' + T('restoreBtn') + '</button>' : '') +
+        (can('printReceipt') ? '<button class="small" style="margin-right:8px" onclick="printReceiptLoan(' + r.rowIndex + ', true)">' + T('printBtn') + '</button>' : '') +
+        (r.notes ? '<br><small>' + T('notesLabel') + ': ' + escapeHtml(r.notes) + '</small>' : '') +
+        '<div class="signature-line">' +
+        (r.recordedBy ? T('recordedBy') + ': ' + escapeHtml(r.recordedBy) + ' ' : '') +
+        (r.paidBy ? '| ' + T('paidBy') + ': ' + escapeHtml(r.paidBy) + ' ' : '') +
+        (r.archivedDate ? '| ' + T('archivedDateLabel') + ': ' + escapeHtml(r.archivedDate) : '') +
+        '</div></div>';
+    });
+  }
+
+  // ---------------- أرشيف العدة ----------------
+  if (custody.length) {
+    var groups = {};
+    custody.forEach(function(r){ var key=r.operationId || ('LEGACY-' + r.rowIndex); if(!groups[key]) groups[key]=[]; groups[key].push(r); });
+    var keys = Object.keys(groups).sort(function(a,b){ return Number(groups[b][0].rowIndex)-Number(groups[a][0].rowIndex); });
+    html += '<div class="section-title archive-subtitle"> ' + T('archiveCustodyTitle') + ' (' + keys.length + ')</div>';
+    keys.forEach(function(key){
+      var group=groups[key], first=group[0];
+      html += '<div class="custody-operation"><div class="custody-operation-head"><b>' + escapeHtml(first.name) + '</b><span class="badge done">' + group.length + ' ' + (currentLang==='ar'?'عهدة':'items') + '</span></div>' +
+        T('code') + ': ' + escapeHtml(first.code) + ' - ' + escapeHtml(translateDepartment(first.dept)||'-') + '<div class="custody-operation-items">';
+      group.forEach(function(r){
+        html += '<div class="custody-operation-item"><div class="custody-item-name"><b>' + escapeHtml(r.item||'-') + '</b><br><small>' + T('receivedDate') + ': ' + escapeHtml(r.receivedDate||'-') + (r.deliveredDate ? ' | ' + T('deliveredDate') + ': ' + escapeHtml(r.deliveredDate) : '') + '</small></div>' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end"><span class="badge done">' + T('statusDoneCustody') + '</span>' +
+          (can('restoreArchive') ? '<button class="small" onclick="restoreCustodyArchived(' + r.rowIndex + ')">' + T('restoreBtn') + '</button>' : '') +
+          (can('printReceipt') ? '<button class="small" onclick="printReceiptCustody(' + r.rowIndex + ', true)">' + T('printBtn') + '</button>' : '') +
+          '</div></div>';
+      });
+      html += '</div>' + (first.notes ? '<small>' + T('notesLabel') + ': ' + escapeHtml(first.notes) + '</small>' : '') + '</div>';
+    });
+  }
+  box.innerHTML = html;
+}
+
+async function restoreFromArchive(rowIndex, serverFn, confirmMsg, permErrMsg) {
+  if (!canEditLoans()) {
+    showAppAlert(permErrMsg);
+    return;
+  }
+  if (!(await showAppConfirm(confirmMsg))) return;
+  showGlobalLoading(T('savingRestore'));
+  google.script.run.withSuccessHandler(function (msg) {
+    hideGlobalLoading();
+    showToast(msg);
+    archiveDataLoaded = false;
+    searchDataLoaded = false;
+    loadArchiveData();
+    loadSearchData();
+  }).withFailureHandler(function (err) {
+    hideGlobalLoading();
+    showAppAlert((currentLang === 'ar' ? 'حدث خطأ: ' : 'Error: ') + err.message);
+  })[serverFn](rowIndex, currentUserName(), currentUsername());
+}
+
+function restoreArchived(rowIndex) {
+  restoreFromArchive(
+    rowIndex,
+    'restoreLoanFromArchive',
+    currentLang === 'ar' ? 'تأكيد استرجاع هذه السلفة من الأرشيف؟ هترجع سارية تاني في شيت السلف.' : 'Confirm restoring this advance from archive? It will become active again in the advances sheet.',
+    currentLang === 'ar' ? 'ليس لديك صلاحية استرجاع سلف من الأرشيف' : 'You do not have permission to restore advances from archive'
+  );
+}
+
+function restoreCustodyArchived(rowIndex) {
+  restoreFromArchive(
+    rowIndex,
+    'restoreCustodyFromArchive',
+    currentLang === 'ar' ? 'تأكيد استرجاع هذه العهدة من الأرشيف؟ هترجع عهدة سارية تاني.' : 'Confirm restoring this custody item from archive? It will become active again.',
+    currentLang === 'ar' ? 'ليس لديك صلاحية استرجاع العهد من الأرشيف' : 'You do not have permission to restore custody from archive'
+  );
+}
+
+
+// =====================================================
+// إدارة المستخدمين والصلاحيات
+// =====================================================
+var PERMISSION_LABELS = {
+  ar: {
+    viewSearch: 'البحث', addCustody: 'إضافة عهدة', returnCustody: 'استرجاع عهدة',
+    addLoan: 'تسجيل سلفة', payLoan: 'تم السداد', editLoan: 'تعديل سلفة', acceptLoan: 'قبول السلفة', rejectLoan: 'رفض السلفة',
+    viewArchive: 'مشاهدة الأرشيف', restoreArchive: 'استرجاع من الأرشيف',
+    printReceipt: 'طباعة إيصال', viewAudit: 'سجل الحركة', manageUsers: 'إدارة المستخدمين'
+  },
+  en: {
+    viewSearch: 'Search', addCustody: 'Add Custody', returnCustody: 'Return Custody',
+    addLoan: 'Add Advance', payLoan: 'Mark Paid', editLoan: 'Edit Advance', acceptLoan: 'Accept Advance', rejectLoan: 'Reject Advance',
+    viewArchive: 'View Archive', restoreArchive: 'Restore from Archive',
+    printReceipt: 'Print Receipt', viewAudit: 'Audit Log', manageUsers: 'Manage Users'
+  }
+};
+function permissionLabels() { return PERMISSION_LABELS[currentLang] || PERMISSION_LABELS.ar; }
+function renderPermissionGrid(selected) {
+  var box=document.getElementById('permissionsGrid'); if(!box) return;
+  var labels = permissionLabels();
+  box.innerHTML=Object.keys(labels).map(function(k){
+    return '<label class="perm-item"><input type="checkbox" data-perm="'+k+'" '+(selected&&selected[k]?'checked':'')+'> '+labels[k]+'</label>';
+  }).join('');
+}
+function clearUserForm(){
+  ['user_edit_username','user_username','user_password','user_display'].forEach(function(id){document.getElementById(id).value='';});
+  renderPermissionGrid({});
+}
+var usersCache = [];
+var auditCache = [];
+function loadUsers(){
+  if(!can('manageUsers')) return;
+  google.script.run.withSuccessHandler(function(users){
+    usersCache = users || [];
+    var box=document.getElementById('usersList');
+    box.innerHTML=usersCache.map(function(u, i){
+      var count=Object.keys(u.permissions||{}).filter(function(k){return u.permissions[k];}).length;
+      return '<div class="user-row"><div><b>'+escapeHtml(u.displayName||u.username)+'</b><br><small>'+escapeHtml(u.username)+' · '+count+' '+T('usersCount')+'</small></div><div class="user-actions"><button class="small js-edit-user" type="button" data-user-index="'+i+'">'+T('editUserBtn')+'</button><button class="small danger-btn js-delete-user" type="button" data-user-index="'+i+'">'+T('deleteUserBtn')+'</button></div></div>';
+    }).join('') || '<div class="empty">'+T('noUsers')+'</div>';
+    box.querySelectorAll('.js-edit-user').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var u = usersCache[Number(btn.getAttribute('data-user-index'))];
+        if (u) editUser(u.username);
+      });
+    });
+    box.querySelectorAll('.js-delete-user').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var u = usersCache[Number(btn.getAttribute('data-user-index'))];
+        if (u) deleteUser(u.username);
+      });
+    });
+  }).withFailureHandler(function(err){showAppAlert('تعذر تحميل المستخدمين: ' + (err && err.message ? err.message : err));}).getUsers(currentUser.username);
+}
+function editUser(username){
+  var u = usersCache.find(function(x){ return String(x.username).toLowerCase() === String(username).toLowerCase(); });
+  if(!u){
+    showAppAlert('لم يتم العثور على المستخدم في القائمة. اضغط تحديث ثم حاول مرة أخرى.');
+    return;
+  }
+  document.getElementById('user_edit_username').value=u.username || '';
+  document.getElementById('user_username').value=u.username || '';
+  document.getElementById('user_display').value=u.displayName || '';
+  document.getElementById('user_password').value='';
+  renderPermissionGrid(u.permissions || {});
+  var title=document.querySelector('#page-users .card .section-title');
+  if(title) title.innerHTML=T('editUserPermissions')+': <b>'+escapeHtml(u.displayName || u.username)+'</b>';
+  var form=document.getElementById('user_username');
+  if(form){
+    form.scrollIntoView({behavior:'smooth', block:'start'});
+    setTimeout(function(){form.focus();},350);
+  }
+  showToast(T('userLoadedForEdit'));
+}
+function saveUserForm(){
+  if(!can('manageUsers')) return;
+  var username=document.getElementById('user_username').value.trim();
+  var display=document.getElementById('user_display').value.trim();
+  var password=document.getElementById('user_password').value;
+  if(!username||!display){showAppAlert('من فضلك أدخل اسم المستخدم والاسم الظاهر');return;}
+  var permissions={}; document.querySelectorAll('[data-perm]').forEach(function(el){permissions[el.getAttribute('data-perm')]=el.checked;});
+  var oldUsername=document.getElementById('user_edit_username').value.trim();
+  if(!oldUsername && !password){showAppAlert('من فضلك أدخل كلمة المرور للمستخدم الجديد');return;}
+  showGlobalLoading(T('savingUser'));
+  google.script.run.withSuccessHandler(function(msg){hideGlobalLoading();showToast(msg);clearUserForm();loadUsers();}).withFailureHandler(function(err){hideGlobalLoading();showAppAlert(err.message);}).saveUser({username:username,oldUsername:oldUsername,password:password,displayName:display,permissions:permissions},currentUser.username);
+}
+async function deleteUser(username){
+  if(!(await showAppConfirm('تأكيد حذف المستخدم '+username+'؟'))) return;
+  showGlobalLoading(T('deletingUser'));
+  google.script.run.withSuccessHandler(function(msg){hideGlobalLoading();showToast(msg);loadUsers();}).withFailureHandler(function(err){hideGlobalLoading();showAppAlert(err.message);}).deleteUser(username,currentUser.username);
+}
+function escapeHtml(v){return String(v==null?'':v).replace(/[&<>'"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c];});}
+
+// =====================================================
+// طباعة الإيصالات (عهدة / سلفة)
+// =====================================================
+
+function nowDisplay() {
+  var d = new Date();
+  var dd = String(d.getDate()).padStart(2, '0');
+  var mm = String(d.getMonth() + 1).padStart(2, '0');
+  var yyyy = d.getFullYear();
+  var hh = String(d.getHours()).padStart(2, '0');
+  var mi = String(d.getMinutes()).padStart(2, '0');
+  return dd + '/' + mm + '/' + yyyy + ' ' + hh + ':' + mi;
+}
+
+function buildCustodyReceiptHtml(selected, group) {
+  var isLtr = currentLang !== 'ar';
+  var label = function(v){ return escapeHtml(v || '-'); };
+  var infoRows =
+    '<tr><th>' + (currentLang === 'ar' ? 'اسم الموظف' : 'Employee Name') + '</th><td>' + label(selected.name) + '</td>' +
+    '<th>' + (currentLang === 'ar' ? 'الكود' : 'Code') + '</th><td>' + label(selected.code) + '</td></tr>' +
+    '<tr><th>' + (currentLang === 'ar' ? 'القسم' : 'Department') + '</th><td>' + label(selected.dept) + '</td>' +
+    '<th>' + (currentLang === 'ar' ? 'تاريخ الاستلام' : 'Received Date') + '</th><td>' + label(selected.receivedDate) + '</td></tr>';
+  var itemRows = group.map(function(r){
+    return '<tr><td>' + label(r.item) + '</td><td>' + label(statusLabel('custody', r.status || 'عهدة سارية')) + '</td><td>' + label(r.deliveredDate) + '</td></tr>';
+  }).join('');
+  var notesRow = selected.notes
+    ? '<tr><th>' + T('notesLabel') + '</th><td colspan="3">' + label(selected.notes) + '</td></tr>'
+    : '';
+  return '<div class="print-receipt' + (isLtr ? ' ltr' : '') + '"' +
+    '><div class="pr-header">' +
+      '<img class="pr-logo" src="' + PRINT_LOGO_DATA + '">' +
+      '<div class="pr-ornament"><span></span></div>' +
+      '<p class="pr-title">' + T('receiptCustodyTitle') + '</p>' +
+    '</div>' +
+    '<div class="pr-info-card custody-receipt-card" style="display:block;min-height:0">' +
+      '<table class="custody-receipt-table"><tbody>' + infoRows +
+        '<tr><th colspan="4" class="custody-items-title">' + (currentLang === 'ar' ? 'بيانات العهدة' : 'Custody Details') + '</th></tr>' +
+        '<tr><th>' + (currentLang === 'ar' ? 'العهدة' : 'Item') + '</th><th>' + (currentLang === 'ar' ? 'الحالة' : 'Status') + '</th><th colspan="2">' + (currentLang === 'ar' ? 'تاريخ التسليم' : 'Delivered Date') + '</th></tr>' +
+        itemRows + notesRow +
+      '</tbody></table>' +
+    '</div>' +
+    '<div class="pr-signatures" style="margin-top:10mm"><div class="signature-row" style="grid-template-columns:repeat(2,minmax(0,1fr)) !important">' +
+      '<div class="pr-signature"><div class="signature-label">' + T('employeeSignature') + '</div><div class="signature-line"></div></div>' +
+      '<div class="pr-signature"><div class="signature-label">' + T('financeSignature') + '</div><div class="signature-line"></div></div>' +
+    '</div></div>' +
+  '</div>';
+}
+
+function printCustodyData(data, fromNewRecord) {
+  var group = (data.items || []).map(function(item){
+    return { item: item, status: 'عهدة سارية', deliveredDate: '' };
+  });
+  var selected = {
+    name: data.name,
+    code: data.code,
+    dept: data.dept,
+    receivedDate: data.receivedDate ? String(data.receivedDate).split('-').reverse().join('/') : '',
+    notes: data.notes || ''
+  };
+  document.getElementById('printArea').innerHTML = buildCustodyReceiptHtml(selected, group);
+  setTimeout(function () { window.print(); }, 60);
+}
+
+function printReceiptCustody(rowIndex, fromArchive) {
+  if (!can('printReceipt')) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية طباعة الإيصالات' : 'You do not have permission to print receipts');
+    return;
+  }
+  var source = fromArchive ? (archiveCache.custody || []) : (searchCache.custody || []);
+  var selected = source.find(function (x) { return Number(x.rowIndex) === Number(rowIndex); });
+  if (!selected) { showAppAlert(T('receiptNotFound')); return; }
+  var op = selected.operationId || ('LEGACY-' + selected.rowIndex);
+  var group = source.filter(function(x){ return (x.operationId || ('LEGACY-' + x.rowIndex)) === op; });
+  document.getElementById('printArea').innerHTML = buildCustodyReceiptHtml(selected, group);
+  setTimeout(function () { window.print(); }, 60);
+}
+
+function printReceiptLoan(rowIndex, fromArchive) {
+  if (!can('printReceipt')) {
+    showAppAlert(currentLang === 'ar' ? 'ليس لديك صلاحية طباعة الإيصالات' : 'You do not have permission to print receipts');
+    return;
+  }
+  var source = fromArchive ? (archiveCache.loans || []) : (searchCache.loans || []);
+  var r = source.find(function (x) { return Number(x.rowIndex) === Number(rowIndex); });
+  if (!r) { showAppAlert(T('receiptNotFound')); return; }
+
+  var isLtr = currentLang !== 'ar';
+  var cell = function(label, value){
+    return '<div class="pr-info-row"><div class="pr-label">'+escapeHtml(label)+'</div><div class="pr-value">'+escapeHtml(value || '-')+'</div></div>';
+  };
+  var g1Text = r.guarantor1 || '-';
+  var g2Text = r.guarantor2 || '-';
+  var declaration = currentLang === 'ar'
+    ? 'أقر أنا المقترض والضامنان بما ورد أعلاه وأتعهد بسداد المبلغ المذكور وفقاً للشروط المتفق عليها.'
+    : 'I, the borrower, and the guarantors acknowledge the above and undertake to repay the stated amount according to the agreed terms.';
+
+  var sig =
+    '<div class="signature-row top">'+
+      '<div class="pr-signature"><div class="signature-label">'+T('employeeSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('guarantor1Signature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('guarantor2Signature')+'</div><div class="signature-line"></div></div>'+
+    '</div>'+
+    '<div class="signature-row bottom">'+
+      '<div class="pr-signature"><div class="signature-label">'+T('departmentManagerSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('hrSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('financeSignature')+'</div><div class="signature-line"></div></div>'+
+      '<div class="pr-signature"><div class="signature-label">'+T('generalManagerSignature')+'</div><div class="signature-line"></div></div>'+
+    '</div>';
+
+  var html =
+    '<div class="print-receipt'+(isLtr?' ltr':'')+'">'+
+      '<div class="pr-header">'+
+        '<img class="pr-logo" src="'+PRINT_LOGO_DATA+'">'+
+        
+        '<div class="pr-ornament"><span></span></div>'+ 
+        '<p class="pr-title">'+T('receiptLoanTitle')+'</p>'+ 
+      '</div>'+ 
+      '<div class="pr-info-card">'+
+        '<div class="pr-info-col">'+
+          cell(T('borrowerName2'), r.borrowerName || '-')+
+          cell(T('borrowerCode2'), r.borrowerCode || '-')+
+          cell(T('department'), r.borrowerDept || r.department || '-')+
+          cell(T('amount'), (r.amount || '-')+' '+T('egp'))+
+          cell(T('installmentMonths'), r.months || r.installmentMonths || '-')+
+          cell(T('monthlyInstallment'), (r.monthlyInstallment || r.monthly || '-')+' '+T('egp'))+
+        '</div>'+ 
+        '<div class="pr-info-col">'+
+          cell(T('startDate'), r.startDate || '-')+
+          cell(T('endDate'), r.endDate || '-')+
+          cell(T('guarantor1Label'), g1Text)+
+          cell(T('guarantor2Label'), g2Text)+
+          cell(T('notesLabel'), r.notes || '-')+
+        '</div>'+ 
+      '</div>'+ 
+      '<div class="loan-print-flow">'+
+        '<div class="pr-declaration"><div class="pr-shield">✓</div><div>'+escapeHtml(declaration)+'</div></div>'+
+        '<div class="pr-signatures loan-signatures">'+sig+'</div>'+
+      '</div>'+
+    '</div>';
+
+  document.getElementById('printArea').innerHTML = html;
+  setTimeout(function () { window.print(); }, 60);
+}
+function loadAudit(){
+  if(!can('viewAudit')) return;
+  google.script.run.withSuccessHandler(function(rows){auditCache = rows || []; renderAudit();}).withFailureHandler(function(err){document.getElementById('auditResults').innerHTML='<div class="empty">'+escapeHtml(err.message)+'</div>';}).getAuditLog(currentUser.username);
+}
+function renderAudit(){
+  var box=document.getElementById('auditResults'); if(!box)return;
+  var q=(document.getElementById('auditSearch').value||'').trim().toLowerCase();
+  var rows=(auditCache || []).filter(function(r){return !q || [r.username,r.displayName,r.action,r.details,r.code].join(' ').toLowerCase().includes(q);});
+  box.innerHTML=rows.map(function(r){return '<div class="result-item"><b>'+escapeHtml(r.action)+'</b><br>'+escapeHtml(r.details||'')+'<br><small>'+escapeHtml(r.displayName||r.username||'')+' | '+escapeHtml(r.timestamp||'')+(r.code?' | '+escapeHtml(r.code):'')+'</small></div>';}).join('')||'<div class="empty">لا توجد حركات</div>';
+}
+
+
+currentUser={username:SUITE_VIEWER?SUITE_VIEWER.username:'workspace',displayName:SUITE_VIEWER?SUITE_VIEWER.name:'',permissions:{}};
+applyPermissions();
+document.getElementById('loginScreen').style.display='none';
+document.getElementById('appRoot').style.display='block';
+var suiteLabel=document.getElementById('currentUserLabel');if(suiteLabel)suiteLabel.textContent=currentUser.displayName;
+loadSearchData();
+
+function suiteRecalculateEditLoan(){
+ var start=document.getElementById('edit_startdate'),months=document.getElementById('edit_months'),end=document.getElementById('edit_enddate'),amount=document.getElementById('edit_amount'),monthly=document.getElementById('edit_monthly');
+ var d=parseDisplayDate(start.value),n=Number(months.value),a=Number(amount.value);
+ if(d&&Number.isInteger(n)&&n>0){var e=new Date(d.getFullYear(),d.getMonth()+n,1);e.setDate(Math.min(d.getDate(),new Date(e.getFullYear(),e.getMonth()+1,0).getDate()));end.value=formatDisplayDate(e);}
+ monthly.value=Number.isFinite(a)&&n>0?(a/n).toFixed(2):'';
+}
+['edit_startdate','edit_months','edit_amount'].forEach(function(id){document.getElementById(id).addEventListener('input',suiteRecalculateEditLoan);});
+
+
+window.suiteSetModuleLanguage=function(value){
+ var next=value==='en'?'en':'ar';
+ // Preserve unsaved field values when existing module renderers refresh labels.
+ var fields=Array.from(document.querySelectorAll('input:not([type=file]),textarea,select')).filter(function(e){return e.id;}).map(function(e){return {id:e.id,value:e.value,checked:e.checked};});
+ if(currentLang!==next)setLanguage(next);
+ fields.forEach(function(f){var e=document.getElementById(f.id);if(!e)return;if(e.tagName!=='SELECT'||Array.from(e.options).some(function(o){return o.value===f.value;}))e.value=f.value;if(e.type==='checkbox'||e.type==='radio')e.checked=f.checked;});
+ var languageSetting=document.getElementById('languageSetting');if(languageSetting)languageSetting.value=next;
+};
+</script>

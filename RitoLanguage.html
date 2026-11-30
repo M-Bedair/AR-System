@@ -1,0 +1,21 @@
+<script>
+/* Optional finite-enum presentation helper. Business questions and results stay local. */
+(function(w){'use strict';if(w.RitoLanguage)return;
+  var allowed=['customer_overview','customer_debt','customer_payments','customer_followups','customer_aging','customer_statement','aging_summary','payments_summary','contracts_search','contracts_summary','stock_search','stock_expiry','custody_summary','my_permissions'];
+  function request(tools,language){
+    var token=w.SUITE_TOKEN,done=false,timer=null,resolve;
+    var promise=new Promise(function(r){resolve=r;});
+    function finish(r){if(done)return;done=true;if(timer!==null)w.clearTimeout(timer);resolve(r);}
+    var handle={promise:promise,cancel:function(){finish({ok:false,canceled:true});}};
+    if(typeof token!=='string'||!token||['ar','en'].indexOf(language)<0||!Array.isArray(tools)||tools.length<2||tools.length>4||tools.some(function(t,i){return allowed.indexOf(t)<0||tools.indexOf(t)!==i;})||!w.google||!w.google.script||!w.google.script.run){finish({ok:false,code:'UNAVAILABLE'});return handle;}
+    timer=w.setTimeout(function(){finish({ok:false,code:'TIMEOUT'});},1500);
+    try{w.google.script.run.withSuccessHandler(function(r){
+      if(w.SUITE_TOKEN!==token){finish({ok:false,canceled:true});return;}
+      if(r&&r.ok===true&&r.provider==='gemini'&&['summary','details','found'].indexOf(r.intro)>=0&&Object.keys(r).sort().join(',')==='intro,ok,provider')finish({ok:true,provider:'gemini',intro:r.intro});
+      else finish({ok:false,code:'UNAVAILABLE'});
+    }).withFailureHandler(function(){finish({ok:false,code:'UNAVAILABLE'});}).ritoWorkspaceLanguage(token,{language:language,tools:tools.slice()});}catch(ignore){finish({ok:false,code:'UNAVAILABLE'});}
+    return handle;
+  }
+  w.RitoLanguage={request:request};
+})(window);
+</script>

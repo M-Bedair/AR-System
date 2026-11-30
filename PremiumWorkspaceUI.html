@@ -1,0 +1,84 @@
+<style>
+/* Phase 2: shared workspace surfaces. No dimensions, business handlers or data
+   formats are changed. Remove this include from the four Index files to revert. */
+:root{--rp-edge:#294964;--rp-card:linear-gradient(135deg,#102c45,#091d32);--rp-shadow:0 8px 24px #0000001c;--rp-gold:#e6bd70;--rp-focus:#e6bd7040;--rp-nav:#e5b65718;--rp-hover:#cda55228;--rp-ease:cubic-bezier(.22,.68,.25,1)}
+html[data-theme=light]{--rp-edge:#cedbe6;--rp-card:linear-gradient(135deg,#fff,#f8fafc);--rp-shadow:0 6px 20px #17395809;--rp-gold:#906414;--rp-focus:#ac7e2730;--rp-nav:#c5973214;--rp-hover:#ac7e2740}
+@media screen{
+ body[data-suite-module] #app :is(.panel,.card),
+ html[data-suite-embedded] :is(.card,.panel,.kpi-card,.metric,.insight,.insight-card){background:var(--rp-card)!important;border-color:var(--rp-edge)!important;box-shadow:inset 0 1px 0 #ffffff08,var(--rp-shadow)!important;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+ body[data-suite-module] #app :is(.cards>.card,.kpi-card),
+ html[data-suite-embedded] :is(.kpi-card,.metric){border-radius:14px!important}
+ /* Keep table/form panels stationary; only action cards respond to a press. */
+ body[data-suite-module] #app :is(.card[onclick],.card[role=button]),
+ html[data-suite-embedded] :is(.metric[role=button],.card[onclick]){transition:transform .18s var(--rp-ease),border-color .18s ease,box-shadow .18s ease}
+ body[data-suite-module] #app :is(.card[onclick],.card[role=button]):active,
+ html[data-suite-embedded] :is(.metric[role=button],.card[onclick]):active{transform:scale(.996)}
+ /* One navigation language for AR and the three embedded modules. */
+ body[data-suite-module] #app :is(.nav,.suite-subnav){position:relative;transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
+ body[data-suite-module] #app :is(.nav,.suite-subnav).active{background:var(--rp-nav)!important;border-color:var(--rp-hover)!important;color:var(--rp-gold)!important;box-shadow:inset 0 1px 0 #ffffff09!important}
+ body[data-suite-module] #app :is(.nav,.suite-subnav):before{content:"";position:absolute;inset-inline-start:0;top:24%;bottom:24%;width:3px;border-radius:3px;background:var(--rp-gold);opacity:0;transform:scaleY(.35);transition:opacity .18s ease,transform .18s var(--rp-ease);pointer-events:none}
+ body[data-suite-module] #app :is(.nav,.suite-subnav).active:before{opacity:1;transform:scaleY(1)}
+ body[data-suite-module] #app .nav-icon{transition:color .18s ease}
+ body[data-suite-module] #app :is(.nav,.suite-subnav).active .nav-icon{color:var(--rp-gold)}
+ body[data-suite-module] #app .suite-controls button{background:var(--rp-nav);border-color:var(--rp-hover);color:var(--rp-gold)}
+ /* Preserve every existing disabled / permission state and semantic color. */
+ body[data-suite-module] #app button,
+ html[data-suite-embedded] button{transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .14s ease}
+ body[data-suite-module] #app button:active:not(:disabled),
+ html[data-suite-embedded] button:active:not(:disabled){transform:translateY(1px)}
+ body[data-suite-module] #app button:disabled,
+ html[data-suite-embedded] button:disabled{cursor:not-allowed;transform:none}
+ body[data-suite-module] #app button:focus-visible,
+ html[data-suite-embedded] button:focus-visible,
+ html[data-suite-embedded] [role=button]:focus-visible{outline:2px solid var(--rp-gold);outline-offset:3px}
+ body[data-suite-module] #app :is(button.primary,.deposit-apply button),
+ html[data-suite-embedded] :is(button.primary,button.gold,button.btn-primary){background:linear-gradient(115deg,#dfbd78,#d4a948 70%,#c99a39)!important;color:#101c29!important;box-shadow:inset 0 1px 0 #fff4,0 3px 9px #00000012}
+ /* Fade the page, never transform it: dialogs and fixed content retain their
+    viewport positioning. The animation doesn't wait for or postpone data. */
+ body[data-suite-module] #app .page:not(.hidden),
+ html[data-suite-embedded=custody] .page.active,
+ html[data-suite-embedded=contracts] .page.active-page{animation:retacWorkspacePage .2s ease-out}
+ /* Compact header keeps the current dimensions and all controls visible. */
+ body[data-suite-module] #app .suite-welcome-bar,
+ body[data-suite-module] #app .suite-module-bar{border-bottom-color:var(--rp-edge)}
+ body[data-suite-module] #app .suite-welcome-bar h1{letter-spacing:.1px}
+ html[data-theme=light] body[data-suite-module] #app .suite-welcome-bar{background:#f8fafc;color:#18344d;border-bottom-color:#cedbe6}
+ html[data-theme=light] body[data-suite-module] #app .suite-welcome-bar :is(h1,.suite-person){color:#18344d!important}
+ html[data-theme=light] body[data-suite-module] #app .suite-welcome-bar :is(p,.suite-hello){color:#526b80!important}
+ html[data-theme=light] body[data-suite-module] #app .suite-welcome-bar time{color:#906414}
+ html[data-theme=light] body[data-suite-module] #app .nav-icon{color:#5a758e}
+ html[data-theme=light] body[data-suite-module] #app :is(.retac-hotel-logo,.personal-brand-logo){filter:none!important}
+ @media(hover:hover) and (pointer:fine){
+  body[data-suite-module] #app :is(.nav,.suite-subnav):hover{background:var(--rp-nav)!important;border-color:var(--rp-hover)!important;color:var(--rp-gold)!important}
+  body[data-suite-module] #app button:hover:not(:disabled):not(.nav):not(.suite-subnav),
+  html[data-suite-embedded] button:hover:not(:disabled){box-shadow:0 0 0 1px var(--rp-hover),0 4px 12px #00000012}
+  body[data-suite-module] #app :is(.cards>.card,.kpi-card):hover,
+  html[data-suite-embedded] :is(.kpi-card,.metric):hover{border-color:var(--rp-gold)!important;box-shadow:inset 0 1px 0 #ffffff0a,0 8px 24px #0000001c,0 0 16px #cda5520b!important}
+  body[data-suite-module] #app :is(.card[onclick],.card[role=button]):hover,
+  html[data-suite-embedded] :is(.metric[role=button],.card[onclick]):hover{transform:translateY(-2px)}
+ }
+}
+@keyframes retacWorkspacePage{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ body[data-suite-module] #app :is(.page,.nav,.suite-subnav,button,.card,.panel),
+ body[data-suite-module] #app :is(.nav,.suite-subnav):before,
+ html[data-suite-embedded] :is(.page,button,.card,.panel,.metric,.kpi-card){animation:none!important;transition:none!important}
+}
+</style>
+<script>
+/* Stock switches sections in one main element, rather than separate pages.
+   Observe its existing page flag only; don't replace its navigation handler. */
+(function(){
+ if(document.documentElement.dataset.suiteEmbedded!=='stock')return;
+ function attach(){
+  var motion=window.matchMedia('(prefers-reduced-motion: reduce)'),running=null;
+  new MutationObserver(function(){
+   if(running){running.cancel();running=null;}
+   var main=document.querySelector('.workspace>main');
+   if(main&&main.animate&&!document.hidden&&!motion.matches)running=main.animate([{opacity:.55},{opacity:1}],{duration:180,easing:'ease-out'});
+  }).observe(document.body,{attributes:true,attributeFilter:['data-stock-page']});
+  motion.addEventListener('change',function(){if(motion.matches&&running){running.cancel();running=null;}});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
+})();
+</script>

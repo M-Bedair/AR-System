@@ -1,0 +1,165 @@
+<script>
+/* RITO's editable, static help knowledge. This file contains no customer data.
+   Targets are symbolic keys; RitoBridge independently verifies their live visibility
+   and permissions. Add a topic here only after verifying the real host feature. */
+(function (global) {
+  'use strict';
+  if (global.RitoKnowledge) return;
+  global.RitoKnowledge = {
+    version: '4.2',
+    pendingTTL: 120000,
+    maxInputLength: 1000,
+    /* Navigation is an explicit local plan. The independent navigator validates
+       these symbolic destinations again; Gemini cannot create destinations. */
+    navigation: {
+      home: { module: '', label: { ar: 'اختيار الأنظمة', en: 'the system chooser' } },
+      ar: { module: 'ar', label: { ar: 'حسابات العملاء', en: 'Accounts Receivable' } },
+      contracts: { module: 'contracts', label: { ar: 'العقود', en: 'Contracts' } },
+      stock: { module: 'stock', label: { ar: 'المخازن', en: 'Stock' } },
+      custody: { module: 'custody', label: { ar: 'السلف والعهد', en: 'Advances & Custody' } },
+      invoices: { module: 'ar', label: { ar: 'الفواتير', en: 'Invoices' } },
+      customers: { module: 'ar', label: { ar: 'العملاء', en: 'Customers' } },
+      customerStatement: { module: 'ar', label: { ar: 'كشف حساب العميل', en: 'Customer statement' } }
+    },
+    readTools: {
+      search_customers: 'ar', customer_debt: 'ar', top_debtors: 'ar',
+      customer_statement: 'ar', payments_summary: 'ar',
+      contracts_summary: 'contracts', stock_expiry: 'stock',
+      customer_overview: 'ar', customer_payments: 'ar', customer_followups: 'ar', customer_aging: 'ar',
+      aging_summary: 'ar', custody_summary: 'custody', contracts_search: 'contracts', stock_search: 'stock', my_permissions: ''
+    },
+    modules: {
+      ar: { ar: 'حسابات العملاء (AR Aging)', en: 'Accounts Receivable (AR Aging)' },
+      custody: { ar: 'السلف والعهد', en: 'Advances & Custody' },
+      contracts: { ar: 'العقود', en: 'Contracts' },
+      stock: { ar: 'المخازن', en: 'Stock & Expiry' }
+    },
+    quickHelp: [
+      { id: 'page', label: { ar: 'ساعدني في الصفحة دي', en: 'Help with this page' }, question: { ar: 'ساعدني في الصفحة دي', en: 'Help me with this page' } },
+      { id: 'statement', label: { ar: 'إزاي أطلع كشف حساب؟', en: 'Customer statement' }, question: { ar: 'إزاي أطلع كشف حساب عميل؟', en: 'How do I get a customer statement?' }, requires: 'ar' },
+      { id: 'search', label: { ar: 'فين أبحث عن عميل؟', en: 'Find a customer' }, question: { ar: 'فين أبحث عن عميل؟', en: 'Where can I search for a customer?' }, requires: 'ar' },
+      { id: 'modules', label: { ar: 'وريني الأنظمة المتاحة', en: 'Available systems' }, question: { ar: 'وريني الأنظمة المتاحة', en: 'Show my available systems' } },
+      { id: 'password', label: { ar: 'إزاي أغير كلمة المرور؟', en: 'Change password' }, question: { ar: 'إزاي أغير كلمة المرور؟', en: 'How do I change my password?' } },
+      { id: 'quiet', label: { ar: 'سيبني أشتغل شوية', en: 'Let me work' }, question: { ar: 'سيبني أشتغل شوية', en: 'Let me work for a while' } }
+    ],
+    /* Expressions run against normalized Arabic/English, not HTML or JavaScript. */
+    intents: [
+      { id: 'quiet', patterns: ['سيبني.*(?:اشتغل|شويه)', '(?:اسكت|اهد[اي]|اهد[اأ]ي|بلاش كلام|متتكلمش|لا تزعجني|عدم الازعاج)', '\\b(?:quiet|silence|stop talking|do not disturb|leave me alone|let me work)\\b'] },
+      { id: 'password', patterns: ['(?:كلمه (?:المرور|السر)|باسورد|باسوورد|باسو[و]?رد|الرقم السري)', '\\b(?:password|passcode)\\b'] },
+      { id: 'statement', patterns: ['كشف (?:ال)?(?:حساب|حسابات)', '\\b(?:statement of account|customer statement|client statement|account statement|statement)\\b'] },
+      { id: 'search', patterns: ['(?:ابحث|ابحت|بحث|دور|ادور|الاقي|القي|اوجد|ابص).*(?:عميل|زبون|العملاء)', '(?:عميل|زبون|العملاء).*(?:ابحث|بحث|دور|الاقي|فين|اين)', '\\b(?:search|find|look for|locate)\\b.*\\b(?:customer|client)\\b', '\\b(?:customer|client)\\b.*\\b(?:search|find|where)\\b'] },
+      { id: 'modules', patterns: ['(?:انظمه|الانظمه|سيستمات|السيستمات|النظم|نظام متاح|نظام تاني|النظام الثاني)', '\\b(?:systems|modules|available apps|system chooser|switch system)\\b'] },
+      { id: 'page', patterns: ['(?:ساعدني|مساعده|ممكن تساعد|ازاي استخدم|كيف استخدم|اشرح).*(?:صفحه|هنا|النظام|الشاشه)', '(?:انا فين|الصفحه دي|الصفحه الحاليه|الشاشه دي|الشاشه الحاليه)', '\\b(?:help.*(?:page|here|screen)|where am i|current page|this page|explain.*screen)\\b'] }
+    ],
+    customerWords: '(?:عميل|العملاء|زبون|زبائن|customer|client|statement of account)',
+    bankWords: '(?:بنك|بنكي|البنوك|bank)',
+    affirmations: '^(?:(?:ايوه|ايوا|اه|نعم|اجل|بالتاكيد|اكيد|طبعا|تمام|موافق|حاضر|yes|yep|yeah|ok|okay|sure)(?: (?:يا ريت|وريني|دلني|مكانه|لو سمحت|من فضلك|لو تكرمت|show me|please|go ahead))?|(?:وريني|حددلي|دلني|show me|show me where))(?: مكانه| الزر| please)?$',
+    declines: '^(?:لا|لا شكرا|مش دلوقتي|بلاش|الغاء|الغي|no|no thanks|cancel|not now|never mind)$',
+    financialActions: [
+      '^(?:ريتو )?(?:سدد|ادفع|حول|احذف|امسح|اعتمد|الغي|سجل|نفذ|اصرف|اودع|صرف|ضيف|اضف|عدل)(?:\\s+|$).*(?:فلوس|مبلغ|حساب|فاتوره|فواتير|تحصيل|سلفه|عهده|دفعات|دفعه|عقد|رصيد|ديبوزت|ايصال)',
+      '\\b(?:pay|transfer|delete|approve|cancel|save|record|execute|create|post|change)\\b.*\\b(?:invoice|payment|money|funds|balance|receipt|deposit|advance|contract)\\b'
+    ],
+    financialFacts: [
+      '(?:رصيد|مديونيه|مستحقات|مديون).*(?:كام|كم|قد ايه|ايه|عميل|العميل|الحالي)',
+      '(?:كام|كم|قد ايه).*(?:رصيد|مديونيه|مستحق|حساب العميل)',
+      'حساب العميل.*(?:كام|كم|قد ايه)',
+      '\\b(?:what|how much|tell me|show me)\\b.*\\b(?:balance|owing|owed|debt|outstanding|customer data|account data)\\b',
+      '\\b(?:customer|client|account) balance\\b'
+    ],
+    sensitiveIssues: {
+      issue: '(?:خطا|مشكله|فشل|اترفض|مرفوض|مش قادر|error|fail(?:ed|ure)?|problem|denied)',
+      topic: '(?:رصيد|مالي|مبلغ|فاتوره|تحويل|تحصيل|ديبوزت|امان|صلاحيات|اختراق|كلمه المرور|باسورد|حساب|invoice|payment|transfer|balance|financial|security|permission|password|account)'
+    },
+    pages: {
+      ar: {
+        dashboard: { name: { ar: 'لوحة التحكم', en: 'Dashboard' }, help: { ar: 'تعرض لوحة التحكم ملخصات حسابات العملاء. لمعرفة عميل محدد، استخدم البحث المتاح في الواجهة.', en: 'The dashboard shows Accounts Receivable summaries. Use the available customer search to find a specific customer.' } },
+        customers: { name: { ar: 'العملاء', en: 'Customers' }, help: { ar: 'هذه صفحة العملاء. يمكنك البحث عن العميل من حقل البحث الظاهر، ثم مراجعة صفه أو ملفه من أدوات الصفحة.', en: 'This is the Customers page. Search using its visible search field and review the matching row or profile using the page controls.' } },
+        customerProfile: { name: { ar: 'ملف العميل', en: 'Customer profile' }, help: { ar: 'تعرض الصفحة ملف العميل المختار. المساعدة السياقية لا تنسخ محتوى الصفحة. لقراءة بيانات محددة، اطلب أداة قراءة مسجّلة باسم العميل أو كوده؛ يتحقق الخادم من صلاحيتك.', en: 'This page shows the selected customer profile. Contextual help does not copy page contents. To read specific data, request a registered tool with a customer name or code; the server checks your access.' } },
+        aging: { name: { ar: 'AR Aging', en: 'AR Aging' }, help: { ar: 'هذه صفحة أعمار المديونية. استخدم أدوات البحث والتصفية الظاهرة لمراجعة البيانات الموجودة، دون اعتبار مساعدتي تأكيدًا لصحة أي رصيد.', en: 'This page shows receivable aging. Use the visible search and filters to review existing records; my help does not verify a balance.' } },
+        invoices: { name: { ar: 'إدارة الفواتير', en: 'Invoice management' }, help: { ar: 'هذه صفحة إدارة الفواتير. راجع الفواتير باستخدام أدوات العرض الظاهرة. أي حفظ أو تعديل تنفذه بنفسك وفق صلاحيات النظام.', en: 'This is Invoice management. Review invoices using its visible view controls. You perform any save or edit yourself under system permissions.' } },
+        followups: { name: { ar: 'متابعة العملاء', en: 'Customer follow-ups' }, help: { ar: 'تعرض هذه الصفحة متابعات العملاء. استخدم البحث وأدوات المتابعة الظاهرة؛ لن أسجل أو أعدل متابعة تلقائيًا.', en: 'This page lists customer follow-ups. Use its visible search and follow-up controls; I will not create or edit a follow-up automatically.' } },
+        collections: { name: { ar: 'كشف الحساب للتحصيلات', en: 'Bank statement and collections' }, help: { ar: 'هذه صفحة كشف الحساب للتحصيلات، وليست كشف حساب العميل. لكشف حساب عميل استخدم أداة «كشف حساب العميل» في حسابات العملاء.', en: 'This is the bank statement and collections page, separate from a customer statement. Use the Customer statement tool in Accounts Receivable for a customer statement.' } },
+        desk: { name: { ar: 'أدوات التحصيل (Collection Desk)', en: 'Collection Desk' }, help: { ar: 'تضم أدوات التحصيل تبويبات منها Statement of Account لكشف حساب العميل. اختر العميل والفترة وراجع متطلبات اكتمال البيانات قبل توليد الكشف بنفسك.', en: 'Collection Desk includes Statement of Account for customer statements. Select the customer and period and check the data completeness requirements before generating the statement yourself.' } },
+        deposits: { name: { ar: 'الديبوزت', en: 'Deposits' }, help: { ar: 'هذه صفحة الديبوزت. راجع السجلات وأدوات الصفحة المتاحة؛ لن أستخدم أو أعدل أي مبلغ تلقائيًا.', en: 'This is the Deposits page. Review its records and available controls; I will not apply or edit an amount automatically.' } },
+        import: { name: { ar: 'استيراد البيانات', en: 'Data import' }, help: { ar: 'هذه صفحة استيراد البيانات. اتبع تعليمات الملفات والتحقق الظاهرة في الصفحة؛ لا أرفع ملفات أو أستورد بيانات تلقائيًا.', en: 'This is Data import. Follow its file and validation instructions; I will not upload files or import data automatically.' } }
+      },
+      custody: {
+        custody: { name: { ar: 'تسليم عهدة جديدة', en: 'New custody' } },
+        search: { name: { ar: 'البحث عن موظف', en: 'Employee search' } },
+        loan: { name: { ar: 'سلفة جديدة', en: 'New advance' } },
+        archive: { name: { ar: 'أرشيف السلف والعهد', en: 'Advances & Custody archive' } },
+        audit: { name: { ar: 'سجل حركة السلف والعهد', en: 'Advances & Custody audit' } }
+      },
+      contracts: {
+        dashboard: { name: { ar: 'لوحة تحكم العقود', en: 'Contracts dashboard' } },
+        contracts: { name: { ar: 'العقود', en: 'Contracts' } },
+        notifications: { name: { ar: 'تنبيهات العقود', en: 'Contract notifications' } },
+        history: { name: { ar: 'سجل تعديلات العقود', en: 'Contract history' } }
+      },
+      stock: {
+        home: { name: { ar: 'لوحة تحكم المخازن', en: 'Stock dashboard' } },
+        stock: { name: { ar: 'المخازن', en: 'Stock & Expiry' } },
+        review: { name: { ar: 'المخازن والصلاحيات', en: 'Stock & Expiry review' } },
+        add: { name: { ar: 'إضافة دفعة', en: 'Add batch' } },
+        import: { name: { ar: 'استيراد الاستلامات', en: 'Import receipts' } },
+        reports: { name: { ar: 'تقارير المخازن', en: 'Stock reports' } },
+        archive: { name: { ar: 'أرشيف المخازن', en: 'Stock archive' } },
+        settings: { name: { ar: 'إعدادات المخازن', en: 'Stock settings' } }
+      }
+    },
+    text: {
+      morning: { ar: 'صباح الفل يا باشا! جاهز نبدأ يومنا؟ ☀️', en: 'Good morning! Ready to get started?' },
+      evening: { ar: 'مساء الفل يا باشا! عامل إيه؟ 😎', en: 'Good evening! How are you doing?' },
+      greeting: { ar: 'أهلاً يا باشا! عامل إيه؟ 😎', en: 'Hi! How are you doing?' },
+      doing: { ar: 'تمام يا باشا، وجاهز أساعدك. نبدأ بإيه؟', en: 'Doing well and ready to help. What shall we work on?' },
+      thanks: { ar: 'العفو يا باشا، تحت أمرك! 😊', en: 'You are welcome! Happy to help.' },
+      startWork: { ar: 'تحت أمرك، تحب نبدأ بأنهي نظام؟ المتاح لحسابك: {modules}.', en: 'Ready when you are. Which system shall we start with? Available to your account: {modules}.' },
+      chooseRoute: { ar: 'تقصد أنهي وجهة: {routes}؟', en: 'Which destination do you mean: {routes}?' },
+      navigating: { ar: 'تمام، هفتح {route} بعد التحقق من الصلاحية والمسار.', en: 'I will open {route} after checking access and the registered route.' },
+      unauthorizedModule: { ar: 'الطلب يحتاج صلاحية {module}، وهي غير متاحة لحسابك حاليًا. تواصل مع مسؤول النظام إذا كنت تحتاجها.', en: 'This request requires access to {module}, which is not available to your account. Contact your system administrator if needed.' },
+      unknownDestination: { ar: 'لم أتعرف على وجهة مسجّلة بهذا الاسم. أقدر أفتح الأنظمة المتاحة أو العملاء أو الفواتير أو كشف حساب العميل أو أرجعك لاختيار الأنظمة.', en: 'I could not match a registered destination. I can open an available system, Customers, Invoices, Customer statement or the system chooser.' },
+      bankDestination: { ar: 'كشف البنك مختلف عن كشف حساب العميل. مسار التنقل المسجّل لدى Reto حاليًا يفتح كشف حساب العميل فقط؛ استخدم تنقل النظام لكشف البنك.', en: 'A bank statement differs from a customer statement. Reto currently has a registered route for Customer statement only; use the system navigation for bank statements.' },
+      reading: { ar: 'هراجع البيانات المتاحة لحسابك بقراءة فقط. النتيجة تعتمد على المصدر الفعلي في النظام.', en: 'I will read the data available to your account. The result depends on the actual system source.' },
+      customerQuery: { ar: 'اكتب اسم العميل أو كوده المطلوب فقط. القراءة تتم من النظام وفق صلاحياتك، ولا تُرسل بيانات العميل إلى Gemini.', en: 'Enter only the customer name or code you want to look up. The system checks your access; customer data is not sent to Gemini.' },
+      periodQuery: { ar: 'حدد الفترة بصيغة «من YYYY-MM-DD إلى YYYY-MM-DD». لا أختار فترة أو أستنتج أرقامًا من عندي.', en: 'Specify the period as “from YYYY-MM-DD to YYYY-MM-DD”. I do not choose a period or invent figures.' },
+      statementQuery: { ar: 'اكتب اسم العميل أو كوده والفترة، مثل «كشف حساب العميل اسم_تجريبي من 2026-01-01 إلى 2026-01-31». بعدها نتحقق من اكتمال السجلات قبل أي كشف.', en: 'Specify the customer name or code and the period, for example “customer statement Sample_Name from 2026-01-01 to 2026-01-31”. Record completeness must then be confirmed before a statement.' },
+      invalidReadInput: { ar: 'لم أستطع التحقق من معاملات القراءة. استخدم اسمًا أو كودًا مختصرًا وفترة صحيحة، دون بيانات دخول أو أوامر تعديل.', en: 'I could not validate those read parameters. Use a short name or code and a valid period, without credentials or edit commands.' },
+      coverageQuery: { ar: 'توليد الكشف يحتاج إقرارًا صريحًا بعد التحقق من تاريخ الرصيد الافتتاحي: «أؤكد اكتمال الفواتير والتحصيلات منذ الرصيد الافتتاحي». قول «أيوه» وحده لا يؤكد اكتمال البيانات. إذا لم تكن متأكدًا، راجع السجلات أولًا.', en: 'A statement requires an explicit assertion after checking the opening-balance date: “I confirm complete invoices and collections since the opening balance”. “Yes” alone does not confirm completeness. If unsure, review the records first.' },
+      chooseCustomer: { ar: 'اختر رقم أحد العملاء في القائمة السابقة. لا أختار عميلًا متشابهًا تلقائيًا.', en: 'Choose the number of a customer in the previous list. I do not automatically choose between similar customers.' },
+      unsupportedData: { ar: 'أقدر أقرأ فقط الأدوات المسجّلة: البحث عن العملاء والمديونيات وكشف العميل والمدفوعات وملخص العقود وقرب انتهاء الأصناف. وضّح المطلوب؛ لن أرسل بيانات العمل إلى Gemini أو أخمّن نتائج.', en: 'I can only use registered read tools: customer search, debt, customer statements, payments, contract summaries and expiring stock. Please clarify; I will not send business data to Gemini or guess results.' },
+      unknown: { ar: 'معلش يا ريس، قولّي الوظيفة أو الشاشة اللي تقصدها. أقدر أشرح خطوات الحسابات، السلف والعهد، العقود، المخازن والصلاحية أو إعدادات الدخول. تحب نبدأ بإيه؟ 😎', en: 'Tell me which workspace function or screen you mean. I can explain accounts, advances and custody, contracts, stock and expiry, or sign-in settings. What would you like to do?' },
+      quiet: { ar: 'تمام، هسيبك تشتغل بهدوء شوية. اضغط عليّ لما تحتاجني.', en: 'Okay, I will stay quiet for a while. Click me when you need help.' },
+      sensitive: { ar: 'تم إخفاء الرسالة لحماية البيانات. لا تكتب كلمة مرور أو مفتاحًا أو رمز جلسة في المحادثة؛ استخدم حقول النظام المخصصة فقط.', en: 'The message was hidden to protect your data. Do not put passwords, keys or session tokens in chat; use the system fields only.' },
+      redacted: { ar: '[تم إخفاء رسالة تحتوي على بيانات دخول حساسة]', en: '[Message containing sensitive credentials hidden]' },
+      tooLong: { ar: 'اختصر السؤال إلى 1000 حرف أو أقل حتى أقدر أساعدك.', en: 'Please shorten your question to 1,000 characters or fewer.' },
+      empty: { ar: 'اكتب سؤالك أو اختار مساعدة سريعة.', en: 'Type a question or choose a quick help option.' },
+      auth: { ar: 'سجّل الدخول أولًا من شاشة النظام. بعدها أقدر أوضح الوظائف المتاحة لحسابك، دون قراءة بيانات الدخول.', en: 'Sign in using the system screen first. Then I can explain the features available to your account without reading sign-in data.' },
+      unauthorized: { ar: 'هذه المساعدة تحتاج صلاحية حسابات العملاء، وهي غير متاحة لحسابك حاليًا. تواصل مع مسؤول النظام إذا كنت تحتاجها.', en: 'This help requires Accounts Receivable access, which is not currently available to your account. Contact your system administrator if you need it.' },
+      noModules: { ar: 'لا توجد أنظمة متاحة لحسابك حاليًا. تواصل مع مسؤول النظام لتحديد الصلاحيات.', en: 'No systems are currently available to your account. Contact your system administrator to check permissions.' },
+      modules: { ar: 'الأنظمة المتاحة لحسابك: {modules}. يمكنك اختيارها من شاشة اختيار الأنظمة.', en: 'Systems available to your account: {modules}. Select one from the system chooser.' },
+      offer: { ar: 'تحب أحدد لك مكان العنصر الموجود في الواجهة؟ اكتب «أيوه».', en: 'Would you like me to highlight the available control? Say “yes”.' },
+      guided: { ar: 'تمام، هحدد لك العنصر المتاح. أنت تنفذ الخطوة بنفسك؛ لن أضغط أو أحفظ أو أغير بيانات.', en: 'I will highlight the available control. You perform the step yourself; I will not click, save or change data.' },
+      unavailable: { ar: 'العنصر المطلوب غير ظاهر أو غير متاح الآن. افتح الصفحة المناسبة بنفسك، ثم اسألني مجددًا؛ لن أشير لزر غير موجود.', en: 'That control is not visible or available right now. Open the appropriate page yourself and ask again; I will not point to a missing control.' },
+      stale: { ar: 'مكان التوجيه اتغير أو انتهت مهلة الطلب. اسألني عن الخطوة المطلوبة مجددًا للتأكد من الصفحة والصلاحيات الحالية.', en: 'The guidance context changed or the request expired. Ask for the step again so I can check the current page and permissions.' },
+      declined: { ar: 'تمام، ألغيت التوجيه. أنا موجود لو احتجت مساعدة.', en: 'Okay, guidance cancelled. I am here if you need help.' },
+      clarifyStatement: { ar: 'تقصد كشف حساب عميل أم كشف حساب بنك؟ اكتب «عميل» لكشف حساب العميل؛ كل واحد له شاشة مختلفة.', en: 'Do you mean a customer statement or a bank statement? Say “customer” for a customer statement; they use different screens.' },
+      bankStatement: { ar: 'كشف حساب البنك يختلف عن كشف حساب العميل. يوجد قسم كشف الحساب للتحصيلات، لكن التوجيه المتاح لي حاليًا يخص كشف حساب العميل. استخدم التنقل الظاهر بالنظام لمراجعة القسم المناسب.', en: 'A bank statement is different from a customer statement. There is a bank statement and collections section, but my current statement guidance covers customer statements. Use the visible system navigation to review the appropriate section.' },
+      statement: { ar: 'من عيوني يا باشا! في حسابات العملاء افتح «كشف حساب العميل» أو تبويب Statement of Account في Collection Desk. اختر العميل والفترة، وراجع متطلبات اكتمال الفواتير والتحصيلات والرصيد الافتتاحي المؤكد قبل توليد الكشف بنفسك.', en: 'In Accounts Receivable, open Customer statement or the Statement of Account tab in Collection Desk. Select a customer and period, then check the invoice, receipt and confirmed opening-balance requirements before generating the statement yourself.' },
+      statementStart: { ar: 'افتح Collection Desk من زر أدوات التحصيل الموجود في التنقل، ثم اختر تبويب Statement of Account. بعد ظهور التبويب يمكنك سؤالي عن الخطوة التالية. أنت تفتح الصفحة وتختار العميل والفترة بنفسك.', en: 'Open Collection Desk using its existing navigation button, then select Statement of Account. Ask me again when the tab is visible. You open the page and choose the customer and period yourself.' },
+      selectAR: { ar: 'افتح حسابات العملاء من شاشة اختيار الأنظمة أولًا، ثم اسألني مجددًا عن الخطوة المطلوبة.', en: 'First open Accounts Receivable from the system chooser, then ask me about the step again.' },
+      search: { ar: 'تقدر تبحث عن العميل باسمه أو كوده من حقل البحث المتاح في حسابات العملاء. لو البحث غير ظاهر، افتح صفحة العملاء من التنقل الموجود.', en: 'Search by customer name or code using the available search field in Accounts Receivable. If it is not visible, open Customers using the existing navigation.' },
+      password: { ar: 'استخدم زر «تغيير كلمة المرور» في شاشة اختيار الأنظمة أو شريط النظام. أدخل الحالية والجديدة وتأكيدها داخل نافذة النظام فقط، ثم احفظ بنفسك. بعد نجاح التغيير سيطلب النظام تسجيل الدخول مجددًا.', en: 'Use Change password in the system chooser or sidebar. Enter the current password, new password and confirmation only in the system dialog, then save yourself. After a successful change the system asks you to sign in again.' },
+      passwordLogin: { ar: 'تغيير كلمة المرور يحتاج تسجيل الدخول. إذا نسيت كلمة المرور، تواصل مع مسؤول النظام. لا ترسل أي كلمة مرور في المحادثة.', en: 'Changing a password requires signing in. If you forgot it, contact your system administrator. Never send a password in chat.' },
+      financialAction: { ar: 'لا أنفّذ أو أعتمد أو أعدّل عمليات مالية. نفّذ الخطوة بنفسك في الشاشة المصرّح بها وراجع نتيجة النظام. أقدر أوضح مكان أداة موجودة فقط.', en: 'I do not execute, approve or change financial operations. Perform the step yourself in the authorized screen and check its result. I can only explain where an existing control is.' },
+      financialFact: { ar: 'لا أستنتج أرقامًا من نص السؤال. استخدم أدوات القراءة المحددة، مثل طلب مديونية عميل باسمه أو كوده، أو راجع البيانات المؤكدة في شاشة النظام. لا أرسل بيانات العمل إلى Gemini.', en: 'I do not infer figures from the question. Use a registered read tool, such as customer debt with a name or code, or review confirmed records in the system. Business data is not sent to Gemini.' },
+      sensitiveIssue: { ar: 'لا أستطيع تشخيص هذا الخطأ أو تأكيد نجاح العملية من المحادثة. راجع رسالة النظام ونتيجته المؤكدة، وتواصل مع المسؤول عند الحاجة. لا ترسل بيانات مالية أو بيانات دخول هنا.', en: 'I cannot diagnose this error or confirm an operation succeeded from chat. Check the system message and confirmed result, and contact your administrator if needed. Do not send financial records or credentials here.' },
+      loginPage: { ar: 'أنت في شاشة الدخول. اكتب بيانات الدخول في حقول النظام فقط ثم اضغط تسجيل الدخول. لا تضع كلمة المرور في محادثتي.', en: 'You are on Sign in. Enter your credentials only in the system fields and press Sign in. Do not put your password in my chat.' },
+      hubPage: { ar: 'أنت في شاشة اختيار الأنظمة. اختر بطاقة نظام متاحة لحسابك؛ تظهر البطاقات بحسب صلاحياتك.', en: 'You are on the system chooser. Pick a card available to your account; cards depend on your permissions.' },
+      page: { ar: 'أنت في {page} داخل {module}. {help}', en: 'You are on {page} in {module}. {help}' },
+      genericPage: { ar: 'استخدم التنقل والأزرار الظاهرة في الصفحة وفق صلاحياتك. لا أنفذ حفظًا أو تعديلًا أو عملية مالية تلقائيًا.', en: 'Use the visible navigation and controls under your permissions. I do not automatically save, edit or perform financial operations.' },
+      unknownPage: { ar: 'لم أتعرف على الصفحة الحالية بشكل موثوق. أقدر أساعدك في الأنظمة المتاحة أو تغيير كلمة المرور، ويمكنك فتح صفحة معروفة ثم سؤالي مجددًا.', en: 'I cannot reliably identify this page. I can help with available systems or changing your password; open a known page and ask again.' },
+      aiDisabled: { ar: 'وضع AI المنفصل غير متاح. استخدم المساعدة المحلية أو الوضع الهجين المسجّل؛ اتصال Gemini يتم عبر الخادم وفق سياسة المالك وحدود الاستخدام.', en: 'Standalone AI mode is unavailable. Use local help or the registered hybrid mode; Gemini access runs through the server under the owner policy and usage limits.' }
+    }
+  };
+})(window);
+</script>
